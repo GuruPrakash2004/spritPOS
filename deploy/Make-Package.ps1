@@ -120,6 +120,8 @@ $be = Join-Path $Root 'backend'
 $xdirs = @('__pycache__', '.venv', 'venv', 'data', 'uploads', 'logs', 'tests', 'node_modules', '.pytest_cache', 'backtest_out', 'obj', '.git')
 $xfiles = @('*.pyc', '*.pyo', '.env', '.env.*', '*.log', '*.pem', 'secret.key', 'install-settings.json')
 foreach ($d in @('app', 'migrations', 'tools', 'Rpts', 'scripts')) { Copy-Tree (Join-Path $be $d) (Join-Path $staging "backend\$d") $xdirs $xfiles }
+# the Google Sheets / dashboard service: code and its dashboard config only; each shop's secrets, sheet link and run data stay behind
+Copy-Tree (Join-Path $be 'analytics') (Join-Path $staging 'backend\analytics') ($xdirs + @('secrets')) ($xfiles + @('settings.toml', 'google-sa*.json', 'link-secret', 'encryption.key', 'module.db'))
 foreach ($f in @('requirements.txt', 'requirements-ai.txt', '.env.example')) {
     if (Test-Path -LiteralPath (Join-Path $be $f)) { New-Item -ItemType Directory -Path (Join-Path $staging 'backend') -Force | Out-Null; Copy-Item -LiteralPath (Join-Path $be $f) -Destination (Join-Path $staging "backend\$f") }
 }
@@ -127,7 +129,7 @@ Copy-Tree $distSrc (Join-Path $staging 'frontend\dist') @() @()
 New-Item -ItemType Directory -Path (Join-Path $staging 'deploy') -Force | Out-Null
 foreach ($sub in @('installers', 'wheels')) { Copy-Tree (Join-Path $Deploy $sub) (Join-Path $staging "deploy\$sub") @() @() }   # offline files, when present
 foreach ($f in @('Install-vLQMS.cmd', 'Install-vLQMS.ps1', 'README.md')) { Copy-Item -LiteralPath (Join-Path $Deploy $f) -Destination (Join-Path $staging "deploy\$f") }
-if (Test-Path -LiteralPath (Join-Path $Root 'DEPLOYMENT.md')) { Copy-Item -LiteralPath (Join-Path $Root 'DEPLOYMENT.md') -Destination $staging }
+if (Test-Path -LiteralPath (Join-Path $Deploy 'DEPLOYMENT.md')) { Copy-Item -LiteralPath (Join-Path $Deploy 'DEPLOYMENT.md') -Destination $staging }
 
 # ---- safety scan of what is about to ship -----------------------------------------------------------------------------
 $files = @(Get-ChildItem -LiteralPath $staging -Recurse -File)

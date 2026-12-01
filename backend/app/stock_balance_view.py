@@ -76,7 +76,7 @@ def _order(it: dict) -> tuple:
     return (int(r["GroupOrderBy"] or 0), str(r["PKGItem"] or ""), int(r["PkgOrderBy"] or 0))
 
 
-def _totals(rows: list[dict], cols: list[dict], group_total: bool, group_key: str = "group") -> list[dict]:
+def _totals(rows: list[dict], cols: list[dict], group_total: bool, group_key: str = "group", grand: bool = True) -> list[dict]:
     """Group total rows (when asked) and a Grand Total row, summing the columns marked total."""
     sums = [c["key"] for c in cols if c.get("total")]
     out: list[dict] = []
@@ -97,7 +97,7 @@ def _totals(rows: list[dict], cols: list[dict], group_total: bool, group_key: st
             gs[k] += v
             gt[k] += v
     flush()
-    if rows:
+    if rows and grand:
         out.append({group_key: "Grand Total", "subtotal": True, **{k: round(v, 3) for k, v in gt.items()}})
     return out
 
@@ -143,6 +143,8 @@ def build(view: str, from_date: date, to_date: date, groups: str = "", items: st
         raise HTTPException(422, "Invalid Date Range!")
     show_values = values and not hide_cost
     if view == "closing":
+        if rate in ("war", "fifo"):   # the exe hides Wt.Avg / FIFO unless Detailed with Show Value (or the Group summary) is chosen, and falls back to the purchase rate
+            rate = "pur"
         return _closing(from_date, to_date, groups, items, packages, litres, show_values, rate, with_tax, zero_hide, group_total)
     if view == "detailed":
         return _detailed(from_date, to_date, groups, items, packages, litres, show_values, rate, with_tax, act_sales, zero_hide, group_total, aroed)
@@ -184,7 +186,7 @@ def _closing(from_date, to_date, groups, items, packages, litres, values, rate, 
         rc = sum(float(b[key] or 0) for b in it["b"] if not b["pre"] and b["m"] > 0)
         iss = -sum(float(b[key] or 0) for b in it["b"] if not b["pre"] and b["m"] < 0)
         cl = op + rc - iss
-        qcl = sum(float(b["q"] or 0) for b in it["b"])
+        qcl = sum(float(b["q"] or 0) for b in it["b"] if b["pre"] or b["m"] > 0 or b["m"] < 0)   # the exe's closing quantity: opening + receipts + issues (the three parts of its query)
         rt = _rate_of(rate, it, pur)
         row = {"group": str(it["r"]["ItemGroupName"] or "").strip(), "brand": str(it["r"]["BrandName"] or "").strip(),
                "item_name": str(it["r"]["ItemName"] or "").strip(), "pkg": str(it["r"]["PkgCode"] or "").strip(),
@@ -331,9 +333,12 @@ def _package(to_date, groups, items, packages, litres, zero_hide, group_total) -
         row[f"pk_{pk}"] = row.get(f"pk_{pk}", 0.0) + qty
     pks = sorted(pk_order, key=lambda p: (pk_order[p], p))
     out = [r for k, r in sorted(rows.items(), key=lambda kv: (kv[0][0], kv[0][3])) if not (zero_hide and not r["total"])]
-    cols = [{"key": "group", "label": "Item Group Name"}, {"key": "brand", "label": "Item Brand Name", "brand": True},
-            {"key": "main_item", "label": "Main Item"}, {"key": "total", "label": "Total Quantity(Ltr)" if litres else "Total Quantity", "kind": "number", "total": True}]
-    cols += [{"key": f"pk_{p}", "label": p, "kind": "number", "total": True} for p in pks]
+    # the exe's Excel of this view carries the Item Brand Name column hidden (export_hidden), unlike the detailed view where it shows
+    cols = [{"key": "group", "label": "Item Group Name"}, {"key": "brand", "label": "Item Brand Name", "brand": True, "export_hidden": True},
+            {"key": "main_item", "label": "Main Item"}, {"key": "total", "label": (pks[0] if pks else "Total Quantity"), "kind": "number", "total": True}]
+    # As the exe's grid and Excel: the total sits right after Main Item and its heading is the first package's name (the exe writes the package
+    # headings from that column on), and that package then has no column of its own; every other package follows in its order.
+    cols += [{"key": f"pk_{p}", "label": p, "kind": "number", "decimals": 2, "total": True} for p in pks[1:]]   # the exe shows these 12.00, its totals 12
     return {"columns": cols, "rows": _totals(out, cols, group_total), "brand_required": brand_required()}
 
 
@@ -355,7 +360,7 @@ def _group_summary(from_date, to_date, rate, hide_cost) -> dict:
     agg: dict[tuple, dict] = {}
     for r in rows:
         liquor = str(r["LiqItem"] or "").strip().upper() == "Y"
-        rt = float(r["fr"] or 0) if fifo else float(r["MRP"] or 0) if rate == "mrp" else pur.get(int(r["ItemID"]), 0.0)
+        rt = float(r["fr"] or 0) if fifo else pur.get(int(r["ItemID"]), 0.0) if rate == "pur" else float(r["MRP"] or 0)   # the exe: Last Purchase, else FIFO, else MRP (Sales and Wt.Avg both read MRP)
         k = ("Liquor" if liquor else "Non-Liquor", str(r["ItemGroupName"] or "").strip() if liquor else "", int(r["GroupOrderBy"] or 0) if liquor else 0)
         a = agg.setdefault(k, {"category": k[0], "group": k[1], "op_value": 0.0, "cl_value": 0.0})
         q = float(r["q"] or 0)
@@ -365,4 +370,4 @@ def _group_summary(from_date, to_date, rate, hide_cost) -> dict:
     out = [{**a, "op_value": round(a["op_value"], 2), "cl_value": round(a["cl_value"], 2)} for k, a in sorted(agg.items(), key=lambda kv: (kv[0][0], kv[0][1]))]
     cols = [{"key": "group", "label": "Item Group Name"}, {"key": "category", "label": "Category"},
             {"key": "op_value", "label": "Opening Value", "kind": "money", "total": True}, {"key": "cl_value", "label": "Closing Value", "kind": "money", "total": True}]
-    return {"columns": cols, "rows": _totals(out, cols, False), "brand_required": False}
+    return {"columns": cols, "rows": _totals(out, cols, True, grand=False), "brand_required": False}   # the exe subtotals by Item Group Name only (Subtotal(Sum, 0, 0, col)): a total row under every group, no Grand Total

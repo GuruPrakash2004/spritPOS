@@ -1,0 +1,1 @@
+Item photos on the Top 3 cards (photo-<category>.jpg) are copied from the app's frontend/src/img/products/stock/ (see its CREDITS.md). They are from Unsplash, free to use under the Unsplash License (https://unsplash.com/license); one per drink category, chosen from the item's group and name. No request is made to Unsplash.

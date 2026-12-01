@@ -78,6 +78,7 @@ const SmsScreen = lazyScreen('SMS');
 const CustomerVsItem = lazyScreen('Customer Vs Item Master');
 const SupplierVsItem = lazyScreen('Supplier Vs Item Master');
 const PdfGenerator = lazyScreen('PDF Generator');
+const AnalyticalDashboard = lazyScreen('Analytical Dashboard');
 const Quotation = lazyScreen('Quotation');
 const GeneralLedger = lazyScreen('General Ledger');
 const PartyOutstanding = lazyScreen('Party wise OutStanding');
@@ -324,6 +325,7 @@ export default function App() {
       case 'Customer Vs Item Master': return <CustomerVsItem />;
       case 'Supplier Vs Item Master': return <SupplierVsItem />;
       case 'PDF Generator': return <PdfGenerator />;
+      case 'Analytical Dashboard': return <AnalyticalDashboard />;
       case 'Quotation': return <Quotation />;
       case 'General Ledger': return <GeneralLedger />;
       case 'Party wise OutStanding': return <PartyOutstanding />;

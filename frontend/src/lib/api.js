@@ -342,6 +342,15 @@ export const getSmsHistory = (from, to) => request(`/sms/history${qs({ from, to 
 // Admin Master → Login Settings, the desktop's own settings (UtlMisc): { available, policy, rules, never_expires, expiry_days, min_*, login_required, user_based }.
 export const getDesktopLoginSettings = () => request('/admin/desktop-login-settings');
 export const saveDesktopLoginSettings = (body) => request('/admin/desktop-login-settings', { method: 'PUT', body });
+// Analytics module (backend/analytics): { url } a signed one-time address for page 'transfer' | 'dashboard' | 'settings' (403 when the role may not).
+export const getAnalyticsLink = (page, embed = false) => request(`/analytics/link${qs({ page, embed: embed ? 'true' : undefined })}`);
+// The module's public status at the same address (/analytics/health): { ok, lastRun: { status, finished_on } }; null when it is not running.
+export const getAnalyticsStatus = () => fetch('/analytics/health').then(r => (r.ok ? r.json() : null)).catch(() => null);
+// Global Settings → User Manual: the PDFs kept in backend/user_manuals/ ({ id, title, file_name, size, updated }) and one as a Blob.
+export const listManuals = () => request('/user-manual');
+export const uploadManual = (body) => request('/user-manual', { method: 'POST', body });   // { file_name, data (base64) } → Administrator only; same name = replace
+export const deleteManual = (id) => request(`/user-manual/${encodeURIComponent(id)}`, { method: 'DELETE' });   // Administrator only; removes the PDF from the server
+export const fetchManual = async (id, download = false) => (await requestRaw(`/user-manual/${encodeURIComponent(id)}/file${qs({ download: download || undefined })}`)).blob();
 // Utilities → Key Generation (the vendor's tool): { available } and { reg_no, key } ("-" when the Reg. No. has no key). Administrator only.
 export const getKeyGeneratorAvailable = () => request('/utilities/key-generator/available');
 export const getLicenceKey = (regNo) => request(`/utilities/key-generator${qs({ reg_no: regNo })}`);
@@ -492,7 +501,7 @@ export const getStockBalanceFormats = () => request('/print/stock-balance-format
 /** The Stock Balance report of a period as a PDF laid out by the desktop's RptStkBal*.rpt (with a printer: printed there, JSON back). */
 export const renderStockBalancePrint = (from_date, to_date, group, rpt, printer = '', picks = {}) =>
   requestRaw('/print/stock-balance', { method: 'POST', body: { from_date, to_date, group: group || null, rpt, printer, groups: picks.groups || '', items: picks.items || '', packages: picks.packages || '' } });
-/** The Print Zero Stock Items format (RptZBItem.rpt) when it is in the report folder: { formats, bridge_configured }. */
+/** The Print Zero Stock Items format (RptZBItem.rpt) when it is in the report folder: { formats, bridge_configured, option: { name, printer, copies } | null } (option = the Print Settings entry for that file). */
 export const getZeroStockFormats = () => request('/print/zero-stock-formats');
 /** The active zero-stock items laid out by the desktop's RptZBItem.rpt (with a printer: printed there, JSON back). */
 export const renderZeroStockPrint = (rpt, printer = '') => requestRaw('/print/zero-stock', { method: 'POST', body: { rpt, printer } });

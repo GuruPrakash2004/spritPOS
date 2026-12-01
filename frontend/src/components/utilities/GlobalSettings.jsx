@@ -22,6 +22,8 @@ import OtherSettings from './OtherSettings';
 import DatabaseSetup from '../auth/DatabaseSetup';
 import { badge, field, fieldError, label, pageHeader, pageSub, pageTitle, panel, primaryButton, secondaryButton, sectionTitle, tableBody, tableHead, tableRow } from '../../lib/styles';
 import { SkeletonTableRows } from '../common/Skeleton';
+import { GoogleSheetsPanel } from './AnalyticsLauncher';
+import UserManual from './UserManual';
 
 
 
@@ -254,7 +256,7 @@ function SettingsGrid() {
 // Global Settings has three parts, as in the desktop (the Other Settings button at the bottom opens the rest):
 // the settings grid, Print Settings (how each document prints) and Other Settings (transaction settings, doc prefix, menu).
 
-const PARTS = [['settings', 'Settings'], ['print', 'Print Settings'], ['other', 'Other Settings'], ['smtp', 'Email (SMTP)'], ['database', 'Database']];
+const PARTS = [['settings', 'Settings'], ['print', 'Print Settings'], ['other', 'Other Settings'], ['smtp', 'Email (SMTP)'], ['database', 'Database'], ['sheets', 'Google Sheets'], ['manual', 'User Manual']];
 
 export default function GlobalSettings() {
   const [part, setPart] = useState('settings');
@@ -274,6 +276,8 @@ export default function GlobalSettings() {
           <SmtpSetting inputClass={field} captionClass={label} plain />
         </section>
       )}
+      {part === 'sheets' && <GoogleSheetsPanel />}
+      {part === 'manual' && <UserManual />}
       {part === 'database' && (
         <section className={`${panel} mx-auto max-w-md p-5`} aria-label="Database settings">
           <DatabaseSetup inputClass={field} labelClass={label} change plain

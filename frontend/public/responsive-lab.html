@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SpiritPOS responsive lab</title>
+<style>
+  :root { --brand: #64283a; --cream: #fffcf7; --line: #e3d9cd; --ink: #29231f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 Inter, system-ui, sans-serif; background: #f5f1e9; color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 14px; background: var(--cream); border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font: 700 17px "Playfair Display", Georgia, serif; }
+  button, select { font: inherit; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--brand); cursor: pointer; font-weight: 600; }
+  button[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
+  #msg { margin-left: auto; font-size: 12px; max-width: 60ch; }
+  main { display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px 24px; overflow-x: auto; }
+  figure { margin: 0; flex: none; }
+  figcaption { margin-bottom: 4px; font-size: 12px; }
+  .box { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(72, 53, 38, .14); }
+  iframe { border: 0; transform-origin: 0 0; display: block; background: #fff; }
+  .bad { color: #c62828; font-weight: 700; }
+  .ok { color: #2e7d32; font-weight: 700; }
+  #note { padding: 6px 14px; font-size: 12px; color: #70675f; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SpiritPOS responsive lab</h1>
+  <select id="page" aria-label="Page"></select>
+  <label>Zoom <input id="zoom" type="range" min="35" max="110" value="50" /> <span id="zv">50%</span></label>
+  <button id="theme" aria-pressed="false">Dark theme</button>
+  <button id="scanbtn">Scan this page</button>
+  <button id="sweepbtn">Sweep every page at every width</button>
+  <span id="msg"></span>
+</header>
+<div id="note">Frames are real viewports of that width, same origin as the app. Sign in once in another SpiritPOS tab of this browser (tabs hand the session over) or in a frame. Open at <code>/responsive-lab.html</code>.</div>
+<main id="grid"></main>
+<script>
+  const DEVICES = [['Large (laptop)', 1440, 900], ['Medium (tablet)', 820, 1100], ['Small (phone)', 390, 844]];
+  const WIDTHS = [1920, 1440, 1280, 1024, 900, 768, 600, 480, 390, 360, 320];
+  const PAGES = [
+    ['Home', [['Dashboard', '/'], ['About', '/about']]],
+    ['Transactions', [['Sales Invoice', '/sales-invoice'], ['Purchase Bill', '/purchase-bill'], ['Expense Entry', '/expense-entry'], ['Stock Deduction', '/stock-deduction'],
+      ['Purchase Indent', '/purchase-indent'], ['Sales Return', '/sales-return'], ['Payment Voucher', '/payment-voucher'], ['Quotation', '/quotation'], ['Closing Stock Entry', '/closing-stock-entry']]],
+    ['Masters', [['Item Master', '/item-master'], ['Customer Master', '/customer-master'], ['Supplier Master', '/supplier-master'], ['Company Master', '/company-master'],
+      ['Brand Master', '/brand-master'], ['Package Master', '/package-master'], ['Sales Counter Master', '/sales-counter-master']]],
+    ['Reports', [['Daily Summary', '/daily-summary-report'], ['Stock Balance', '/stock-balance-report'], ['Stock Ledger', '/stock-ledger'], ['Reports Dashboard', '/reports-dashboard'],
+      ['Daily Sales', '/daily-sales'], ['Profit Margin', '/profit-margin'], ['Audit Trail', '/audit-trail']]],
+    ['Settings and tools', [['Admin Master', '/adminMaster'], ['Global Settings', '/global-settings'], ['Label Printing', '/label-printing'], ['Bulk Master Update', '/bulk-master-update'], ['SQL Query', '/sql-query-execution'], ['Analytics launcher', '/analytical-dashboard']]],
+  ];
+  let page = '/', zoom = 0.5;
+  const grid = document.getElementById('grid'), msg = document.getElementById('msg'), sel = document.getElementById('page');
+  const frames = () => [...document.querySelectorAll('main iframe')];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let dark = false;
+
+  PAGES.forEach(([group, items]) => {
+    const og = document.createElement('optgroup'); og.label = group;
+    items.forEach(([label, url]) => { const o = document.createElement('option'); o.value = url; o.textContent = label; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+  sel.onchange = () => { page = sel.value; build(); };
+
+  const applyTheme = (f) => { try { const d = f.contentDocument; d.documentElement.classList.toggle('dark', dark); d.body.classList.toggle('dark', dark); } catch { /* not ready */ } };
+  function build() {
+    grid.innerHTML = '';
+    DEVICES.forEach(([name, w, h]) => {
+      const fig = document.createElement('figure');
+      fig.innerHTML = `<figcaption><b>${name}</b> ${w} x ${h}</figcaption>`;
+      const box = document.createElement('div');
+      box.className = 'box'; box.style.width = w * zoom + 'px'; box.style.height = h * zoom + 'px';
+      const f = document.createElement('iframe');
+      f.width = w; f.height = h; f.title = name; f.dataset.name = name;
+      f.style.transform = `scale(${zoom})`; f.src = page;
+      f.addEventListener('load', () => { setTimeout(() => applyTheme(f), 1200); });
+      box.appendChild(f); fig.appendChild(box); grid.appendChild(fig);
+    });
+  }
+  document.getElementById('zoom').oninput = (e) => { zoom = e.target.value / 100; document.getElementById('zv').textContent = e.target.value + '%'; build(); };
+  const tb = document.getElementById('theme');
+  tb.onclick = () => { dark = !dark; tb.setAttribute('aria-pressed', dark); frames().forEach(applyTheme); };
+
+  // ---------------------------------------------------------------- the scan
+  // One frame: the page scrolling sideways, text sticking out past the screen edge, two pieces of text drawn over each other, and
+  // (for phones) tap targets and text that are too small. Text boxes are the words' own boxes; text cut with "..." counts as only as
+  // wide as its box; anything inside a scrolling or clipping parent may be wider than the screen.
+  const CLIP = /(auto|scroll|hidden|clip)/;
+  function scanDoc(doc, win) {
+    const issues = [], W = doc.documentElement.clientWidth, small = W < 768;
+    if (doc.documentElement.scrollWidth > W + 1) issues.push(`page scrolls sideways: content ${doc.documentElement.scrollWidth}px in a ${W}px screen`);
+    const leaves = [];
+    doc.querySelectorAll('body *').forEach((el) => {
+      if (el.closest('script,style,svg,[hidden],[aria-hidden="true"],.sr-only') || el.children.length) return;
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
+      const cs = win.getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return;
+      const range = doc.createRange(); range.selectNodeContents(el);
+      const truncated = el.scrollWidth > el.clientWidth + 1 && CLIP.test(cs.overflowX);
+      let r = truncated ? el.getBoundingClientRect() : range.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      let hiddenByParent = false, scrolls = false, pinned = cs.position === 'fixed' || cs.position === 'sticky', left = r.left, right = r.right, top = r.top, bottom = r.bottom;
+      for (let p = el.parentElement; p && p !== doc.body; p = p.parentElement) {
+        const o = win.getComputedStyle(p);
+        if (o.display === 'none' || o.visibility === 'hidden') hiddenByParent = true;
+        if (o.position === 'fixed' || o.position === 'sticky') pinned = true;
+        if (CLIP.test(o.overflowX) || CLIP.test(o.overflowY)) {
+          if (CLIP.test(o.overflowX)) scrolls = true;
+          const c = p.getBoundingClientRect();
+          if (CLIP.test(o.overflowX)) { left = Math.max(left, c.left); right = Math.min(right, c.right); }
+          if (CLIP.test(o.overflowY)) { top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }
+        }
+      }
+      if (hiddenByParent || right - left < 2 || bottom - top < 2) return;
+      if (r.right <= 0 || r.left >= W) return;                                  // wholly off screen: a closed drawer
+      r = { left, right, top, bottom, width: right - left, height: bottom - top };
+      const overlay = !!el.closest('[role="dialog"], [role="listbox"], [role="menu"], [role="tooltip"], .toast-card, [data-portal]');
+      leaves.push({ el, r, scrolls, pinned, overlay, size: parseFloat(cs.fontSize), text: (el.textContent || '').trim().slice(0, 36) });
+    });
+    leaves.forEach(({ r, scrolls, text }) => {
+      if (!scrolls && (r.right > W + 1 || r.left < -1)) issues.push(`sticks out of the screen: "${text}" (${Math.round(r.left)}..${Math.round(r.right)} of ${W})`);
+    });
+    for (let i = 0; i < leaves.length; i++) {
+      for (let j = i + 1; j < leaves.length; j++) {
+        if (leaves[i].pinned !== leaves[j].pinned || leaves[i].overlay !== leaves[j].overlay) continue;
+        const a = leaves[i].r, b = leaves[j].r;
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        const smaller = Math.min(a.width * a.height, b.width * b.height);
+        if (w > 3 && h > 3 && w * h > 30 && w * h > 0.25 * smaller) issues.push(`text overlaps: "${leaves[i].text}" and "${leaves[j].text}" (${Math.round(w)}x${Math.round(h)}px)`);
+      }
+    }
+    if (small) {   // the mobile rules: readable text and thumb-sized controls
+      const tiny = leaves.filter((l) => l.size < 12 && !l.scrolls);
+      if (tiny.length) issues.push(`text under 12px on a phone: ${tiny.length} (e.g. "${tiny[0].text}" ${tiny[0].size}px)`);
+      const smallTargets = [...doc.querySelectorAll('button, a[href], [role="button"], input:not([type=hidden]), select')].filter((el) => {
+        const cs = win.getComputedStyle(el), r = el.getBoundingClientRect();
+        if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || r.right <= 0 || r.left >= W) return false;
+        if (el.closest('[hidden],[aria-hidden="true"],.sr-only,table')) return false;   // table cells keep dense rows
+        return r.height < 36 && !(el.type === 'checkbox' || el.type === 'radio');
+      });
+      if (smallTargets.length) issues.push(`tap targets under 36px tall: ${smallTargets.length} (e.g. "${(smallTargets[0].textContent || smallTargets[0].getAttribute('aria-label') || smallTargets[0].placeholder || smallTargets[0].tagName).trim().slice(0, 24)}")`);
+    }
+    return [...new Set(issues)];
+  }
+  window.scan = () => Object.fromEntries(frames().filter((f) => f.contentDocument?.body).map((f) => [f.dataset.name, scanDoc(f.contentDocument, f.contentWindow)]));
+  document.getElementById('scanbtn').onclick = () => {
+    const out = window.scan(), n = Object.values(out).reduce((t, a) => t + a.length, 0);
+    msg.innerHTML = n ? `<span class="bad">${n} problem${n === 1 ? '' : 's'}</span> (console: window.scan())` : '<span class="ok">No overflow or overlap found on this page</span>';
+    console.log(out);
+  };
+
+  // ---------------------------------------------------------------- the sweep: every page at every width, one frame at a time
+  // Results land in window.sweepResults = { "<page> @ <width>": [issues] } (only entries with problems); progress in window.sweepProgress.
+  async function settled(f, max = 14000) {
+    const t0 = Date.now(); let quiet = 0, last = -1;
+    while (Date.now() - t0 < max) {
+      await wait(400);
+      const d = f.contentDocument;
+      if (!d || d.readyState !== 'complete' || !d.getElementById('root')?.children.length) { quiet = 0; continue; }
+      // settled = the page's markup stopped changing (skeletons and spinners that pulse forever must not hold the sweep)
+      const sig = d.body.innerHTML.length;
+      quiet = sig === last ? quiet + 1 : 0; last = sig;
+      if (quiet >= 3) return true;
+    }
+    return false;
+  }
+  window.sweep = async (only, widths = WIDTHS) => {
+    const list = PAGES.flatMap(([, items]) => items).filter(([, u]) => !only || only.includes(u));
+    window.sweepResults = {}; window.sweepProgress = { done: 0, total: list.length * widths.length, current: '' };
+    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-99999px;top:0';
+    document.body.appendChild(holder);
+    for (const [label, url] of list) {
+      for (const w of widths) {
+        window.sweepProgress.current = `${label} @ ${w}`;
+        const f = document.createElement('iframe'); f.width = w; f.height = 900; holder.appendChild(f);
+        f.src = url;
+        const ok = await settled(f);
+        if (dark) applyTheme(f);
+        const issues = f.contentDocument?.body ? scanDoc(f.contentDocument, f.contentWindow) : ['did not load'];
+        if (!ok) issues.push('(still loading after 14 s: measured as it was)');
+        if (issues.length) window.sweepResults[`${label} @ ${w}`] = issues;
+        f.remove(); window.sweepProgress.done++;
+      }
+    }
+    holder.remove(); window.sweepProgress.current = 'finished';
+    return window.sweepResults;
+  };
+  document.getElementById('sweepbtn').onclick = async () => {
+    msg.textContent = 'Sweeping...';
+    const t = setInterval(() => { const p = window.sweepProgress; msg.textContent = `Sweeping ${p.done}/${p.total}: ${p.current}`; }, 700);
+    const res = await window.sweep();
+    clearInterval(t);
+    const n = Object.keys(res).length;
+    msg.innerHTML = n ? `<span class="bad">${n} page/width combinations with problems</span> (console: window.sweepResults)` : '<span class="ok">No overflow or overlap anywhere</span>';
+    console.log(res);
+  };
+  build();
+</script>
+</body>
+</html>

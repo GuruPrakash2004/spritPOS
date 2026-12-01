@@ -41,7 +41,8 @@ DEFAULT_FOLDER = Path(__file__).resolve().parents[1] / "Rpts"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 THERMAL_PREVIEW_PT = 216   # 3 inches in points: the width of the thermal paper roll
 TIMEOUT = 60.0  # Crystal opens the report, runs its queries and lays out the pages
-SLOW_OPEN = {"rptzbitem.rpt": 200}   # reports whose file itself takes ~45 s to load (seen in data/bridge.log): the bridge's limit and this wait, in seconds
+SLOW_OPEN: dict[str, int] = {}   # report file (lower case) -> seconds the bridge may take for it (X-Bridge-Limit). Empty since RptZBItem.rpt was re-saved
+# with a printer this PC has (2026-11-28): saved with a custom paper size of a missing printer driver, it took ~80 s to open; now ~0.65 s.
 
 
 def _env(key: str, default: str = "") -> str:

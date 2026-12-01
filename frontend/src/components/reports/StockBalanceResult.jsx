@@ -33,7 +33,7 @@ const MIN_WIDTH = 48;
 const isGrand = (r) => !!r.subtotal && Object.values(r).includes('Grand Total');   // the report's closing total row
 const readLayout = (key) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
 const writeLayout = (key, value) => { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch { /* the layout just is not remembered */ } };
-const cell = (c, v) => (v === undefined || v === null || v === '' ? '' : c.kind === 'money' ? money(Number(v)) : c.kind === 'number' ? Number(Number(v).toFixed(3)) : String(v));
+const cell = (c, v, r) => (v === undefined || v === null || v === '' ? '' : c.kind === 'money' ? money(Number(v)) : c.kind === 'number' ? (c.decimals && !r?.subtotal ? Number(v).toFixed(c.decimals) : Number(Number(v).toFixed(3))) : String(v));
 
 export default function StockBalanceResult({ result, running, error, view, rate, layoutKey, title, subtitle, formats, renderPrint, onPrintZero, onClose }) {
   const [layout, setLayout] = useState(() => readLayout(layoutKey));   // { order, visible } or null (every column, as served)
@@ -51,14 +51,14 @@ export default function StockBalanceResult({ result, running, error, view, rate,
   const [seen, setSeen] = useState(result);
   if (seen !== result) { setSeen(result); setFilters({}); setFiltering(null); setSel(null); }   // a new View starts unfiltered
 
-  const allCols = result ? result.columns.filter(c => !c.export_only && (!c.brand || result.brand_required)) : [];
+  const allCols = result ? result.columns.filter(c => !c.export_only && !c.export_hidden && (!c.brand || result.brand_required)) : [];   // the grid as the exe's: Item Brand Name only when the shop asks for it
   // The column order is the exe's template (the server's); Col Select only ticks which columns show.
   const shownCols = (() => {
     if (!layout?.visible) return allCols;
     return allCols.filter(c => layout.visible.includes(c.key) || !(layout.order ?? []).includes(c.key));
   })();
   const baseRows = result?.rows ?? [];
-  const shownText = (c, r) => (c.key === 'group' ? groupLabel(r.group) : String(cell(c, r[c.key])));
+  const shownText = (c, r) => (c.key === 'group' ? groupLabel(r.group) : String(cell(c, r[c.key], r)));
   const filterKeys = Object.keys(filters);
   const rows = filterKeys.length
     ? baseRows.filter(r => !r.subtotal && filterKeys.every(k => { const c = allCols.find(x => x.key === k); return !c || passes(filters[k], !!c.kind, shownText(c, r)); }))
@@ -107,9 +107,9 @@ export default function StockBalanceResult({ result, running, error, view, rate,
     setPickingCols(true);
   };
   const colFreeze = () => setFreezeTo(f => (f >= 0 ? -1 : Math.max(0, sel?.c ?? 0)));
-  // The exe's Excel file carries the Item Brand Name column and the hidden ItemID and Bottle PerCase columns even when the grid does not show them.
-  const exportCols = (result?.columns ?? []).filter(c => c.export_only || c.brand || shownCols.some(s => s.key === c.key))
-    .map(c => ({ key: c.key, label: c.label, hidden: !!c.export_only }));
+  // Excel as the exe's own files: the grid's columns in the same order, plus Item Brand Name (shown in the Closing views' files, hidden in Package wise's) and the hidden ItemID / Bottle PerCase columns.
+  const exportCols = (result?.columns ?? []).filter(c => c.export_only || c.export_hidden || (c.brand && !c.export_hidden) || shownCols.some(s => s.key === c.key))
+    .map(c => ({ key: c.key, label: c.label, hidden: !!(c.export_only || c.export_hidden) }));
   const exportXls = () => downloadXls('Stock_Balance', `Stock Balance Report - ${viewName}${rateName ? ` - ${rateName}` : ''}`, subtitle, exportCols, rows, [],
     { rowStyles: rows.map(r => (isGrand(r) ? 7 : r.subtotal ? 6 : 0)) });
 
@@ -161,7 +161,7 @@ export default function StockBalanceResult({ result, running, error, view, rate,
                     return spans[i] === 0 ? null
                       : <td key={c.key} rowSpan={spans[i]} onClick={pick} style={style} className={`border-r border-line bg-subtle px-3 py-0.5 align-middle font-medium ${look}`}>{groupLabel(r.group)}</td>;
                   }
-                  return <td key={c.key} onClick={pick} style={style} title={sized ? String(cell(c, r[c.key])) : undefined} className={`px-3 ${isGrand(r) ? 'py-3 text-sm' : 'py-0.5'} ${c.kind ? 'text-right tabular-nums' : ''} ${look}`}>{cell(c, r[c.key])}</td>;
+                  return <td key={c.key} onClick={pick} style={style} title={sized ? String(cell(c, r[c.key], r)) : undefined} className={`px-3 ${isGrand(r) ? 'py-3 text-sm' : 'py-0.5'} ${c.kind ? 'text-right tabular-nums' : c.key === 'main_item' ? 'whitespace-nowrap' : ''} ${look}`}>{cell(c, r[c.key], r)}</td>;
                 })}
               </tr>
             ))}

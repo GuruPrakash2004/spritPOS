@@ -91,6 +91,7 @@ export const MATRIX_SCREENS = [
   { id: 'Label Printing', name: 'Label Printing', group: 'UTILITIES', sub: 'Item barcode labels', hasOpen: true, hasAdd: false, hasEdit: false, hasDelete: false },
   { id: 'Delete Non-Liquor Items', name: 'Delete Non-Liquor Items', group: 'UTILITIES', sub: 'Administrator only: delete a non-liquor group with its stock and bills', hasOpen: true, hasAdd: false, hasEdit: false, hasDelete: false },
   { id: 'Shared Documents', name: 'Shared Documents', group: 'UTILITIES', sub: 'Documents the shop shares (read only)', hasOpen: true, hasAdd: false, hasEdit: false, hasDelete: false },
+  { id: 'Analytical Dashboard', name: 'Analytical Dashboard', group: 'UTILITIES', sub: 'Charts of sales, purchases and stock from the sheet', hasOpen: true, hasAdd: false, hasEdit: false, hasDelete: false },
   { id: 'PDF Generator', name: 'PDF Generator', group: 'UTILITIES', sub: 'Make PDFs of many documents at once', hasOpen: true, hasAdd: false, hasEdit: false, hasDelete: false },
   { id: 'Customer Vs Item Master', name: 'Customer Vs Item Master', group: 'MASTERS', sub: "Each customer's own item rates", hasOpen: true, hasAdd: true, hasEdit: true, hasDelete: false },
   { id: 'Supplier Vs Item Master', name: 'Supplier Vs Item Master', group: 'MASTERS', sub: "Each supplier's own item rates", hasOpen: true, hasAdd: true, hasEdit: true, hasDelete: false },

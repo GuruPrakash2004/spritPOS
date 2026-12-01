@@ -11,7 +11,9 @@ backend/.venv/
 **/__pycache__/
 frontend/node_modules/
 frontend/dist/
-App/
+others_source_data/
+backend/analytics/secrets/
+backend/analytics/data/
 CLAUDE.local.md
 .git/
 .ua/

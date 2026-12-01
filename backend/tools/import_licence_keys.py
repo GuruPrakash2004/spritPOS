@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "source_code" / "Class" / "clsReg.vb"
+src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "others_source_data" / "legacy_source_code" / "Class" / "clsReg.vb"
 text = src.read_text(encoding="utf-8-sig")
 
 

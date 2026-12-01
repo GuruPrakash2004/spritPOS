@@ -1,0 +1,59 @@
+/*
+ * SMALL-SCREEN (MOBILE) LAYER, phones and narrow windows below Tailwind's `md` (768px).
+ *
+ * Research notes (why these numbers):
+ *  - Readable text: body copy 16px+, secondary 13px+ (Apple HIG / Material 3 type scale); the desktop app's 9-11px labels are
+ *    unreadable on a phone held at arm's length, so they grow here.
+ *  - Inputs 16px+: iOS Safari zooms the page when a focused field is under 16px, which shoves the layout sideways.
+ *  - Touch targets 40-44px (Apple 44pt, Material 48dp, WCAG 2.5.8 minimum 24px): controls get a taller hit area, not just bigger icons.
+ *  - Nothing may push the page sideways: wide grids and tables scroll inside their own box, long words wrap.
+ *  - Dialogs fill the width and respect the notch / home-bar safe areas.
+ * Desktop and tablet (md and up) are untouched. Check with /responsive-lab.html (Scan / Sweep).
+ */
+@media (max-width: 767.98px) {
+  /* 1. Type scale: every rem-based Tailwind size (text-xs .. text-xl) grows ~6% with the root size. */
+  html { font-size: 17px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { line-height: 1.5; overflow-wrap: anywhere; }
+
+  /* The app writes many sizes in px (text-[9px] .. text-[11px]); lift the tiny ones to a readable floor. */
+  [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[9.5px]"], [class*="text-[10px]"], [class*="text-[10.5px]"], [class*="text-[11px]"] { font-size: 0.8125rem !important; }
+  [class*="text-[12px]"], [class*="text-[13px]"] { font-size: 0.875rem !important; }
+
+  /* 2. Fields: 16px stops the iOS focus-zoom; a 44px hit area. Compact grid cells inside tables keep 40px. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea { font-size: 16px !important; min-height: 44px; }
+  table input:not([type="checkbox"]):not([type="radio"]), table select { min-height: 40px; }
+  textarea { min-height: 88px; }
+  input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; }
+  label { font-size: 0.8125rem; }
+
+  /* 3. Buttons and links that act like buttons: thumb-sized. */
+  button, [role="button"], summary, select { min-height: 40px; }
+  button:not(:disabled) { touch-action: manipulation; }
+  /* icon-only squares (iconButton in lib/styles.js is h-8 w-8) */
+  button.h-8.w-8, button.h-7.w-7, button.h-6.w-6 { min-width: 40px; min-height: 40px; }
+  /* dense table-row buttons and chips keep a smaller target so rows don't balloon */
+  table button, table [role="button"] { min-height: 32px; }
+
+  /* phone and e-mail links are meant to be tapped */
+  a[href^="mailto:"], a[href^="tel:"], a[href^="http"][target="_blank"], a[href^="www."] { display: inline-flex; align-items: center; min-height: 40px; }
+
+  /* 4. Nothing pushes the page sideways. */
+  html, body, #root { max-width: 100%; overflow-x: hidden; }
+  main { min-width: 0; }
+  img, video, canvas, iframe { max-width: 100%; }
+  pre, code { white-space: pre-wrap; word-break: break-word; }
+  /* A bare table scrolls inside its own box. */
+  .overflow-auto > table, .overflow-x-auto > table { min-width: max-content; }
+
+  /* 5. Dialogs fill the screen width and clear the notch / home bar. */
+  [role="dialog"] { max-width: 100vw !important; max-height: 100dvh; }
+  [role="dialog"] > div, .modal-panel { max-width: calc(100vw - 1rem); }
+  .toast-card { max-width: calc(100vw - 1.5rem); }
+  main { padding-bottom: env(safe-area-inset-bottom); }
+  .pb-safe { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+}
+
+/* Narrow phones (360px and below): tighter page padding so content keeps its width. */
+@media (max-width: 380px) {
+  main.p-4 { padding-left: 0.625rem; padding-right: 0.625rem; }
+}

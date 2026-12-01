@@ -61,7 +61,7 @@ ROLES = {
     ADMIN_ROLE: ["*"],
     "Manager": [
         "Dashboard", "Item Master", "Price List Maintenance", "Item Group Master", "UOM Master", "Supplier Master",
-        "SMS", "PDF Generator", "Customer Master", "Customer Vs Item Master", "Supplier Vs Item Master", "Ledger Master", "Ledger Group Master", "Sales Person Master", "Package Master", "Brand Master",
+        "SMS", "PDF Generator", "Analytical Dashboard", "Customer Master", "Customer Vs Item Master", "Supplier Vs Item Master", "Ledger Master", "Ledger Group Master", "Sales Person Master", "Package Master", "Brand Master",
         "Supplier Group Master", "Customer Group Master", "State Master", "Currency Master", "Location Master", "Tax Master",
         "Bank Master", "Holiday Master", "State City Country",
         "Purchase Bill", "Sales Invoice", "Expense Entry", "Stock Deduction", "Purchase Indent", "Sales Return",

@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => ({
   },
   server: {
     proxy: {
+      // the analytics module (backend/analytics, uvicorn on :8767), reached at the same address so its cookie and links stay on one origin
+      '/analytics': { target: 'http://127.0.0.1:8767' },
       '/api': { target: mode === 'central' ? 'http://localhost:8002' : 'http://localhost:8001', rewrite: path => path.replace(/^\/api/, '') },
     },
   },

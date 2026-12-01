@@ -1,3 +1,8 @@
+---
+paths:
+  - "frontend/**"
+---
+
 # Notification and Form Validation Guidelines
 
 This repository follows standard UX patterns for notifications, form mistakes, and role permissions.

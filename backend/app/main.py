@@ -24,7 +24,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 
 from . import admin_audit, boot, bridge_launcher, db, designer, gsettings, held_bills, master_watch, shop_hours, sqlstore, store
 from .ai import bootstrap as ai_bootstrap, enabled as ai_enabled
-from .routers import accounting as accounting_router, ai as ai_router, auth, quotation as quotation_router, quick_selection, sms as sms_router, attachments, rights_admin, company_files, custom_reports, designer as designer_router, masters, party_info, printing, physical_stock, reports, setup, tools, transactions, utilities
+from .routers import accounting as accounting_router, ai as ai_router, analytics as analytics_router, user_manual as user_manual_router, auth, quotation as quotation_router, quick_selection, sms as sms_router, attachments, rights_admin, company_files, custom_reports, designer as designer_router, masters, party_info, printing, physical_stock, reports, setup, tools, transactions, utilities
 from .schemas import SettingsIn
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -251,6 +251,8 @@ app.include_router(printing.router)
 app.include_router(designer_router.router)
 app.include_router(setup.router)
 app.include_router(ai_router.router)
+app.include_router(analytics_router.router)
+app.include_router(user_manual_router.router)
 
 
 def _prepare_print_agent() -> None:

@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from . import rpt_barcode, rpt_bridge, rpt_dsr, rpt_stock, store
+from . import rpt_barcode, rpt_bridge, rpt_dsr, rpt_stock, rpt_zeroitems, store
 
 logger = logging.getLogger("vlqms.bridge")
 EXE = rpt_bridge.EXE
@@ -114,7 +114,7 @@ def _warm_files() -> list[str]:
     on_disk = {f.lower(): f for f in rpt_bridge.rpt_files()}
     wanted = [str(o.get("CrptFileName") or "").strip() for o in store.UTL_OPTIONS]
     wanted = [w if w.lower().endswith(".rpt") else w + ".rpt" for w in wanted if w]
-    wanted += [*rpt_barcode.formats(), *rpt_dsr.FILES, *rpt_stock.FILES, "FMTSINV.rpt", "fmtPSE.rpt"]
+    wanted += [*rpt_barcode.formats(), *rpt_dsr.FILES, *rpt_stock.FILES, "FMTSINV.rpt", "fmtPSE.rpt", *rpt_zeroitems.FILES]
     files: list[str] = []
     for w in wanted:
         real = on_disk.get(w.lower())

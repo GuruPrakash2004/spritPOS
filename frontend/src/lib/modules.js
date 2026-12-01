@@ -8,7 +8,7 @@
 import { SIMPLE_MASTERS, SIMPLE_TITLES } from './simpleMasters';
 
 export const MODULE_GROUPS = [
-  { group: 'General', modules: ['Dashboard', 'About'] },
+  { group: 'General', modules: ['Dashboard', 'Analytical Dashboard', 'About'] },
   {
     group: 'Masters',
     modules: [
@@ -46,6 +46,7 @@ export const MODULE_GROUPS = [
 // (Sidebar.jsx), so a new module is never lost from the menu.
 export const NAV_TREE = [
   'Dashboard',
+  'Analytical Dashboard',
   {
     label: 'Inventory',
     children: [
@@ -182,6 +183,7 @@ export const MODULE_KEYWORDS = {
   'Merge Items': '713 merge items item combine duplicate utilities',
   'Delete Non-Liquor Items': 'delete non liquor items group stock transactions remove',
   'Shared Documents': 'shared documents files group remarks share',
+  'Analytical Dashboard': 'analytical dashboard analytics sales purchases stock charts google sheet',
   'PDF Generator': 'pdf generator bulk documents zip print invoices',
   'SMS': 'sms text message send history mobile',
   'Item Vs Brand': 'item vs brand link unlinked items brand assign',

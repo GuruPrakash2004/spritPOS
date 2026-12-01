@@ -46,7 +46,7 @@ export default function PermissionMatrixTable({ roleDraft, onToggleOpen, onToggl
               <tr className="border-y border-[#E3D9CD] bg-[#F3EEE6] dark:border-[#2A2A2A] dark:bg-[#1C1C1C]">
                 <td className="px-4 py-2.5">
                   <span className="text-xs font-bold uppercase tracking-wide text-[#64283A] dark:text-[#E8C36A]">{groupName}</span>
-                  <span className="ml-2 text-[11px] text-[#70675F] dark:text-stone-400">{openInGroup} of {groupScreens.length} open</span>
+                  <span className="block text-[11px] text-[#70675F] lg:ml-2 lg:inline dark:text-stone-400">{openInGroup} of {groupScreens.length} open</span>
                 </td>
                 {columns.map(column => {
                   const applicable = groupScreens.some(screen => screen[column.capability]);

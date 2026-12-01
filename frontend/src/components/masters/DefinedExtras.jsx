@@ -5,6 +5,7 @@ import LookupSelect from '../common/LookupSelect';
 import { InlineError } from '../common/FormErrorSummary';
 import { field as fieldClass, fieldTone, label as labelClass } from '../../lib/styles';
 import { cn } from '../../lib/utils';
+import DateInput from '../common/DateInput';
 import { ruleHolds, ruleValues, valueOf, withValue } from '../../lib/designerFields';
 
 export default function DefinedExtras({ fields, form, onChange, readOnly, errors = {}, idPrefix, compact = false }) {
@@ -42,11 +43,15 @@ export default function DefinedExtras({ fields, form, onChange, readOnly, errors
                 ) : f.multiline ? (
                   <textarea id={id} rows={compact ? 1 : 3} value={value} readOnly={locked} maxLength={f.maxLength} onChange={e => set(e.target.value)} className={cn(cls, compact && 'min-h-0 resize-y py-1 text-xs')} />
                 ) : (
-                  <input id={id} type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
-                    value={f.type === 'date' ? String(value).slice(0, 10) : value} readOnly={locked}
+                  f.type === 'date' ? (
+                    <DateInput id={id} value={String(value).slice(0, 10)} readOnly={locked} aria-invalid={!!bad} onChange={e => set(e.target.value)} className={cls} />
+                  ) : (
+                  <input id={id} type={f.type === 'number' ? 'number' : 'text'}
+                    value={value} readOnly={locked}
                     maxLength={f.type === 'text' ? f.maxLength : undefined}
                     step={f.type === 'number' ? (f.decimals > 0 ? 10 ** -f.decimals : 1) : undefined}
                     onChange={e => set(e.target.value)} aria-invalid={!!bad} className={cls} />
+                  )
                 )}
                 <InlineError message={bad} />
               </>
