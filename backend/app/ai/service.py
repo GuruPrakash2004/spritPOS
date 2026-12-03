@@ -33,6 +33,7 @@ _building = threading.Event()
 
 
 def _id_to_code() -> dict[str, str]:
+    """Id to code."""
     ids = {str(it["_itemid"]): code for code, it in store.ITEMS.items() if it.get("_itemid")}
     ids.update({str(k): store.merged_code(v) for k, v in store.MERGED_ITEM_IDS.items()})   # merged-away items count for the item they became
     return ids
@@ -59,6 +60,7 @@ def current_qoh() -> dict[str, float]:
 
 
 def _history_end() -> date:
+    """History end."""
     if not db.is_db_available():
         raise HTTPException(503, "No database connection")
     try:
@@ -105,6 +107,7 @@ def _build() -> None:
 
 
 def _fresh() -> bool:
+    """Fresh."""
     with _state_lock:
         return _state["forecasts"] is not None and time.monotonic() - _state["at"] < FORECAST_SECONDS
 
@@ -123,6 +126,7 @@ def forecasts(refresh: bool = False) -> dict:
 
 
 def _background_build() -> None:
+    """Background build."""
     try:
         forecasts()
     except Exception as exc:     # the restock list keeps its old formula; the reason is kept for the log
@@ -139,6 +143,7 @@ def warm() -> None:
 
 
 def _recommend(code: str, fcst: fc.Forecast, qoh: float, cfg: reorder.ReorderConfig) -> dict:
+    """Recommend."""
     it = store.ITEMS[code]
     rec = reorder.recommend(fcst, qoh, it.get("bottles_per_case", 12), it.get("rol", 0), it.get("roq", 0), cfg=cfg)
     return {"item_code": code, "item_name": it.get("name", code), "group": it.get("group", ""),

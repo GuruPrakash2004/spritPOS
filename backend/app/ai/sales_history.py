@@ -48,6 +48,7 @@ _RETURNS_SQL = """
 
 
 def _day(value) -> date:
+    """Day."""
     if isinstance(value, datetime):
         return value.date()
     if isinstance(value, date):
@@ -97,6 +98,7 @@ def zero_fill(rows: list[dict], start: date, end: date) -> list[float]:
 # ---------- database ----------
 
 def last_loaded() -> date | None:
+    """Last loaded."""
     row = db.fetchone("SELECT MAX(SaleDate) AS d FROM ai.ItemDailySales")
     return _day(row["d"]) if row and row.get("d") else None
 
@@ -114,6 +116,7 @@ def _read(sql: str, start: date, end: date) -> dict[tuple[int, date], float]:
 
 
 def read_sales(start: date, end: date) -> dict[tuple[int, date], float]:
+    """Read sales."""
     return _read(_SALES_SQL, start, end)
 
 
@@ -137,6 +140,7 @@ def save_rows(start: date, end: date, rows: list[dict]) -> None:
 
 
 def _mark(through: date) -> None:
+    """Mark."""
     global LOADED_THROUGH
     LOADED_THROUGH = through
 

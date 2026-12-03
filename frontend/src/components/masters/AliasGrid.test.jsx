@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import AliasGrid from './AliasGrid'
 
+/** Renders the harness component. */
 function Harness({ start = [], confirmRemove }) {
   const [v, setV] = useState(start)
   return (<>
@@ -13,6 +14,7 @@ function Harness({ start = [], confirmRemove }) {
     <output data-testid="value">{JSON.stringify(v)}</output>
   </>)
 }
+/** Value. */
 const value = () => JSON.parse(screen.getByTestId('value').textContent)
 
 describe('AliasGrid', () => {
@@ -67,6 +69,7 @@ describe('AliasGrid inside a screen that saves on Enter', () => {
   it('Enter adds the typed alias as a row and does not reach the screen\'s save handler', async () => {
     const user = userEvent.setup()
     const save = vi.fn()
+    /** On key. */
     const onKey = (e) => { if (e.key === 'Enter') save() }   // what MasterCrud's window handler does
     window.addEventListener('keydown', onKey)
     render(<Harness />)

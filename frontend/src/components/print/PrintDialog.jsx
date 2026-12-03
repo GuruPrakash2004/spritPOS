@@ -25,6 +25,7 @@ import { detectAgent, PC_PREFIX, printDocumentOnThisPc, rememberPrinter, savedPr
 
 // A printer is either one of THIS PC (value "pc:Name", through the Print Agent, lib/localPrint.js) or one of the server (its plain name).
 
+/** Renders the print dialog component. */
 export default function PrintDialog({ kind, docNo, title, onClose, initialFormat = '' }
 
 ) {
@@ -66,6 +67,7 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
     ? info.options.map(o => ({ key: o.name, label: o.name, option: o }))
     : info.files.map(f => ({ key: f, label: f.replace(/\.rpt$/i, ''), rpt: f }));
   const current = choices.find(c => c.key === chosen);
+  /** Target. */
   const target = (c) => (c?.option ? { option: c.option.name } : { rpt: c?.rpt });
 
   // The printer for Print directly: the one picked for this format; else, with the Print Agent on this PC, the printer picked last
@@ -75,6 +77,7 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
   const pcDefault = lastPicked.startsWith(PC_PREFIX) && pcPrinters.includes(lastPicked.slice(PC_PREFIX.length))
     ? lastPicked : agent?.default ? `${PC_PREFIX}${agent.default}` : '';
   const printer = picked && picked.key === current?.key ? picked.value : (pcDefault || current?.option?.printer || lastPicked);
+  /** Set printer. */
   const setPrinter = (value) => setPicked({ key: current?.key ?? '', value });
 
   const ready = !!current && !!info?.bridge_configured && current.option?.available !== false;
@@ -83,11 +86,13 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
     () => renderPrint({ kind, doc_no: docNo, action: 'preview', ...target(current) }),
   );
 
+  /** Remember. */
   const remember = () => {
     if (!info?.designed) saveFormat(kind, current.key);
     else if (current?.option && current.option.name !== info.preferred) setPrintPreference(kind, current.option.name).catch(() => { /* a remembered pick is a convenience */ });
   };
 
+  /** Print shown. */
   const printShown = () => {
     if (!current || !url) return;
     remember();
@@ -95,6 +100,7 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
   };
 
   // The agent as a ZIP already set to this page's address: unzip it on this PC and run install.cmd once.
+  /** Get agent. */
   const getAgent = async () => {
     try {
       const url = URL.createObjectURL(await downloadPrintAgent(window.location.origin));
@@ -106,6 +112,7 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
     } catch (e) { toast.error(errorText(e)); }
   };
 
+  /** Print direct. */
   const printDirect = async () => {
     if (!current || !printer || busy) return;
     const onPc = printer.startsWith(PC_PREFIX);
@@ -127,6 +134,7 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
     }
   };
 
+  /** Send email. */
   const sendEmail = async () => {
     if (!current) return;
     const addresses = to.split(/[;,\s]+/).filter(Boolean);
@@ -143,6 +151,7 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
     }
   };
 
+  /** On key down. */
   const onKeyDown = (e) => {
     if (emailing || !choices.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

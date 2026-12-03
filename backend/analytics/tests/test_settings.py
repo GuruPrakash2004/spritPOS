@@ -9,6 +9,7 @@ SHEET = "https://docs.google.com/spreadsheets/d/" + "A" * 44 + "/edit#gid=0"
 
 
 def test_settings_page_is_admin_only(env):  # noqa: F811
+    """Test settings page is admin only."""
     _, client, _ = env
     sign_in(client)
     assert b"rsPanel" in client.get("/analytics/settings").content
@@ -19,6 +20,7 @@ def test_settings_page_is_admin_only(env):  # noqa: F811
 
 
 def test_get_and_save(env):  # noqa: F811
+    """Test get and save."""
     _, client, _ = env
     sign_in(client)
     got = post(client, "/settings/get")
@@ -35,6 +37,7 @@ def test_get_and_save(env):  # noqa: F811
 
 
 def test_saved_settings_win_over_the_file(env, tmp_path):  # noqa: F811
+    """Test saved settings win over the file."""
     f = tmp_path / "settings.toml"
     f.write_text('[app]\ninstance = "x"\n[sheet]\nspreadsheet = "' + "B" * 44 + '"\nencrypt = true\nheader_color = "#b45309"\n', encoding="utf-8")
     assert load_settings(f).spreadsheet_id == "B" * 44
@@ -46,6 +49,7 @@ def test_saved_settings_win_over_the_file(env, tmp_path):  # noqa: F811
 
 
 def test_test_connection_and_key(env):  # noqa: F811
+    """Test test connection and key."""
     s, client, sheet = env
     sign_in(client)
     assert not post(client, "/settings/test", sheet="")["Ok"]

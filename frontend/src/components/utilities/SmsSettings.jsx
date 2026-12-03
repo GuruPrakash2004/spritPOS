@@ -14,6 +14,7 @@ import { field, label, panel, primaryButton, secondaryButton, tableBody, tableHe
 
 const blank = { id: 0, name: '', daily_limit: '', url: '', default: false };
 
+/** Renders the providers tab component. */
 export function ProvidersTab() {
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);       // the provider being added / edited, or null
@@ -25,6 +26,7 @@ export function ProvidersTab() {
   const load = useCallback(() => getSmsProviderRows().then(setData).catch(e => { setData({ providers: [] }); setProblem(errorText(e)); }), []);
   useEffect(() => { load(); }, [load]);
 
+  /** Save. */
   const save = async () => {
     // The same checks, in the same order, as the desktop (the server repeats them).
     if (!form.name.trim()) return setProblem('Please enter Provider!');
@@ -45,6 +47,7 @@ export function ProvidersTab() {
     }
   };
 
+  /** Remove. */
   const remove = async (p) => {
     if (!(await confirm('Do you want to delete this provider settings?'))) return;
     if (!(await toastStore.defer('delete', `Provider ${p.name} will be deleted when this closes.`, 'Delete cancelled. Nothing was changed.'))) return;
@@ -57,6 +60,7 @@ export function ProvidersTab() {
     }
   };
 
+  /** Test. */
   const test = async () => {
     setProblem('');
     if (!(await toastStore.defer('ok', 'The test message will be sent when this closes.', 'Cancelled. Nothing was sent.'))) return;
@@ -70,6 +74,7 @@ export function ProvidersTab() {
   };
 
   if (!data) return <p className="text-xs text-stone-500">Loading…</p>;
+  /** Set. */
   const set = (patch) => { setForm({ ...form, ...patch }); setProblem(''); };
 
   return (
@@ -132,6 +137,7 @@ export function ProvidersTab() {
   );
 }
 
+/** Renders the invoice sms tab component. */
 export function InvoiceSmsTab() {
   const [draft, setDraft] = useState(null);
   const [problem, setProblem] = useState('');
@@ -139,12 +145,15 @@ export function InvoiceSmsTab() {
 
   useEffect(() => { getSmsInvoiceSettings().then(setDraft).catch(e => setProblem(errorText(e))); }, []);
   if (!draft) return problem ? <InlineError message={problem} /> : <p className="text-xs text-stone-500">Loading…</p>;
+  /** Set. */
   const set = (patch) => { setDraft({ ...draft, ...patch }); setProblem(''); };
+  /** Msg. */
   const msg = (id, text, key) => (
     <label className="block"><span className={label}>{text}</span>
       <textarea id={id} rows={2} maxLength={250} value={draft[key]} onChange={e => set({ [key]: e.target.value.replace(/'/g, '`') })} className={field} /></label>
   );
 
+  /** Save. */
   const save = async () => {
     if (!(await toastStore.defer('ok', 'Invoice SMS settings will be saved when this closes.', 'Save cancelled. Nothing was changed.'))) return;
     setBusy(true);

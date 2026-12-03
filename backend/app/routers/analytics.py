@@ -31,10 +31,12 @@ PAGES = {   # page -> (module the role needs, path inside the module)
 
 
 def _b64(data: bytes) -> str:
+    """B64."""
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
 def _secret() -> bytes:
+    """Secret."""
     path = os.environ.get("ANALYTICS_LINK_SECRET_FILE", "").strip()
     value = os.environ.get("MD_LINK_SECRET", "").strip()
     if path:
@@ -48,6 +50,7 @@ def _secret() -> bytes:
 
 
 def module_link(user: dict, page: str, embed: bool = False) -> str:
+    """Module link."""
     payload = {"sub": str(user.get("user") or ""), "name": str(user.get("name") or user.get("user") or ""),
                "roles": [str(user.get("role") or "").upper()], "exp": int(time.time()) + 120, "jti": secrets.token_hex(16)}
     head = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())

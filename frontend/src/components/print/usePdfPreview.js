@@ -6,8 +6,10 @@ import { errorText } from '../../lib/api';
 
 // No cache of finished PDFs on purpose: the key (a format name, or document + format) does not say what was printed, so an earlier
 // PDF would be shown for a changed label list, another day's report, or a bill that was edited. A preview is ~0.3 s once the bridge is warm.
+/** Page size of. */
 const pageSizeOf = (value) => { const [w, h] = (value ?? '').split(',').map(Number); return w > 0 && h > 0 ? { w: w * 96 / 72, h: h * 96 / 72 } : null; };
 
+/** Use pdf preview. */
 export function usePdfPreview(key, load) {
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);

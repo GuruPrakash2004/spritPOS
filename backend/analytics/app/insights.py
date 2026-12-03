@@ -33,20 +33,24 @@ def month_key(value: str) -> str:
 
 
 def add_months(m: str, n: int) -> str:
+    """Add months."""
     y, mo = int(m[:4]), int(m[5:7])
     t = y * 12 + (mo - 1) + n
     return f"{t // 12:04d}-{t % 12 + 1:02d}"
 
 
 def months_between(a: str, b: str) -> int:
+    """Months between."""
     return (int(b[:4]) - int(a[:4])) * 12 + int(b[5:7]) - int(a[5:7])
 
 
 def pct_change(now: float, before: float) -> float | None:
+    """Pct change."""
     return None if not before else (now - before) / before * 100
 
 
 def to_num(v) -> float | None:
+    """To num."""
     try:
         return float(str(v).replace(",", "").strip())
     except ValueError:
@@ -190,6 +194,7 @@ def train(rows: list[dict], cfg, calendar: list[dict] | None = None) -> dict:
 # ------------------------------------------------------------ what the model says
 
 def revenue_series(model: dict, upto: str = "", last: int = 24) -> tuple[list[str], list[float], list[float]]:
+    """Revenue series."""
     months = [m for m in model["monthly"] if not upto or m <= upto][-last:]
     return months, [model["monthly"][m][1] for m in months], [model["monthly"][m][0] for m in months]
 
@@ -203,6 +208,7 @@ def growth(model: dict, month: str, fy_start: int = 4) -> list[dict]:
     rows = []
 
     def row(label: str, now_amt: float, before_amt: float | None, now_n: float, before_n: float | None, basis: str):
+        """Row."""
         rows.append({"label": label, "now": now_amt, "before": before_amt, "change": pct_change(now_amt, before_amt) if before_amt else None,
                      "now_n": now_n, "before_n": before_n, "basis": basis})
     prev = add_months(month, -1)

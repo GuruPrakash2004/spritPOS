@@ -24,6 +24,7 @@ from . import secure_fields
 
 
 def _env(key: str, default: str = "") -> str:
+    """Env."""
     return os.environ.get(key, default).strip()
 
 
@@ -50,10 +51,12 @@ def check(host: str, port: int, security: str, user: str, pw: str) -> None:
 
 
 def configured() -> bool:
+    """Configured."""
     return bool(_env("SMTP_HOST"))
 
 
 def _col(i: int) -> str:
+    """Col."""
     name, n = "", i + 1
     while n:
         n, r = divmod(n - 1, 26)
@@ -68,6 +71,7 @@ def _clean(v) -> str:
 
 
 def _cell(v, r: int, c: int, style: int = 0) -> str:
+    """Cell."""
     ref, s = f"{_col(c)}{r}", f' s="{style}"' if style else ""
     if v is None or v == "":
         return f'<c r="{ref}"{s}/>' if style else ""

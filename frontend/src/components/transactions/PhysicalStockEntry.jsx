@@ -19,9 +19,12 @@ import { errorText, getItems, getPhysicalStockEntry, getSalesCounters, getSalesP
 import { field, label, money, pageSub, pageTitle, panel, primaryButton, secondaryButton, tableBody, tableHead, pageHeader } from '../../lib/styles';
 import { groupLabel } from '../../lib/formatters';
 
+/** Num. */
 const num = (v) => (v === '' || v == null ? 0 : Number(v));
+/** Uniq. */
 const uniq = (list, key) => [...new Set(list.map(i => i[key]).filter(Boolean))].sort();
 
+/** Renders the physical stock entry component. */
 export default function PhysicalStockEntry() {
   const [catalogue, setCatalogue] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -48,6 +51,7 @@ export default function PhysicalStockEntry() {
   const groupOptions = useMemo(() => uniq(catalogue, 'group').sort((a, b) => groupLabel(a).localeCompare(groupLabel(b))), [catalogue]);
   const packageOptions = useMemo(() => uniq(catalogue, 'package'), [catalogue]);
 
+  /** Load. */
   const load = () => {
     const text = itemText.trim().toLowerCase();
     const items = text ? catalogue.filter(i => i.code.toLowerCase().includes(text) || i.name.toLowerCase().includes(text)).map(i => i.code) : [];
@@ -58,8 +62,11 @@ export default function PhysicalStockEntry() {
       .catch(e => setToast({ kind: 'error', text: errorText(e) }));
   };
 
+  /** Update. */
   const update = (i, patch) => setRows(rs => rs.map((r, x) => (x === i ? { ...r, ...patch } : r)));
+  /** Diff. */
   const diff = (r) => num(r.physical) - r.system_qty;
+  /** Changed. */
   const changed = (r) => diff(r) !== 0 || (r.pur !== null && num(r.pur) !== r.pur_rate) || num(r.mrpNew) !== r.mrp;
   const dirty = rows.filter(changed);
 
@@ -79,13 +86,16 @@ export default function PhysicalStockEntry() {
     }
     return [...m.values()];
   }, [rows]);
+  /** Cases text. */
   const casesText = (cases, loose) => [cases ? `${cases} ${cases > 1 ? 'Cases' : 'Case'}` : '', loose ? `${loose} ${loose > 1 ? 'Bottles' : 'Bottle'}` : ''].filter(Boolean).join(',');
+  /** Export grid. */
   const exportGrid = async () => {
     if (!rows.length) return;
     if (!(await toastStore.defer('ok', `${rows.length} items will be exported to Excel when this closes.`, 'Export cancelled.'))) return;
     const cols = ['Group', 'Item name', 'Package', 'Pur Rate', 'MRP Rate', 'Physical Stock', 'System Stock', 'Diff'].map(l => ({ key: l, label: l }));
     downloadXls('Physical_Stock_Entry', 'Physical Stock Entry', '', cols, rows.map(r => ({ Group: groupLabel(r.group), 'Item name': r.item_name, Package: r.package, 'Pur Rate': r.pur ?? '', 'MRP Rate': r.mrpNew, 'Physical Stock': num(r.physical), 'System Stock': r.system_qty, Diff: diff(r) })));
   };
+  /** Export summary. */
   const exportSummary = async () => {
     if (!summary.length) return;
     if (!(await toastStore.defer('ok', 'The summary will be exported to Excel when this closes.', 'Export cancelled.'))) return;
@@ -93,6 +103,7 @@ export default function PhysicalStockEntry() {
     downloadXls('Physical_Stock_Summary', 'Physical Stock Summary Report', `as on ${new Date().toLocaleDateString('en-GB')}`, cols, summary.map(s => ({ Group: groupLabel(s.group), Package: s.package, 'Physical Stock (Bottles)': s.phys, 'System Stock (Bottles)': s.sys, Difference: s.phys - s.sys, 'Physical Stock (Ltrs)': Math.round(s.physL * 1000) / 1000, 'System Stock (Ltrs)': Math.round(s.sysL * 1000) / 1000, 'Physical Stock Cases': casesText(s.physCases, s.physLoose), 'System Stock Cases': casesText(s.sysCases, s.sysLoose) })));
   };
 
+  /** Save. */
   const save = async () => {
     setProblem('');
     if (!dirty.length) return setProblem('There are no Changes to Update!');

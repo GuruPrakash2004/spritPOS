@@ -30,11 +30,16 @@ import { exportButton, money, secondaryButton, tableBody, tableHead, tableRow } 
 const VIEW_NAMES = { closing: 'Closing Balance Only', detailed: 'Closing Balance With Detailed', package: 'Package wise Balance', group: 'Group wise Summary Balance' };
 const RATE_NAMES = { pur: 'Last Purchase Rate', fifo: 'FIFO', mrp: 'Sales Rate', war: 'Wt.Avg Rate' };
 const MIN_WIDTH = 48;
+/** Is grand. */
 const isGrand = (r) => !!r.subtotal && Object.values(r).includes('Grand Total');   // the report's closing total row
+/** Read layout. */
 const readLayout = (key) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
+/** Write layout. */
 const writeLayout = (key, value) => { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch { /* the layout just is not remembered */ } };
+/** Cell. */
 const cell = (c, v, r) => (v === undefined || v === null || v === '' ? '' : c.kind === 'money' ? money(Number(v)) : c.kind === 'number' ? (c.decimals && !r?.subtotal ? Number(v).toFixed(c.decimals) : Number(Number(v).toFixed(3))) : String(v));
 
+/** Renders the stock balance result component. */
 export default function StockBalanceResult({ result, running, error, view, rate, layoutKey, title, subtitle, formats, renderPrint, onPrintZero, onClose }) {
   const [layout, setLayout] = useState(() => readLayout(layoutKey));   // { order, visible } or null (every column, as served)
   const [pickingCols, setPickingCols] = useState(false);
@@ -53,16 +58,19 @@ export default function StockBalanceResult({ result, running, error, view, rate,
 
   const allCols = result ? result.columns.filter(c => !c.export_only && !c.export_hidden && (!c.brand || result.brand_required)) : [];   // the grid as the exe's: Item Brand Name only when the shop asks for it
   // The column order is the exe's template (the server's); Col Select only ticks which columns show.
+  /** Shown cols. */
   const shownCols = (() => {
     if (!layout?.visible) return allCols;
     return allCols.filter(c => layout.visible.includes(c.key) || !(layout.order ?? []).includes(c.key));
   })();
   const baseRows = result?.rows ?? [];
+  /** Shown text. */
   const shownText = (c, r) => (c.key === 'group' ? groupLabel(r.group) : String(cell(c, r[c.key], r)));
   const filterKeys = Object.keys(filters);
   const rows = filterKeys.length
     ? baseRows.filter(r => !r.subtotal && filterKeys.every(k => { const c = allCols.find(x => x.key === k); return !c || passes(filters[k], !!c.kind, shownText(c, r)); }))
     : baseRows;
+  /** Open filter. */
   const openFilter = (e, c) => {
     e.stopPropagation();
     const b = e.currentTarget.getBoundingClientRect(), w = wrapRef.current.getBoundingClientRect();
@@ -86,6 +94,7 @@ export default function StockBalanceResult({ result, running, error, view, rate,
   }, [freezeTo, result, layout, running, widths]);
 
   // Drag the edge of a heading: the first drag fixes every column at its current width, then only the dragged one changes.
+  /** Start resize. */
   const startResize = (e, key) => {
     e.preventDefault();
     e.stopPropagation();
@@ -93,7 +102,9 @@ export default function StockBalanceResult({ result, running, error, view, rate,
     const start = Object.keys(widths).length ? widths : Object.fromEntries(shownCols.map((c, i) => [c.key, measured[i]]));
     const x0 = e.clientX;
     const w0 = start[key];
+    /** Move. */
     const move = (ev) => setWidths({ ...start, [key]: Math.max(MIN_WIDTH, w0 + ev.clientX - x0) });
+    /** Up. */
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
@@ -101,15 +112,18 @@ export default function StockBalanceResult({ result, running, error, view, rate,
   const sized = Object.keys(widths).length > 0;
   const tableWidth = sized ? shownCols.reduce((n, c) => n + (widths[c.key] ?? 120), 0) : undefined;
 
+  /** Col select. */
   const colSelect = () => {
     if (!rows.length) { setNote('Load the report with View first, then select columns.'); return; }
     setNote('');
     setPickingCols(true);
   };
+  /** Col freeze. */
   const colFreeze = () => setFreezeTo(f => (f >= 0 ? -1 : Math.max(0, sel?.c ?? 0)));
   // Excel as the exe's own files: the grid's columns in the same order, plus Item Brand Name (shown in the Closing views' files, hidden in Package wise's) and the hidden ItemID / Bottle PerCase columns.
   const exportCols = (result?.columns ?? []).filter(c => c.export_only || c.export_hidden || (c.brand && !c.export_hidden) || shownCols.some(s => s.key === c.key))
     .map(c => ({ key: c.key, label: c.label, hidden: !!(c.export_only || c.export_hidden) }));
+  /** Export xls. */
   const exportXls = () => downloadXls('Stock_Balance', `Stock Balance Report - ${viewName}${rateName ? ` - ${rateName}` : ''}`, subtitle, exportCols, rows, [],
     { rowStyles: rows.map(r => (isGrand(r) ? 7 : r.subtotal ? 6 : 0)) });
 
@@ -154,6 +168,7 @@ export default function StockBalanceResult({ result, running, error, view, rate,
                 {shownCols.map((c, ci) => {
                   const frozen = ci <= freezeTo;
                   const on = sel?.r === i;
+                  /** Pick. */
                   const pick = () => setSel({ r: i, c: ci });
                   const look = `${sized ? 'truncate' : ''} ${frozen ? `sticky z-[2] ${on ? 'bg-[#FF8C1A]' : isGrand(r) ? 'bg-[#64283A] dark:bg-[#D4A847]' : r.subtotal ? 'bg-[#F5E1B0] dark:bg-[#4A3D18]' : 'bg-surface'}` : ''}`;
                   const style = frozen ? { left: lefts[ci] ?? 0 } : undefined;

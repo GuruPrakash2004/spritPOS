@@ -53,25 +53,34 @@ import { applyDefinition, ruleHolds, ruleValues } from '../../lib/designerFields
 
 
 
+/** To line. */
 const toLine = (stock, qty, discPct = 0) => {
   const item = STOCK_ITEMS[stock];
   return { id: stock, name: lineName(item), qoh: item.clQty, qty, rate: item.rate, discPct, cgstPct: item.cgstPct ?? 0, sgstPct: item.sgstPct ?? 0 };
 };
 
+/** Money. */
 const money = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // A line's amount / CGST / SGST come from the designer's formulas when it has them (`fAmount`, `fCgst`, `fSgst`, set by `priced` below), else from qty × MRP and the item's GST %.
+/** Gross. */
 const gross = (l) => l.fAmount ?? l.qty * l.rate;
+/** Disc amt. */
 const discAmt = (l) => (gross(l) * l.discPct) / 100;
 // GST per line is worked out on the line's amount as the backend does (Item Master's CGST % / SGST %); the item has no Cess %
 // in Item Master, so the Cess columns of the legacy grid show 0.00.
+/** Round2. */
 const round2 = (n) => Math.round(n * 100) / 100;
+/** Cgst amt. */
 const cgstAmt = (l) => l.fCgst ?? round2(round2(gross(l)) * (l.cgstPct ?? 0) / 100);
+/** Sgst amt. */
 const sgstAmt = (l) => l.fSgst ?? round2(round2(gross(l)) * (l.sgstPct ?? 0) / 100);
+/** Item amt. */
 const itemAmt = (l) => gross(l) - discAmt(l) + cgstAmt(l) + sgstAmt(l);
 // Splits "26/c10-0001234" into "26/c10-" + 1234 so later bills keep the same prefix and zero padding.
 // Invoice Settings → Invoice Print Settings: what F12 / Ctrl+F12 / Alt+F12 do after the save. 'S' saves only (nothing is printed), 'SP' saves and prints
 // (as F10 does), 'SPP' saves and opens the preview.
 const KEY_MODE = { S: 'none', SP: true, SPP: 'preview' };
+/** Parse invoice no. */
 const parseInvoiceNo = (invoiceNo) => {
   const match = invoiceNo.match(/^(.*?)(\d+)$/);
   return match ? { head: match[1], seq: Number(match[2]), width: match[2].length } : { head: `${invoiceNo}-`, seq: 1, width: 1 };
@@ -100,6 +109,7 @@ const SORT_VALUE = {
   total: l => gross(l) - discAmt(l), cgstPct: l => l.cgstPct ?? 0, cgst: cgstAmt, sgstPct: l => l.sgstPct ?? 0, sgst: sgstAmt, itemAmt,
 };
 const COLS_PREF = 'vlqms_si_cols';   // the clerk's own column choice for the bill grid, kept on this computer
+/** Read cols pref. */
 const readColsPref = () => { try { return JSON.parse(localStorage.getItem(COLS_PREF) ?? 'null'); } catch { return null; } };
 // The header boxes drawn here (the setup step has counter, payment mode and customer); the designer's captions, mandatory,
 // read-only and hidden flags are laid over them (Doc Designer rows of TrnHdrSINV).
@@ -107,6 +117,7 @@ const readColsPref = () => { try { return JSON.parse(localStorage.getItem(COLS_P
 const NOT_ON_BILL = /amount\s*_?in\s*_?words|amtinwords|remarks?|rmks/i;
 const HEADER_TYPED = [{ key: 'customer', label: 'Customer' }, { key: 'salesperson', label: 'Sales person' }];
 
+/** Renders the sales invoice component. */
 export default function SalesInvoice({ setup, onClose }) {
   const { counter } = setup;
   // The bill number preview (the backend gives the real number on save); null until it is known.
@@ -124,6 +135,7 @@ export default function SalesInvoice({ setup, onClose }) {
     listSalesInvoices('SAVED', from, todayIso()).then(list => {
       if (!live || !list.length) return;
       const mine = list.filter(b => b.counter === setup.counter.code);
+      /** Latest. */
       const latest = (mine.length ? mine : list).reduce((a, b) => (parseInvoiceNo(b.doc_no).seq > parseInvoiceNo(a.doc_no).seq ? b : a));
       setPrevBill(cur => cur ?? { no: latest.doc_no, time: latest.time ?? '', amount: latest.totals?.net ?? latest.total ?? 0 });
     }).catch(() => undefined);
@@ -142,6 +154,7 @@ export default function SalesInvoice({ setup, onClose }) {
   const [barcode, setBarcode] = useState('');
   const [scanQty, setScanQty] = useState('1');
   const [pickerOpen, setPickerOpen] = useState(false);   // the "Please Select Item" window
+  /** Pick from list. */
   const pickFromList = (item) => {   // Ok in that window: the code goes into the Scan Barcode box and the cursor to Qty (desktop)
     setPickerOpen(false);
     setBarcode(item.code);
@@ -150,6 +163,7 @@ export default function SalesInvoice({ setup, onClose }) {
   };
   // The customer / sales person box can be folded away (remembered on this computer); F4 opens it again.
   const [partyOpen, setPartyOpen] = useState(() => { try { return localStorage.getItem('vlqms_si_party_open') !== '0'; } catch { return true; } });
+  /** Toggle party box. */
   const togglePartyBox = () => setPartyOpen(o => { try { localStorage.setItem('vlqms_si_party_open', o ? '0' : '1'); } catch { /* not remembered */ } return !o; });
   const [findLine, setFindLine] = useState('');   // narrows the bill grid to lines matching this text
   const { widths, startResize, reset: resetWidths } = useGridWidths('sales-invoice-v2', GRID_DEFAULTS);
@@ -177,10 +191,12 @@ export default function SalesInvoice({ setup, onClose }) {
   // so a bottle scanned straight after F10 + Enter never lands on the bill being saved.
   const sending = useRef(false);
   const [busy, setBusy] = useState(false);
+  /** Locked. */
   const locked = () => {
     if (sending.current) setToast({ kind: 'error', text: 'Saving the last bill. Scan again in a moment.' });
     return sending.current;
   };
+  /** Send. */
   const send = (body, key) => {
     sending.current = true;
     setBusy(true);
@@ -194,6 +210,7 @@ export default function SalesInvoice({ setup, onClose }) {
   const tone = useColumnTone('TrnHdrSINV');   // red = mandatory, blue = read-only, from the Doc Designer
   const live = useScreenFields('table:TrnHdrSINV');
   const cols = useMemo(() => applyGridDefinition(GRID_COLS, live.screen, GRID_KEEP), [live.screen]);   // the grid as the designer lays it out
+  /** Col of. */
   const colOf = (id) => cols.find(c => c.id === id);
   // Select Columns (as the desktop's Column Extend): the clerk's own order and choice laid over the designer's grid; the columns the bill
   // can't work without always stay. Sort: click a header (ascending, descending, off); it only changes how the lines are shown.
@@ -206,6 +223,7 @@ export default function SalesInvoice({ setup, onClose }) {
     const ordered = [...(colPref.order ?? []).filter(id => byId.has(id)), ...cols.map(c => c.id).filter(id => !(colPref.order ?? []).includes(id))];
     return ordered.filter(id => (colPref.visible ?? []).includes(id) || GRID_KEEP.has(id)).map(id => byId.get(id));
   }, [cols, colPref]);
+  /** Apply cols. */
   const applyCols = ({ order, visible }) => {
     const next = { order, visible: [...new Set([...visible, ...order.filter(id => GRID_KEEP.has(id))])] };
     setColPref(next);
@@ -213,20 +231,25 @@ export default function SalesInvoice({ setup, onClose }) {
     setPickCols(false);
   };
   // Hold the left mouse button on the grid and drag to move it sideways (and up / down); boxes, buttons and the resize edges keep their own mouse use.
+  /** Pan grid. */
   const panGrid = (e) => {
     if (e.button !== 0 || e.target.closest('input, button, select, textarea, [role="separator"]')) return;
     const box = e.currentTarget;
     const from = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop };
+    /** Move. */
     const move = (m) => { box.scrollLeft = from.left - (m.clientX - from.x); box.scrollTop = from.top - (m.clientY - from.y); };
+    /** Up. */
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
   };
+  /** Sort by. */
   const sortBy = (id) => setSort(s => (s.id === id ? (s.dir === 1 ? { id, dir: -1 } : { id: '', dir: 1 }) : { id, dir: 1 }));
   const head = useMemo(() => applyDefinition(HEADER_TYPED, live.screen), [live.screen]);
   // The lines with the designer's formula figures (line amount, CGST, SGST) laid over them; the screen's totals and cells read these.
   const priced = useMemo(() => {
     const asked = lines.map(l => ({ item_code: STOCK_ITEMS[l.id].code, qty: l.qty, rate: l.rate, cases: 0, bottles: l.qty }));
+    /** Item of. */
     const itemOf = (code) => { const it = STOCK_ITEMS[stockIndex(code)]; return it && { cgst_per: it.cgstPct, sgst_per: it.sgstPct, mrp: it.rate, bottles_per_case: it.bottlesPerCase }; };
     return formulaAmounts('sales_invoice', live.screen, asked, itemOf).map((f, i) => ({ ...lines[i], fAmount: f.amount, fCgst: f.cgst, fSgst: f.sgst }));
   }, [lines, live.screen]);
@@ -242,6 +265,7 @@ export default function SalesInvoice({ setup, onClose }) {
     else if (sort.id === 'sl' && sort.dir === -1) list = [...list].reverse();
     return list;
   }, [priced, findLine, sort]);
+  /** Head def. */
   const headDef = (key) => {
     const f = head.find(h => h.key === key) ?? { label: key };
     const values = ruleValues({ customer: party, salesperson: salesPerson });
@@ -263,6 +287,7 @@ export default function SalesInvoice({ setup, onClose }) {
   useEffect(() => {
     getCustomers().then(list => setCustomers(list.filter(c => c.active !== false))).catch(e => toastStore.add('error', errorText(e)));
     // The Global Settings are read again from the database when the window gets the focus back, so a change made in the Windows vLQMS applies.
+    /** Load settings. */
     const loadSettings = () => getSettingValues().then(v => { if (v && typeof v === 'object') setGsettings(v); }).catch(() => undefined);
     loadSettings();
     window.addEventListener('focus', loadSettings);
@@ -344,6 +369,7 @@ export default function SalesInvoice({ setup, onClose }) {
   const change = collected === '' ? 0 : (Number(collected) || 0) - due;
 
   // setQty: the quantity typed replaces the one already on the bill's line (desktop behaviour) instead of being added to it.
+  /** Add item. */
   const addItem = (stock, qty, current = lines, setQty = false) => {
     if (locked()) return current;
     const item = STOCK_ITEMS[stock];
@@ -366,6 +392,7 @@ export default function SalesInvoice({ setup, onClose }) {
   const pickedItem = barcode.trim() ? STOCK_ITEMS.find(i => i.active && i.code.toLowerCase() === barcode.trim().toLowerCase()) : null;
   const pickedName = pickedItem ? `${pickedItem.brand} ${pickedItem.name}`.trim() : '';
 
+  /** Scan. */
   const scan = (code) => {
     if (locked()) return;
     const term = (code ?? barcode).trim().toLowerCase();
@@ -408,6 +435,7 @@ export default function SalesInvoice({ setup, onClose }) {
     barcodeRef.current?.focus();
   };
 
+  /** Update line. */
   const updateLine = (id, patch) => {
     if (sending.current) return;
     setLines(cur => cur.map(l => {
@@ -421,6 +449,7 @@ export default function SalesInvoice({ setup, onClose }) {
   };
 
   // A picked suggestion: straight onto the bill, or first to Qty when QTYSELINV is Y.
+  /** Pick item. */
   const pickItem = (item) => {
     if (qtyAfterScan) {
       setBarcode(item.code);
@@ -434,6 +463,7 @@ export default function SalesInvoice({ setup, onClose }) {
     if (!lines.length || editing) return;
     try { localStorage.setItem(draftKey, JSON.stringify(lines.map(l => ({ code: STOCK_ITEMS[l.id]?.code, qty: l.qty, rate: l.rate })))); } catch { /* not kept */ }
   }, [lines, editing, draftKey]);
+  /** Restore draft. */
   const restoreDraft = () => {
     let cur = lines;
     for (const d of draft ?? []) {
@@ -444,10 +474,13 @@ export default function SalesInvoice({ setup, onClose }) {
     setDraft(null);
     focusSearch();
   };
+  /** Discard draft. */
   const discardDraft = () => { try { localStorage.removeItem(draftKey); } catch { /* not kept */ } setDraft(null); };
 
   const selectedIndex = lines.findIndex(l => l.id === selectedId);
+  /** Focus search. */
   const focusSearch = () => focusField('si-barcode');
+  /** Focus line cell. */
   const focusLineCell = (row, col) => {
     const el = document.querySelector(`[data-si-row="${row}"][data-si-col="${col}"]`);
     el?.focus();
@@ -455,6 +488,7 @@ export default function SalesInvoice({ setup, onClose }) {
   };
 
   // Keys in the empty item search work on the selected line (or the last one).
+  /** Search keys. */
   const searchKeys = (e) => {
     if (e.key === '*' && /^\d+$/.test(barcode.trim())) {   // "3*" then the item: sell 3
       e.preventDefault();
@@ -485,6 +519,7 @@ export default function SalesInvoice({ setup, onClose }) {
   };
 
   // Keys inside a line's Qty / MRP / Disc % box.
+  /** Cell keys. */
   const cellKeys = (row, col) => (e) => {
     if (e.key === 'Enter' || e.key === 'Escape') {
       e.preventDefault();
@@ -506,16 +541,20 @@ export default function SalesInvoice({ setup, onClose }) {
   };
 
   // The payment mode (and what hangs on it) opens up only once items are on the bill; the amounts then map to the mode chosen.
+  /** Next payment. */
   const nextPayment = (step) => lines.length &&
     setPaymentType(p => PAYMENT_TYPES[(PAYMENT_TYPES.indexOf(p) + step + PAYMENT_TYPES.length) % PAYMENT_TYPES.length]);
 
+  /** Toggle quick. */
   const toggleQuick = () => {
     if (quickOpen) { setQuickOpen(false); focusSearch(); } else { setTplOpen(false); setQuickOpen(true); }
   };
+  /** Toggle template. */
   const toggleTemplate = () => {
     if (tplOpen) { setTplOpen(false); focusSearch(); } else { setQuickOpen(false); setTplOpen(true); }
   };
 
+  /** Reset bill. */
   const resetBill = () => {
     try { localStorage.removeItem(draftKey); } catch { /* not kept */ }
     setDraft(null);
@@ -541,6 +580,7 @@ export default function SalesInvoice({ setup, onClose }) {
     barcodeRef.current?.focus();
   };
 
+  /** Clear items. */
   const clearItems = async () => {
     if (locked() || !lines.length) return;
     if (!(await confirm(`Are you sure you want to remove all ${lines.length} item${lines.length > 1 ? 's' : ''} from this bill?`))) return focusSearch();
@@ -550,6 +590,7 @@ export default function SalesInvoice({ setup, onClose }) {
   };
 
   // Removing an item asks first, as the desktop's "Item deletion..." box does (No keeps the item).
+  /** Remove line. */
   const removeLine = async (id) => {
     if (locked()) return;
     const at = lines.findIndex(l => l.id === id);
@@ -563,11 +604,13 @@ export default function SalesInvoice({ setup, onClose }) {
     focusSearch();
   };
 
+  /** Delete item. */
   const deleteItem = () => {
     const target = selectedId ?? lines.at(-1)?.id;
     if (target !== undefined) void removeLine(target);
   };
 
+  /** Bill body. */
   const billBody = (hold) => ({
     date: editing?.date ?? todayIso(), counter: editing?.counter ?? setup.counter.code, customer: party || 'CASH', salesperson: salesPerson,
     payment_type: paymentType,
@@ -582,6 +625,7 @@ export default function SalesInvoice({ setup, onClose }) {
   });
 
   // Held bills are parked on the backend so any counter session can recall them.
+  /** Hold or new. */
   const holdOrNew = async () => {
     if (locked()) return;
     if (editing) return setToast({ kind: 'error', text: `Bill ${editing.no} is a saved bill: finish editing it (Save), or Stop editing.` });
@@ -601,6 +645,7 @@ export default function SalesInvoice({ setup, onClose }) {
 
   // Recalls a held bill. A bill already on the screen is held first (a swap), so it shows in Held bills and is never lost;
   // the recalled bill's parked copy is removed only once it is on the screen. Throws when something fails, so the dialog shows why.
+  /** Recall. */
   const recall = async (inv) => {
     if (sending.current) throw new Error('Saving the last bill. Try again in a moment.');
     if (lines.length) {
@@ -623,6 +668,7 @@ export default function SalesInvoice({ setup, onClose }) {
 
   // List → Edit Selected: the saved bill goes onto the screen to be changed. Items and rates are the bill's own; the bill's discount is kept as one
   // amount (Write-off) and its payment as it was. Saving sends PUT, which puts the old stock and points back and posts the new bill.
+  /** Load for edit. */
   const loadForEdit = async (doc) => {
     if (sending.current) return setToast({ kind: 'error', text: 'Saving the last bill. Try again in a moment.' });
     if (lines.length && !(await confirm(`Open ${doc.doc_no} for editing? The bill on the screen is cleared.`))) return;
@@ -654,12 +700,14 @@ export default function SalesInvoice({ setup, onClose }) {
     barcodeRef.current?.focus();
   };
 
+  /** Stop editing. */
   const stopEditing = async () => {
     if (lines.length && !(await confirm(`Stop editing ${editing.no}? Your changes are thrown away.`))) return;
     resetBill();
   };
 
   // andPrint: false follows the shop's print settings, true prints, 'preview' opens the preview, 'none' prints nothing.
+  /** Save bill. */
   const saveBill = async (andPrint = false) => {
     if (locked()) return;
     const wantsPrint = andPrint === true || andPrint === 'preview';
@@ -854,6 +902,7 @@ export default function SalesInvoice({ setup, onClose }) {
                   <tbody className="divide-y divide-line-soft tabular-nums">
                     {displayed.map(({ line, i }) => {
                       const low = line.qty >= line.qoh;
+                      /** Num. */
                       const num = (v, cls) => <td className={`px-3 py-2 text-right ${cls}`}>{money(v)}</td>;
                       // One cell per column, in the order the grid shows them (cols).
                       const cell = {

@@ -8,6 +8,7 @@ import { toastStore } from '../common/toastStore';
 import { errorText, getReportRights, saveReportRights, } from '../../lib/api';
 import { field, label, panel, primaryButton, sectionTitle } from '../../lib/styles';
 
+/** Renders the report rights tab component. */
 export default function ReportRightsTab() {
   const [data, setData] = useState(null);
   const [report, setReport] = useState('');
@@ -21,8 +22,10 @@ export default function ReportRightsTab() {
 
   const current = report || data?.reports[0] || '';
   const selected = picked ?? new Set(data?.rights[current] ?? []);
+  /** Toggle. */
   const toggle = (u) => { const n = new Set(selected); if (n.has(u)) n.delete(u); else n.add(u); setPicked(n); };
 
+  /** Save. */
   const save = async () => {
     if (!current) return;
     const body = { users: [...selected] };

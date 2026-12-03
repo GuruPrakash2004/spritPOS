@@ -11,6 +11,7 @@ import { AlertCircle } from 'lucide-react';
 
 
 
+/** Renders the form error summary component. */
 export const FormErrorSummary = ({ errors, onFocusField, className = '' }) => {
   const errorKeys = Object.keys(errors);
   if (errorKeys.length === 0) return null;
@@ -45,6 +46,7 @@ export const FormErrorSummary = ({ errors, onFocusField, className = '' }) => {
   );
 };
 
+/** Renders the inline error component. */
 export const InlineError = ({ message, id }) => {
   if (!message) return null;
   return (

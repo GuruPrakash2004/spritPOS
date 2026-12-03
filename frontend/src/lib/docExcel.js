@@ -6,6 +6,7 @@ import { readTableFile } from './readTableFile';
 
 export const TEMPLATE_HEAD = ['Item Code', 'Qty', 'Rate'];
 
+/** Norm. */
 const norm = (s) => String(s ?? '').replace(/[\s_]+/g, '').toUpperCase();
 
 /** The template the exe offers ("PI_Template_<yyyyMMddHHmmss>.xlsx"): a sheet with only the three headings. */

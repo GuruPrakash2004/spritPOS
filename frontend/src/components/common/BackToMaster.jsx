@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import { openModule } from '../../lib/nav';
 import { secondaryButton } from '../../lib/styles';
 
+/** Renders the back to master component. */
 export default function BackToMaster({ master = 'Item Master' }) {
   return (
     <button type="button" onClick={() => openModule(master)} className={secondaryButton} title={`Back to ${master}`}>

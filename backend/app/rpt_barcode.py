@@ -17,6 +17,7 @@ _lock = threading.Lock()
 
 
 def _tag(user: dict) -> str:
+    """Tag."""
     return ("WEB-" + str(user["user"]))[:50]
 
 

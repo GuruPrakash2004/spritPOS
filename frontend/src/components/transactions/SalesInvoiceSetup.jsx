@@ -20,6 +20,7 @@ import {
 } from '../../data/salesCounters';
 
 const LAST_COUNTER_KEY = 'vlqms_last_counter';   // this computer's till, a per-browser convenience
+/** Read last counter. */
 const readLastCounter = () => { try { return localStorage.getItem(LAST_COUNTER_KEY) || ''; } catch { return ''; } };
 const WALK_IN = 'CASH';
 
@@ -32,6 +33,7 @@ const TYPED = [{ key: 'counter', label: 'Counter' }, { key: 'payment_type', labe
 
 const FIELD_IDS = { counter: 'setup-counter', customer: 'setup-customer' };
 
+/** Renders the sales invoice setup component. */
 export default function SalesInvoiceSetup({ initial, onSubmit, onCreateCounter }) {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [counters, setCounters] = useState(null);
@@ -81,6 +83,7 @@ export default function SalesInvoiceSetup({ initial, onSubmit, onCreateCounter }
     return () => { live = false; };
   }, [counterCode]);
 
+  /** Handle save. */
   const handleSave = () => {
     const found = {};
     if (!counter) found.counter = counters?.length ? 'Choose the sales counter' : 'Add a sales counter in Sales Counter Master first';

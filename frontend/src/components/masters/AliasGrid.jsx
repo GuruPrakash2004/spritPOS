@@ -8,8 +8,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALIAS_MAX, cleanAlias } from '../../lib/aliases';
 
+/** Renders the alias grid component. */
 export default function AliasGrid({ id, value, onChange, locked, hasError, confirmRemove }) {
   const rows = Array.isArray(value) && value.length ? value : [''];
+  /** Row id. */
   const rowId = (i) => (i === 0 ? id : `${id}-${i}`);
   const [current, setCurrent] = useState(0);   // the row the cursor is in: the one the red button removes
   const focusRow = useRef(null);   // the row to focus after the next render (a row was added)
@@ -21,10 +23,14 @@ export default function AliasGrid({ id, value, onChange, locked, hasError, confi
     }
   });
 
+  /** Set. */
   const set = (i, text) => onChange(rows.map((r, j) => (j === i ? cleanAlias(text) : r)));
+  /** Add after last. */
   const addAfterLast = () => { focusRow.current = rows.length; onChange([...rows, '']); };
+  /** Focus. */
   const focus = (i) => document.getElementById(rowId(i))?.focus();
 
+  /** Remove. */
   const remove = async (i) => {
     if (confirmRemove && !(await confirmRemove(rows[i]))) return;
     const next = rows.filter((_, j) => j !== i);
@@ -32,6 +38,7 @@ export default function AliasGrid({ id, value, onChange, locked, hasError, confi
     onChange(next.length ? next : ['']);
   };
 
+  /** On key down. */
   const onKeyDown = (e, i) => {
     const last = i === rows.length - 1;
     const filled = String(rows[i] ?? '').trim() !== '';

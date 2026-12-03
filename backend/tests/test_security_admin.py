@@ -10,10 +10,12 @@ TODAY = date.today().isoformat()
 
 
 def _user(**extra):
+    """User."""
     return {"user": "ANITHA", "password": enc("Counter#12", "user"), "role": "Cashier", **extra}
 
 
 async def test_user_fields_are_saved_and_checked(client):
+    """Test user fields are saved and checked."""
     res = await client.post("/admin/users", json=_user(full_name="Anitha K", email="bad-email"))
     assert res.status_code == 422 and "EmailID" in res.json()["detail"]
     res = await client.post("/admin/users", json=_user(full_name="Anitha K", email="anitha@example.com", mobile="9845012345",
@@ -29,12 +31,14 @@ async def test_user_fields_are_saved_and_checked(client):
 
 async def test_rights_are_role_based_only(client):
     # User rights was the same grid as Roles & rights, so it was removed: a user gets their role's screens.
+    """Test rights are role based only."""
     assert (await client.get("/admin/users/RAVI/rights")).status_code in (404, 405)
     me = next(u for u in (await client.get("/admin/users")).json() if u["user"] == "RAVI")
     assert "own_rights" not in me
 
 
 async def test_login_settings_rules_apply_to_new_passwords(client, anon_client):
+    """Test login settings rules apply to new passwords."""
     res = await client.put("/admin/login-settings", json={"min_length": 10, "require_upper": True, "require_special": True})
     assert res.status_code == 200
     public = (await anon_client.get("/auth/login-settings")).json()
@@ -46,6 +50,7 @@ async def test_login_settings_rules_apply_to_new_passwords(client, anon_client):
 
 
 async def test_expired_password_must_be_changed_first(client):
+    """Test expired password must be changed first."""
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     await client.put("/admin/users/RAVI", json={"user": "RAVI", "role": "Cashier", "password_reset_on": TODAY})
     store.USERS["RAVI"]["password_set_on"] = yesterday
@@ -62,6 +67,7 @@ async def test_expired_password_must_be_changed_first(client):
 
 
 async def test_field_rights_hide_and_lock_fields(client, cashier_client):
+    """Test field rights hide and lock fields."""
     res = await client.put("/admin/field-rights/Cashier", json={"masters": {"items": {"mrp": "readonly", "hsn_code": "hidden"}}})
     assert res.status_code == 200
     me = (await cashier_client.get("/auth/me")).json()
@@ -81,6 +87,7 @@ async def test_field_rights_hide_and_lock_fields(client, cashier_client):
 
 
 async def test_master_approval_blocks_unapproved_rows_until_approved(client, cashier_client):
+    """Test master approval blocks unapproved rows until approved."""
     await client.put("/admin/master-approval", json={"masters": ["items", "customers"]})
     new = dict(store.ITEMS["VIN-750"], code="NEW-1", name="New item", short_name="NEW-1", qoh=5, purchase_rate=None)
     assert (await cashier_client.post("/masters/items", json=new)).status_code == 201
@@ -96,6 +103,7 @@ async def test_master_approval_blocks_unapproved_rows_until_approved(client, cas
 
 
 async def test_report_rights_limit_who_runs_a_report(client, cashier_client):
+    """Test report rights limit who runs a report."""
     name = "Sales - Bill Wise Report"
     store.ROLES["Cashier"] = [*store.ROLES["Cashier"], "Reports Dashboard"]
     params = {"name": name, "from_date": TODAY, "to_date": TODAY}
@@ -109,6 +117,7 @@ async def test_report_rights_limit_who_runs_a_report(client, cashier_client):
 
 
 async def test_security_admin_endpoints_are_admin_only(cashier_client):
+    """Test security admin endpoints are admin only."""
     for path in ("/admin/login-settings", "/admin/field-rights", "/admin/master-approval", "/admin/report-rights"):
         assert (await cashier_client.get(path)).status_code == 403, path
 
@@ -116,6 +125,7 @@ async def test_security_admin_endpoints_are_admin_only(cashier_client):
 # ─── Review fixes ────────────────────────────────────────────────────────────
 
 async def test_field_rights_follow_a_renamed_role_and_go_with_a_deleted_one(client):
+    """Test field rights follow a renamed role and go with a deleted one."""
     await client.put("/admin/field-rights/Cashier", json={"masters": {"items": {"hsn_code": "readonly"}}})
     role = next(r for r in (await client.get("/admin/roles")).json() if r["name"] == "Cashier")
     await client.put("/admin/roles/Cashier", json={"name": "Counter Staff", "modules": role["modules"], "rights": {}})
@@ -123,6 +133,7 @@ async def test_field_rights_follow_a_renamed_role_and_go_with_a_deleted_one(clie
 
 
 async def test_hidden_fields_get_the_default_on_create_and_billing_fields_cannot_be_hidden(client, manager_client):
+    """Test hidden fields get the default on create and billing fields cannot be hidden."""
     res = await client.put("/admin/field-rights/Manager", json={"masters": {"items": {"mrp": "hidden"}}})
     assert res.status_code == 422 and "read-only" in res.json()["detail"]
     await client.put("/admin/field-rights/Manager", json={"masters": {"items": {"hsn_code": "hidden"}}})
@@ -132,6 +143,7 @@ async def test_hidden_fields_get_the_default_on_create_and_billing_fields_cannot
 
 
 async def test_price_list_follows_field_rights_and_approvals(client, manager_client):
+    """Test price list follows field rights and approvals."""
     await client.put("/admin/field-rights/Manager", json={"masters": {"items": {"mrp": "readonly"}}})
     res = await manager_client.post("/masters/items/price-list", json={"item_codes": ["VIN-750"], "column": "mrp", "change_by": 10})
     assert res.status_code == 403
@@ -142,6 +154,7 @@ async def test_price_list_follows_field_rights_and_approvals(client, manager_cli
 
 
 async def test_admin_password_guesses_are_locked_out(client):
+    """Test admin password guesses are locked out."""
     for _ in range(5):
         res = await client.post("/utilities/duplicate-invoices/remove", json={"doc_nos": ["X"], "admin_password": enc("wrong", "admin")})
         assert res.status_code == 403
@@ -150,6 +163,7 @@ async def test_admin_password_guesses_are_locked_out(client):
 
 
 async def test_seed_users_can_expire(client):
+    """Test seed users can expire."""
     await client.put("/admin/login-settings", json={"password_expiry_days": 1})
     store.USERS["GURU"]["password_set_on"] = (date.today() - timedelta(days=2)).isoformat()
     async with _app_client() as c:

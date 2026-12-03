@@ -11,11 +11,15 @@ import { STOCK_ITEMS } from '../../../data/stockData';
 
 export const PURCHASE_TYPES = ['Purchase', 'Purchase Return', 'Stock Transfer In'];
 
+/** Today. */
 export const today = () => new Date().toISOString().slice(0, 10);
+/** Money. */
 export const money = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 let nextUid = 1;
+/** Blank row. */
 export const blankRow = () => ({ uid: nextUid++, stock: null, code: '', name: '', qoh: 0, qty: 0, rate: 0, cgstPct: 0, sgstPct: 0, cessPct: 0, compCess: 0 });
+/** Stock row. */
 export const stockRow = (stock, qty) => {
   const item = STOCK_ITEMS[stock];
   return {
@@ -26,10 +30,15 @@ export const stockRow = (stock, qty) => {
 
 // A row's amount / CGST / SGST come from the designer's formulas when it has them (`fAmount`, `fCgst`, `fSgst`, laid over the row by
 // the screen's `priced` rows), else from qty × rate and the item's GST %.
+/** Amt. */
 export const amt = (r) => r.fAmount ?? r.qty * r.rate;
+/** Pct of. */
 export const pctOf = (r, pct) => (amt(r) * pct) / 100;
+/** Cgst of. */
 export const cgstOf = (r) => r.fCgst ?? pctOf(r, r.cgstPct);
+/** Sgst of. */
 export const sgstOf = (r) => r.fSgst ?? pctOf(r, r.sgstPct);
+/** Is filled. */
 export const isFilled = (r) => r.stock !== null || r.name.trim() !== '';
 
 export { panel, field, iconButton } from '../../../lib/styles';
@@ -38,4 +47,5 @@ export const infoBar = 'flex items-center gap-2 rounded-lg bg-subtle px-3 py-2 t
 export const headCell = 'px-2 py-2.5 text-left';
 
 // Copy the selected row under a fresh uid so React keys stay unique.
+/** Clone row. */
 export const cloneRow = (r) => ({ ...r, uid: nextUid++ });

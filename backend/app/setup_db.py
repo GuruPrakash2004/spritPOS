@@ -44,10 +44,12 @@ def batches(sql: str) -> list[str]:
 
 
 def _rows(sql: str, params: tuple = ()) -> list[dict]:
+    """Rows."""
     return db.fetchall(sql, params)
 
 
 def _present(names: tuple[str, ...]) -> set[str]:
+    """Present."""
     have = {r["name"].lower() for r in _rows("SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo')")}
     return {n for n in names if n.lower() in have}
 

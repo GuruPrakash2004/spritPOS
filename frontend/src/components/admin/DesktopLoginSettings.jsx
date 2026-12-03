@@ -12,6 +12,7 @@ import { field, label, panel, primaryButton, sectionTitle } from '../../lib/styl
 const NUMS = [['min_special', 'Min. special characters'], ['min_numeric', 'Min. numbers'], ['min_alpha', 'Min. alphabets'], ['min_length', 'Min. password length'],
   ['min_lower', 'Min. lower case'], ['min_upper', 'Min. upper case']];
 
+/** Renders the desktop login settings component. */
 export default function DesktopLoginSettings() {
   const [s, setS] = useState(null);
   const [problem, setProblem] = useState('');
@@ -20,8 +21,10 @@ export default function DesktopLoginSettings() {
   useEffect(() => { getDesktopLoginSettings().then(setS).catch(e => setProblem(errorText(e))); }, []);
   if (!s) return problem ? <InlineError message={problem} /> : null;
   if (!s.available) return null;   // this database has no UtlMisc password columns
+  /** Set. */
   const set = (patch) => { setS({ ...s, ...patch }); setProblem(''); };
 
+  /** Save. */
   const save = async () => {
     // The desktop's checks, in its order (the server repeats them).
     if (s.policy && s.rules) {
@@ -43,6 +46,7 @@ export default function DesktopLoginSettings() {
     }
   };
 
+  /** Num. */
   const num = (k, caption) => (
     <label key={k}><span className={label}>{caption}</span>
       <input type="number" min={0} max={99} value={s[k]} disabled={!s.policy || !s.rules} onChange={e => set({ [k]: Math.trunc(Number(e.target.value)) })} className={field} /></label>

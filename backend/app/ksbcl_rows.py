@@ -14,12 +14,14 @@ TOLERANCE = 0.06   # rupees: the amounts are rounded to the paisa
 
 
 def _num(token: str) -> float | None:
+    """Num."""
     if not re.fullmatch(NUM, token):
         return None
     return float(token.replace(",", ""))
 
 
 def _tokens(line: str) -> list[str]:
+    """Tokens."""
     return line.replace("|", " ").split()
 
 

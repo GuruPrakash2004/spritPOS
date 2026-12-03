@@ -19,6 +19,7 @@ import DateInput from '../common/DateInput';
 
 // Legacy frmTrnCloseStk: load liquor items with their opening balance for the As-on Date, enter the physical
 // closing stock, and the difference becomes the day's sales (Sales Qty = OP − Closing).
+/** Renders the closing stock entry component. */
 export default function ClosingStockEntry() {
   const [asOn, setAsOn] = useState(todayIso());
   const [rows, setRows] = useState([]);
@@ -46,6 +47,7 @@ export default function ClosingStockEntry() {
       .catch(e => toastStore.add('error', errorText(e)));
   }, []);
 
+  /** Load. */
   const load = () => {
     loadClosingStock(asOn)
       .then(list => { setRows(list.map(r => ({ ...r, closing: '' }))); setSavedDoc(null); setEditNo(null); })
@@ -53,6 +55,7 @@ export default function ClosingStockEntry() {
   };
 
   // List / bar Edit: the entry's items and closing quantities come back into the grid; Save then rewrites it under the same number.
+  /** Edit entry. */
   const editEntry = async (doc) => {
     if (doc.invoice_no) { setToast({ kind: 'error', text: 'Invoice Generated Cannot To Edit' }); return; }
     try {
@@ -63,11 +66,13 @@ export default function ClosingStockEntry() {
     } catch (e) { setToast({ kind: 'error', text: errorText(e) }); }
   };
 
+  /** Sales qty. */
   const salesQty = (r) => (r.closing === '' ? 0 : r.op_qty - Number(r.closing));
   const entered = rows.filter(r => r.closing !== '');
   const invalid = entered.some(r => salesQty(r) < 0 || Number(r.closing) < 0);
   const totalSales = entered.reduce((acc, r) => acc + salesQty(r) * r.mrp, 0);
 
+  /** Save. */
   const save = async () => {
     if (!entered.length) return setToast({ kind: 'error', text: 'Enter the closing stock for at least one item.' });
     if (invalid) return setToast({ kind: 'error', text: 'Closing stock cannot be more than the opening stock.' });
@@ -79,6 +84,7 @@ export default function ClosingStockEntry() {
     }).catch(e => setToast({ kind: 'error', text: errorText(e) }));
   };
 
+  /** Generate. */
   const generate = async () => {
     if (!savedDoc) return;
     if (!(await toastStore.defer('ok', `Sales invoice for ${savedDoc} will be generated when this closes.`, 'Invoice not generated. Nothing was changed.'))) return;

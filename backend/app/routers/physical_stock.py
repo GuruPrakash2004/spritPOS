@@ -55,6 +55,7 @@ def _undo() -> None:
 
 
 def _csv(value: str | None) -> set[str]:
+    """Csv."""
     return {v.strip() for v in (value or "").split(",") if v.strip()}
 
 
@@ -91,6 +92,7 @@ def history(current_user: dict = Depends(get_current_user)):
 
 @router.get("/{doc_no:path}")
 def get_entry(doc_no: str, current_user: dict = Depends(get_current_user)):
+    """Get entry."""
     doc = store.DOCS["physical_stock"].get(doc_no)
     if not doc:
         raise HTTPException(404, f"Physical stock entry '{doc_no}' not found")
@@ -101,6 +103,7 @@ def get_entry(doc_no: str, current_user: dict = Depends(get_current_user)):
 
 @router.post("", status_code=201, dependencies=[Depends(require_right("add", MODULE))])
 def save(body: PseIn, current_user: dict = Depends(get_current_user)):
+    """Save."""
     today = date.today()
     gsettings.check_not_frozen(today, "This physical stock entry")
     if len({l.item_code for l in body.lines}) < len(body.lines):
@@ -210,6 +213,7 @@ class StockImportIn(BaseModel):
 
 
 def _number(text: str) -> float | None:
+    """Number."""
     try:
         return float(str(text).replace(",", "").strip() or 0)
     except ValueError:

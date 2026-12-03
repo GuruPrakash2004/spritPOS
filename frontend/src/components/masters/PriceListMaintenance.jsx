@@ -17,8 +17,10 @@ import { field, label, money, pageHeader, pageSub, pageTitle, panel, primaryButt
 import { groupLabel } from '../../lib/formatters';
 
 // A rate column is a typed Item Master field (item.mrp) or one of the item's extra columns (item.extras.MINLEVEL); both read the same way.
+/** Rate of. */
 const rateOf = (item, key) => Number(item[key] ?? item.extras?.[key]) || 0;
 
+/** Renders the price list maintenance component. */
 export default function PriceListMaintenance() {
   const { confirm, dialog } = useConfirm();
   const [all, setAll] = useState([]);
@@ -45,11 +47,14 @@ export default function PriceListMaintenance() {
     getRateColumns().then(setColumns).catch(e => setProblem(errorText(e)));
   }, []);
 
+  /** Caption. */
   const caption = (key) => columns.find(c => c.key === key)?.caption ?? key;
+  /** Toggle set. */
   const toggleSet = (set, setter, value) => { const n = new Set(set); if (n.has(value)) n.delete(value); else n.add(value); setter(n); };
   const text = find.trim().toLowerCase();
   const matches = useMemo(() => all.filter(i => !text || i.code.toLowerCase().includes(text) || i.name.toLowerCase().includes(text)).slice(0, 200), [all, text]);
 
+  /** Load. */
   const load = () => {
     if (!cols.length) return setProblem('Please select at least one Rate column to update.');
     const list = by === 'group' ? all.filter(i => pickedGroups.has(i.group)) : all.filter(i => pickedItems.has(i.code));
@@ -61,9 +66,12 @@ export default function PriceListMaintenance() {
     setLast(null);
   };
 
+  /** New of. */
   const newOf = (item, col) => (edits[item.code]?.[col] !== undefined && edits[item.code][col] !== '' ? Number(edits[item.code][col]) : rateOf(item, col));
+  /** Set new. */
   const setNew = (code, col, value) => setEdits(e => ({ ...e, [code]: { ...e[code], [col]: value } }));
 
+  /** Apply. */
   const apply = () => {
     if (!rows?.length) return setProblem('No Items present. Cannot continue.');
     const chosen = rows.filter(i => ticked.has(i.code));
@@ -82,6 +90,7 @@ export default function PriceListMaintenance() {
     toastStore.add('ok', "Price alterations applied. Click 'Update to DB' to save the new rates.");
   };
 
+  /** Replace rest. */
   const replaceRest = () => {
     if (!last) return setProblem('Type a new rate in a row first.');
     const at = rows.findIndex(i => i.code === last.code);
@@ -93,6 +102,7 @@ export default function PriceListMaintenance() {
     toastStore.add('ok', below.length ? `Rate ${rate} given to the ${below.length} selected items below.` : 'No item is selected below the current row.');
   };
 
+  /** Update. */
   const update = async () => {
     const chosen = rows.filter(i => ticked.has(i.code));
     if (!chosen.length) return setProblem('Please select at least one Item to update Rate to new values.');
@@ -112,6 +122,7 @@ export default function PriceListMaintenance() {
     } catch (e) { setProblem(errorText(e)); }
   };
 
+  /** Export grid. */
   const exportGrid = () => {
     const head = ['Code', 'Item', 'Group', ...cols.flatMap(c => [caption(c), `${caption(c)}-New`])];
     const body = rows.map(i => [i.code, i.name, groupLabel(i.group), ...cols.flatMap(c => [rateOf(i, c), newOf(i, c)])]);

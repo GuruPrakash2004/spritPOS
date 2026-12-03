@@ -4,6 +4,7 @@
 
 let draft = null;
 
+/** Set opening draft. */
 export const setOpeningDraft = (next) => { draft = next; };
 
 /** The waiting draft (once): Purchase Bill takes it when it opens. */

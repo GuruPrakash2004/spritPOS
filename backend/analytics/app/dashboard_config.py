@@ -26,6 +26,7 @@ class Measure:
 
     @property
     def label(self) -> str:
+        """Label."""
         return "Rows" if self.kind == "count" else f"{self.kind} of {self.column}"
 
 
@@ -45,6 +46,7 @@ class Filter:
     default: str = ""            # month filters: "latest" or "" (all)
 
     def column_for(self, tab: str, header: list[str]) -> str | None:
+        """Column for."""
         col = self.columns.get(tab.lower(), self.columns.get("*"))
         return col if col and col in header else None
 
@@ -161,6 +163,7 @@ class Access:
     requests: bool = True                                            # users may ask for more access
 
     def level_for(self, roles: set[str], tab: str) -> str:
+        """Level for."""
         order = {"none": 0, "totals": 1, "named": 2}
         best = None
         for role in roles:
@@ -173,6 +176,7 @@ class Access:
         return best or self.default_level
 
     def column_rule(self, roles: set[str], tab: str, column: str) -> str:
+        """Column rule."""
         rules = self.columns.get(tab.lower(), {}).get(column.lower())
         if not rules:
             return "allow"
@@ -219,10 +223,12 @@ class DashboardConfig:
 # ------------------------------------------------------------ parsing
 
 def _roles(d: dict) -> set[str]:
+    """Roles."""
     return {str(r).upper() for r in d.get("roles", [])}
 
 
 def _measure(raw, where: str) -> Measure:
+    """Measure."""
     if raw in (None, "count"):
         return Measure("count")
     if isinstance(raw, dict) and len(raw) == 1:
@@ -234,6 +240,7 @@ def _measure(raw, where: str) -> Measure:
 
 
 def _where(raw, where: str) -> list[Condition]:
+    """Where."""
     out = []
     for c in raw or []:
         op = str(c.get("op", "="))
@@ -244,6 +251,7 @@ def _where(raw, where: str) -> list[Condition]:
 
 
 def _format(d: dict, where: str) -> tuple[str, int]:
+    """Format."""
     fmt = str(d.get("format", "number"))
     if fmt not in FORMATS:
         raise DashboardConfigError(f"{where}: format must be one of {', '.join(FORMATS)}.")
@@ -251,6 +259,7 @@ def _format(d: dict, where: str) -> tuple[str, int]:
 
 
 def parse(raw: dict) -> DashboardConfig:
+    """Parse."""
     cfg = DashboardConfig(title=str(raw.get("title", "Analytical Dashboard")), subtitle=str(raw.get("subtitle", "")),
                           cache_minutes=max(0, int(raw.get("cacheMinutes", 10))), currency=str(raw.get("currency", "₹")),
                           number_style="international" if raw.get("numberStyle") == "international" else "indian")
@@ -361,6 +370,7 @@ def parse(raw: dict) -> DashboardConfig:
 
 
 def _access(a: dict) -> Access:
+    """Access."""
     where = "access"
     acc = Access(min_group=max(2, int(a.get("minGroup", 3))),
                  subjects={str(t).lower(): str(c) for t, c in a.get("subjects", {}).items()},
@@ -385,6 +395,7 @@ def _access(a: dict) -> Access:
 
 
 def _check_chart(c: Chart, where: str) -> None:
+    """Check chart."""
     need = {"bars": "group_by", "share": "group_by", "heat": "group_by"}
     if c.kind in need and not c.group_by:
         raise DashboardConfigError(f"{where}: a {c.kind} chart needs \"groupBy\".")
@@ -410,9 +421,11 @@ def used_columns(cfg: DashboardConfig, tables_may_hold_secrets: bool = False) ->
     out: dict[str, set[str]] = {}
 
     def use(tab, *cols):
+        """Use."""
         out.setdefault(tab.lower(), set()).update(c.lower() for c in cols if c)
 
     def use_where(tab, conds):
+        """Use where."""
         use(tab, *[c.column for c in conds])
     for v in cfg.views:
         for c in v.cards:
@@ -443,6 +456,7 @@ def used_columns(cfg: DashboardConfig, tables_may_hold_secrets: bool = False) ->
 
 
 def used_tabs(cfg: DashboardConfig) -> list[str]:
+    """Used tabs."""
     tabs = {c.tab for v in cfg.views for c in v.cards + v.charts}
     if cfg.wheel:
         tabs.add(cfg.wheel.tab)
@@ -455,6 +469,7 @@ def used_tabs(cfg: DashboardConfig) -> list[str]:
 
 
 def load(file: Path, secret_columns: dict[str, list[str]]) -> DashboardConfig:
+    """Load."""
     try:
         raw = json.loads(file.read_text(encoding="utf-8"))
     except FileNotFoundError:

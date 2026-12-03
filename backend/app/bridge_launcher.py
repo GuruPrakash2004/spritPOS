@@ -63,6 +63,7 @@ def _ready(base: str) -> bool | None:
 
 
 def _port() -> int | None:
+    """Port."""
     u = urlparse(rpt_bridge.url())
     if (u.hostname or "") not in rpt_bridge.LOOPBACK:
         return None
@@ -172,6 +173,7 @@ def _warm_up(port: int) -> None:
 
 
 def _supervise(port: int) -> None:
+    """Supervise."""
     global _proc
     env = {**os.environ, "RPT_BRIDGE_KEY": rpt_bridge.key()}
     while not _stop.is_set():
@@ -188,6 +190,7 @@ def _supervise(port: int) -> None:
 
 
 def start() -> None:
+    """Start."""
     port = should_start()
     if port is None:
         return
@@ -259,6 +262,7 @@ def restart(reason: str = "") -> bool:
 
 
 def stop() -> None:
+    """Stop."""
     _stop.set()
     if os.environ.get("RPT_BRIDGE_KEEP_ALIVE") == "1":
         return   # leave the bridge running: the next backend start recognises it by its saved key and reuses it (no slow start-up again)

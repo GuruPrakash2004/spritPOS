@@ -17,8 +17,10 @@ import BackToMaster from '../common/BackToMaster';
 
 const PAGE = 20;   // rows drawn first, and added on every scroll to the end
 // The desktop's "no brand" row (BrandID 0) is named "-": an item holding it is not linked to any brand.
+/** Brand of. */
 const brandOf = (i) => (i.brand && String(i.brand).trim() !== '-' ? i.brand : '');
 
+/** Renders the item vs brand component. */
 export default function ItemVsBrand() {
   const [mode, setMode] = useState('unlinked');
   const [brands, setBrands] = useState([]);
@@ -30,10 +32,12 @@ export default function ItemVsBrand() {
   const [limit, setLimit] = useState(PAGE);      // rows drawn so far
   const gridRef = useRef(null);
 
+  /** Count of. */
   const countOf = (items) => { const linked = items.filter(i => !!brandOf(i)).length; return { total: items.length, linked, unlinked: items.length - linked }; };
   useEffect(() => { getItems().then(items => setCounts(countOf(items))).catch(() => undefined); }, []);
   useEffect(() => { getBrands().then(l => setBrands(l.map(b => b.code))).catch(e => setProblem(errorText(e))); }, []);
 
+  /** Load. */
   const load = () => {
     setProblem('');
     getItems().then(items => {
@@ -48,14 +52,19 @@ export default function ItemVsBrand() {
   const text = search.trim().toLowerCase();
   const shown = useMemo(() => (rows || []).map((r, i) => ({ ...r, i })).filter(r => !text || r.code.toLowerCase().includes(text) || r.name.toLowerCase().includes(text)), [rows, text]);
   const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
+  /** Type search. */
   const typeSearch = (v) => { setSearch(v); setLimit(PAGE); gridRef.current?.scrollTo?.({ top: 0 }); };   // a new search starts from the top
+  /** More. */
   const more = () => setLimit(l => (l < shown.length ? l + PAGE : l));
+  /** On scroll. */
   const onScroll = (e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 60) more(); };
   useEffect(() => {   // a tall window can show all PAGE rows without a scrollbar: keep adding until it fills or the list ends
     const el = gridRef.current;
     if (el && el.clientHeight > 0 && el.scrollHeight <= el.clientHeight && limit < shown.length) setLimit(l => l + PAGE);
   }, [limit, shown.length]);
+  /** Set brand. */
   const setBrand = (i, brand) => setRows(rs => rs.map((r, x) => (x === i ? { ...r, brand } : r)));
+  /** Replace rest. */
   const replaceRest = () => {
     if (!rows?.[current]) return;
     const brand = rows[current].brand;
@@ -64,7 +73,9 @@ export default function ItemVsBrand() {
     setRows(rs => rs.map((r, x) => (ids.has(x) ? { ...r, brand } : r)));
   };
   const changed = (rows || []).filter(r => r.brand !== r.was);
+  /** Cancel. */
   const cancel = () => { setRows(rs => (rs ? rs.map(r => ({ ...r, brand: r.was })) : rs)); setProblem(''); };   // drop the unsaved brand choices
+  /** Save. */
   const save = async () => {
     if (!changed.length) return setProblem('There are no changes to save.');
     setProblem('');

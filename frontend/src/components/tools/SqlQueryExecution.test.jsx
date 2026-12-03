@@ -7,13 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toastStore } from '../common/toastStore'
 import SqlQueryExecution from './SqlQueryExecution'
 
+/** Json. */
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 let fetchMock
+/** Bodies. */
 const bodies = () => fetchMock.mock.calls
   .filter(([url]) => String(url).endsWith('/tools/sql/execute'))
   .map(([, init]) => JSON.parse(String(init.body)))
+/** Executed. */
 const executed = () => bodies().map(b => b.sql)
 const STATUS = { db_connected: true, database: 'vLQMSLHOUSE', driver: 'pymssql' }
 

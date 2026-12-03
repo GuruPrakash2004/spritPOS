@@ -13,6 +13,7 @@ import logoLightText from '../../img/brand/spiritpos_logo_light.png';
 // Logo height per size; the width follows the image's proportions (about 2.3:1).
 const HEIGHT = { xs: 'h-8', sm: 'h-11', md: 'h-14', lg: 'h-20' };
 
+/** Renders the vlqms logo component. */
 export const VlqmsLogo = ({ size = 'md', className = '', onDark = false }) => {
   const cls = `${HEIGHT[size]} w-auto select-none`;
   const alt = 'SpiritPOS · Liquor Retail Management System';

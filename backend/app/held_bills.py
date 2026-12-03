@@ -19,12 +19,14 @@ _last = ""   # hash of what the file holds now
 
 
 def _path() -> Path:
+    """Path."""
     base = Path(os.getenv("HELD_BILLS_DIR") or Path(__file__).resolve().parent.parent / "data")
     name = re.sub(r"[^A-Za-z0-9_.-]", "_", db.DB_NAME or "shop")
     return base / f"held_bills_{name}.json"
 
 
 def _held() -> dict:
+    """Held."""
     return {no: d for no, d in store.DOCS["sales_invoice"].items() if d.get("status") == "HOLD"}
 
 

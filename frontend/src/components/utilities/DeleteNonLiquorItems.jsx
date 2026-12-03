@@ -14,6 +14,7 @@ import { encryptSecret } from '../../lib/secureField';
 import { deleteNonLiquorItems, errorText, getItemGroups, previewDeleteNonLiquor } from '../../lib/api';
 import { dangerButton, field, label, pageHeader, pageSub, pageTitle, panel, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 
+/** Renders the single group component. */
 function SingleGroup() {
   const [groups, setGroups] = useState([]);
   const [group, setGroup] = useState('');
@@ -26,12 +27,14 @@ function SingleGroup() {
 
   useEffect(() => { getItemGroups().then(l => setGroups(l.filter(g => !g.liquor).map(g => g.code))).catch(e => setProblem(errorText(e))); }, []);
 
+  /** Preview. */
   const preview = () => {
     setProblem(''); setInfo(null); setConfirmText('');
     if (!group) return setProblem('Select an item group.');
     previewDeleteNonLiquor(group).then(setInfo).catch(e => setProblem(errorText(e)));
   };
 
+  /** Remove. */
   const remove = async () => {
     if (confirmText.trim() !== group) return setProblem(`Type the item group code (${group}) to confirm.`);
     setProblem('');
@@ -104,8 +107,10 @@ function SingleGroup() {
 }
 
 // The desktop form's two tabs: delete one non-liquor group with its items, or carry over the stock of chosen groups after deleting their transactions.
+/** Renders the delete non liquor items component. */
 export default function DeleteNonLiquorItems() {
   const [tab, setTab] = useState('single');
+  /** Tab btn. */
   const tabBtn = (id, text) => (
     <button role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
       className={`-mb-px border-b-2 px-4 py-2 text-xs font-semibold ${tab === id ? 'border-[#64283A] text-[#64283A] dark:border-[#D4A847] dark:text-[#D4A847]' : 'border-transparent text-stone-500'}`}>{text}</button>

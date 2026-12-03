@@ -9,6 +9,7 @@ import CompareStock from './CompareStock'
 beforeEach(() => { vi.spyOn(toastStore, 'defer').mockResolvedValue(true) })
 afterEach(() => vi.restoreAllMocks())
 
+/** Csv. */
 const csv = (name, text) => new File([text], name, { type: 'text/csv' })
 
 describe('CompareStock', () => {

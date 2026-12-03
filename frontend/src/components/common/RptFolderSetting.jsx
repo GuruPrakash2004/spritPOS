@@ -9,6 +9,7 @@ import { toastStore } from './toastStore';
 import { errorText, getRptFolder, saveRptFolder } from '../../lib/api';
 import { field as fieldClass, label as labelClass } from '../../lib/styles';
 
+/** Renders the rpt folder setting component. */
 export default function RptFolderSetting({ inputClass = fieldClass, captionClass = labelClass, plain = false }) {
   const [info, setInfo] = useState(null);
   const [value, setValue] = useState('');
@@ -19,6 +20,7 @@ export default function RptFolderSetting({ inputClass = fieldClass, captionClass
     getRptFolder().then(i => { setInfo(i); setValue(i.folder); }).catch(e => setError(errorText(e)));
   }, []);
 
+  /** Save. */
   const save = async (e) => {
     e.preventDefault();
     const folder = value.trim();

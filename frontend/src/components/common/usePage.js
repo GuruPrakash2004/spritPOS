@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 export const PAGE_SIZE = 100;
 
+/** Use page. */
 export function usePage(rows, size = PAGE_SIZE) {
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(rows.length / size));

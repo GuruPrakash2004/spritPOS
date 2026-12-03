@@ -9,6 +9,7 @@ import { errorText, getKeyGeneratorAvailable, getLicenceKey } from '../../lib/ap
 import { goHome } from '../../lib/nav';
 import { field, label, pageSub, pageTitle, panel, secondaryButton } from '../../lib/styles';
 
+/** Renders the key generator component. */
 export default function KeyGenerator() {
   const [available, setAvailable] = useState(null);   // null while asking the server
   const [regNo, setRegNo] = useState('');
@@ -17,6 +18,7 @@ export default function KeyGenerator() {
 
   useEffect(() => { getKeyGeneratorAvailable().then(r => setAvailable(r.available)).catch(e => { setAvailable(false); setProblem(errorText(e)); }); }, []);
 
+  /** Generate. */
   const generate = async () => {
     if (!regNo.trim()) return;
     try {

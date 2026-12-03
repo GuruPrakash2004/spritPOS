@@ -5,6 +5,7 @@ import { errorText, reloadFromDocDesigner } from '../../lib/api';
 import { forceDesignerReload } from '../../lib/designerStore';
 import { toastStore } from '../common/toastStore';
 
+/** Run designer refresh. */
 export async function runDesignerRefresh() {
   if (!(await toastStore.defer('refresh', 'The Doc Designer settings will be read again when this closes.', 'Cancelled. Nothing was refreshed.'))) return;
   try {

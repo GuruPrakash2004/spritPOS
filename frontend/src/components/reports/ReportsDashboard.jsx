@@ -15,6 +15,7 @@ import ReportPrintModal from '../print/ReportPrintModal';
 import ReportEmailDialog, { } from './ReportEmailDialog';
 import DateInput from '../common/DateInput';
 
+/** To dmy. */
 const toDmy = (iso) => iso.split('-').reverse().join('/');
 
 
@@ -28,14 +29,17 @@ const MASTER_FILTERS = {
   'Item Group': { param: 'group', path: 'item-groups' },
 } ;
 
+/** Master filter. */
 const masterFilter = (on) => MASTER_FILTERS[on ];
 
+/** Fmt cell. */
 const fmtCell = (v, col) => {
   if (typeof v === 'number') return v.toLocaleString('en-IN', { maximumFractionDigits: col.key === 'litres' ? 3 : 2 });
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return toDmy(v);
   return v ?? '';
 };
 
+/** Renders the reports dashboard component. */
 const ReportsDashboard = () => {
   const { company } = useCompanyProfile();
   const [selectedReport, setSelectedReport] = useState('Expense Ledger Report');
@@ -137,6 +141,7 @@ const ReportsDashboard = () => {
 
   // Reports the shop's database defines (the desktop's Customised Reports) are listed under their own group; a report
   // the app has built in but the database doesn't define keeps its built-in place.
+  /** Report categories. */
   const reportCategories = (() => {
     const byGroup = new Map();
     for (const [name, group] of Object.entries(serverGroups)) if (group) byGroup.set(group, [...(byGroup.get(group) ?? []), name]);
@@ -150,6 +155,7 @@ const ReportsDashboard = () => {
   })();
 
   // The period's mistake, shown under From/To (and the cursor goes to the faulty date).
+  /** Check period. */
   const checkPeriod = () => {
     const problem = !fromDate || !toDate ? 'Pick both From and To dates' : fromDate > toDate ? 'From Date cannot be after To Date' : '';
     setDateError(problem);
@@ -157,6 +163,7 @@ const ReportsDashboard = () => {
     return !problem;
   };
 
+  /** Add filter. */
   const addFilter = () => {
     if (!checkPeriod()) return;
     const mf = masterFilter(filterOn);
@@ -178,14 +185,17 @@ const ReportsDashboard = () => {
     setActiveFilters([...activeFilters, mf ? { on: filterOn, val, param: mf.param, code: filterValue } : { on: filterOn, val }]);
   };
 
+  /** Filter codes. */
   const filterCodes = (param) => activeFilters.filter(f => f.param === param && f.code).map(f => f.code );
 
+  /** Open email. */
   const openEmail = () => {
     if (!checkPeriod()) return;
     setEmailRequest({ name: selectedReport, from_date: fromDate, to_date: toDate,
       ledger: filterCodes('ledger'), supplier: filterCodes('supplier'), group: filterCodes('group'), ff: filterCodes('ff') });
   };
 
+  /** Fetch report. */
   const fetchReport = async () => {
     if (!checkPeriod()) return null;
     // Reuse what is on screen when nothing has changed since Generate.
@@ -206,11 +216,13 @@ const ReportsDashboard = () => {
     }
   };
 
+  /** Generate. */
   const generate = async () => {
     const res = await fetchReport();
     if (res) toast.ok(`${res.rows.length} row${res.rows.length === 1 ? '' : 's'} found`);
   };
 
+  /** Export xls. */
   const exportXls = async () => {
     const res = await fetchReport();
     if (!res) return;
@@ -221,6 +233,7 @@ const ReportsDashboard = () => {
     toast.ok(`${res.name} exported to XLS`);
   };
 
+  /** Remove filter. */
   const removeFilter = (idx) => {
     setActiveFilters(activeFilters.filter((_, i) => i !== idx));
   };

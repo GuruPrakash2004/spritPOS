@@ -48,6 +48,7 @@ const PAGE_CLASSES = [
 	'print-mode-dmp-132',
 ];
 
+/** Renders the print format selector modal component. */
 export default function PrintFormatSelectorModal({
 	category,
 	data,
@@ -107,6 +108,7 @@ export default function PrintFormatSelectorModal({
 		};
 	}, []);
 
+	/** Close after print. */
 	const closeAfterPrint = () => {
 		document.body.classList.remove(...PAGE_CLASSES);
 	};
@@ -134,6 +136,7 @@ export default function PrintFormatSelectorModal({
 		onPrinted?.();
 	}, [onPrinted, selectedModel]);
 
+	/** Select model. */
 	const selectModel = (model) => {
 		setSelectedModelId(model.id);
 		if (!model.supportsCopies) setCopies(1);
@@ -144,6 +147,7 @@ export default function PrintFormatSelectorModal({
 	useDialogKeys(dialogRef, onClose);
 
 	useEffect(() => {
+		/** On key down. */
 		const onKeyDown = (event) => {
 			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'p') {
 				event.preventDefault();
@@ -164,6 +168,7 @@ export default function PrintFormatSelectorModal({
 		return () => window.removeEventListener('keydown', onKeyDown);
 	}, [print, models, selectedModel]);
 
+	/** Render layout. */
 	const renderLayout = (isPrintPreview) => {
 		if (!selectedModel) return null;
 		const effectiveData = printData(category, data);

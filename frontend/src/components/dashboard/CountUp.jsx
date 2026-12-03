@@ -8,15 +8,19 @@ import { useEffect, useRef, useState } from 'react';
 const NUMBER = /\d[\d,]*(\.\d+)?/;
 const DURATION = 900;
 
+/** Parts. */
 function parts(text) {
   const m = NUMBER.exec(text);
   if (!m) return null;
   return { before: text.slice(0, m.index), after: text.slice(m.index + m[0].length), value: Number(m[0].replaceAll(',', '')), decimals: m[1] ? m[1].length - 1 : 0 };
 }
 
+/** Calm. */
 const calm = () => typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Format. */
 const format = (p, n) => `${p.before}${n.toLocaleString('en-IN', { minimumFractionDigits: p.decimals, maximumFractionDigits: p.decimals })}${p.after}`;
 
+/** Renders the count up component. */
 export default function CountUp({ text }) {
   const p = parts(text);
   const animate = !!p && !calm();
@@ -28,6 +32,7 @@ export default function CountUp({ text }) {
     const begin = last.current;
     const start = performance.now();
     let raf;
+    /** Step. */
     const step = (now) => {
       const t = Math.min(1, (now - start) / DURATION);
       const v = begin + (target - begin) * (1 - (1 - t) ** 3);

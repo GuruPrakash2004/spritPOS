@@ -26,6 +26,7 @@ NEEDS_NAMES = ("table", "bands")             # kinds that show single records or
 # ------------------------------------------------------------ values
 
 def num(v) -> float | None:
+    """Num."""
     if isinstance(v, bool):
         return float(v)
     if isinstance(v, (int, float)):
@@ -38,6 +39,7 @@ def num(v) -> float | None:
 
 
 def month_of(v) -> str:
+    """Month of."""
     m = MONTH.match(text(v))
     return f"{m.group(1)}-{m.group(2)}" if m else ""
 
@@ -48,6 +50,7 @@ def month_label(m: str) -> str:
 
 
 def _group(n: str, style: str) -> str:
+    """Group."""
     if style == "international" or len(n) <= 3:
         return f"{int(n):,}"
     head, tail = n[:-3], n[-3:]
@@ -61,6 +64,7 @@ def _group(n: str, style: str) -> str:
 
 
 def fmt(value: float | None, kind: str, decimals: int, cfg: DashboardConfig) -> str:
+    """Fmt."""
     if value is None:
         return "-"
     sign = "-" if value < 0 else ""
@@ -84,6 +88,7 @@ def singular(word: str) -> str:
 
 
 def cell_text(v) -> str:
+    """Cell text."""
     t = text(v)
     return "Hidden" if t.startswith("enc1:") else t
 
@@ -129,6 +134,7 @@ class Screen:
 
     def __init__(self, cfg: DashboardConfig, snap: Snapshot, query: Query, roles: set[str], can_refresh: bool,
                  viewer: Viewer | None = None, instance: str = "", retrain: bool = False):
+        """Init."""
         self.cfg, self.snap, self.roles, self.can_refresh = cfg, snap, roles, can_refresh
         self.instance, self._retrain, self._model_cache = instance, retrain, None
         self.viewer = viewer or Viewer(roles=set(roles), admin=can_refresh)
@@ -163,6 +169,7 @@ class Screen:
         return values[0]
 
     def _allowed(self, roles: set[str]) -> bool:
+        """Allowed."""
         return not roles or bool(roles & self.roles)
 
     # ---- access
@@ -174,6 +181,7 @@ class Screen:
         return self.access.level_for(self.viewer.roles, tab)
 
     def may_unlock(self) -> bool:
+        """May unlock."""
         return self.viewer.admin or bool(self.viewer.roles & self.access.confidential_roles) or "confidential" in self.viewer.grants
 
     def safe_columns(self, tab: str) -> set[str] | None:
@@ -262,9 +270,11 @@ class Screen:
     # ---- data access
 
     def tab(self, name: str) -> Tab | None:
+        """Tab."""
         return self.snap.tabs.get(name.lower())
 
     def _options(self, f: Filter) -> list[tuple[str, str]]:
+        """Options."""
         seen: set[str] = set()
         for name, t in self.snap.tabs.items():
             col = f.column_for(name, t.header)
@@ -281,6 +291,7 @@ class Screen:
 
     def rows(self, tab_name: str, where: list[Condition], skip_month: bool = False, only_month: str = "",
              ignore: set[str] = frozenset()) -> list[list] | None:
+        """Rows."""
         t = self.tab(tab_name)
         if t is None:
             return None
@@ -310,6 +321,7 @@ class Screen:
         return [r for r in base if all(test(r) for test in tests)]
 
     def col(self, tab_name: str, column: str) -> int | None:
+        """Col."""
         t = self.tab(tab_name)
         if t is None or column not in t.index:
             if t is not None:
@@ -318,6 +330,7 @@ class Screen:
         return t.index[column]
 
     def measure(self, tab_name: str, rows: list[list], m: Measure) -> float | None:
+        """Measure."""
         if m.kind == "count":
             return float(len(rows))
         i = self.col(tab_name, m.column)
@@ -354,6 +367,7 @@ class Screen:
         return None
 
     def groups(self, tab_name: str, rows: list[list], column: str, m: Measure) -> list[tuple[str, float]]:
+        """Groups."""
         i = self.col(tab_name, column)
         if i is None:
             return []
@@ -366,6 +380,7 @@ class Screen:
     # ---- the answer
 
     def build(self) -> dict:
+        """Build."""
         if self.view is None:
             return {"Error_": "You have no dashboard view. Ask the administrator for access."}
         filters = [{"Id": f.id, "Label": f.label, "Type": f.type, "Value": self.chosen[f.id],
@@ -459,6 +474,7 @@ class Screen:
             start = len(out)
             for rank, (neg, _, _, rs, good, total) in enumerate(first, 1):
                 def get(c, r0=rs[0]):
+                    """Get."""
                     return cell_text(r0[tab.index[c]]).strip() if c else ""
                 code = get(t.code)
                 out.append({"Kind": t.kind, "Rank": rank, "Period": period, "EmpId": 0, "Code": code, "Name": get(t.name),
@@ -475,6 +491,7 @@ class Screen:
     # ---- management insights (see insights.py)
 
     def _dicts(self, tab_name: str) -> list[dict]:
+        """Dicts."""
         t = self.tab(tab_name)
         return [dict(zip(t.header, r)) for r in t.rows] if t is not None else []
 
@@ -526,6 +543,7 @@ class Screen:
         return max((month_of(r[t.index[col]]) for r in t.rows), default=fallback)
 
     def _add_forecast(self, c: Chart, out: dict, months: list[str], f) -> None:
+        """Add forecast."""
         values = [p["Value"] for p in out["Points"]]
         today = dt.date.today().strftime("%Y-%m")
         partial = months[-1] == today                  # this month is still in progress: its total is not comparable yet
@@ -561,6 +579,7 @@ class Screen:
         amount_col = self.cfg.insights.amount if self.cfg.insights and self.cfg.insights.tab.lower() == t.tab.lower() else ""
 
         def by_item(m: str) -> dict[str, list[list]]:
+            """By item."""
             buckets: dict[str, list[list]] = {}
             for r in self.rows(t.tab, t.where, only_month=m) or []:
                 k = cell_text(r[si]).strip()
@@ -598,6 +617,7 @@ class Screen:
         return out, [f"{t.kind}{' for ' + period if period else ''}: {ranked[0]} ({fmt(score[ranked[0]], "money", 0, self.cfg) if money_rank else len(now[ranked[0]])} {"sales" if money_rank else "rows"})."]
 
     def insight_grids(self, c: Chart, key: str) -> list[dict]:
+        """Insight grids."""
         i, model = self.cfg.insights, self.model()
         grids: list[dict] = []
         if i is None or model is None:
@@ -605,6 +625,7 @@ class Screen:
             return grids
 
         def grid(part: str, title: str, columns: list[str], rows: list[list], numeric: list[int], note: str = "") -> None:
+            """Grid."""
             grids.append({"Title": title, "Columns": columns, "Rows": rows, "Numeric": numeric, "EmpIds": [], "Note": note,
                           "Key": f"{key}:{part}", "Confidential": [], "CanUnlock": False})
         month = self._month_choice(i.tab, model["last_month"]) or model["last_month"]
@@ -671,6 +692,7 @@ class Screen:
         return grids
 
     def card(self, c: Card) -> dict:
+        """Card."""
         rows = self.rows(c.tab, c.where)
         value = None if rows is None else self.measure(c.tab, rows, c.measure)
         out = {"Label": c.label, "Value": fmt(value, c.format, c.decimals, self.cfg), "Note": c.note, "Trend": None, "TrendTitle": c.trend_title}
@@ -683,6 +705,7 @@ class Screen:
         return out
 
     def wheel(self) -> dict | None:
+        """Wheel."""
         w = self.cfg.wheel
         if w is None or (w.views and self.view.key not in w.views) or self.held_back(w.tab, "wheel", (w.measure,), (w.group_by,)):
             return None
@@ -700,6 +723,7 @@ class Screen:
         return {"Title": w.title, "Note": w.note, "Points": pts, "Selected": selected}
 
     def chart(self, c: Chart) -> dict:
+        """Chart."""
         out = {"Title": c.title, "Heading": c.heading, "Note": c.note, "Kind": c.kind, "Style": "", "Points": [],
                "Unit": c.unit, "Wide": c.wide}
         if self.tab(c.tab) is None:
@@ -770,6 +794,7 @@ class Screen:
         return out
 
     def _stacked(self, c: Chart, out: dict, months: list[str], f) -> dict:
+        """Stacked."""
         if c.parts:
             parts = c.parts
             series = [label for label, _ in parts]
@@ -796,6 +821,7 @@ class Screen:
         return out
 
     def _heat(self, c: Chart, out: dict, rows: list[list]) -> dict:
+        """Heat."""
         ri, ci = self.col(c.tab, c.group_by), self.col(c.tab, c.columns_by)
         if ri is None or ci is None:
             return out
@@ -817,6 +843,7 @@ class Screen:
         return out
 
     def table(self, c: Chart, key: str) -> dict:
+        """Table."""
         rows = self.rows(c.tab, c.where)
         out = {"Title": c.title, "Columns": [], "Rows": [], "Numeric": [], "EmpIds": [], "Note": c.note,
                "Key": key, "Confidential": [], "CanUnlock": False}
@@ -837,6 +864,7 @@ class Screen:
         shown = rows[:c.top or 50]
         out["Columns"] = [n for n, _ in idx]
         def show(name, v, row):
+            """Show."""
             if name in locked:
                 if not unlocked or text(v) == "":
                     return LOCKED if text(v) else ""
@@ -858,6 +886,7 @@ class Screen:
 
 
 def _condition(i: int, c: Condition):
+    """Condition."""
     op, want = c.op, c.value
     if op == "empty":
         return lambda r: cell_text(r[i]).strip() == ""
@@ -871,6 +900,7 @@ def _condition(i: int, c: Condition):
         cmp = {">": lambda a: a > w_num, ">=": lambda a: a >= w_num, "<": lambda a: a < w_num, "<=": lambda a: a <= w_num}[op]
         return lambda r: (v := num(r[i])) is not None and w_num is not None and cmp(v)
     def equal(r):
+        """Equal."""
         v = num(r[i])
         return (v == w_num) if (v is not None and w_num is not None) else cell_text(r[i]).strip() == str(want)
     return equal if op == "=" else (lambda r: not equal(r))

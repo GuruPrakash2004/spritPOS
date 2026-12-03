@@ -92,6 +92,7 @@ CODE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,39}$")
 
 
 def _row(code, group, caption, value, kind, remarks, effect, source="web") -> dict:
+    """Row."""
     return {"code": code, "group": group, "caption": caption, "value": value, "kind": kind, "remarks": remarks,
             "effect": effect, "hidden": code in _HIDDEN, "source": source}
 
@@ -212,15 +213,18 @@ def seed() -> None:
 
 
 def _bool(v: str) -> bool:
+    """Bool."""
     return str(v).strip().upper() == "Y"
 
 
 def value(code: str, default: str = "") -> str:
+    """Value."""
     row = store.GSETTINGS.get(code)
     return default if row is None else str(row["value"])
 
 
 def yes(code: str) -> bool:
+    """Yes."""
     return _bool(value(code))
 
 
@@ -230,6 +234,7 @@ def attachment_enabled(path: str) -> bool:
 
 
 def number(code: str, default: float = 0.0) -> float:
+    """Number."""
     try:
         return float(value(code) or default)
     except ValueError:
@@ -249,6 +254,7 @@ def rewrite_in_progress() -> bool:
 
 
 def freeze_date() -> date | None:
+    """Freeze date."""
     v = value("FreezeDate").strip()
     try:
         return date.fromisoformat(v) if v else None
@@ -300,6 +306,7 @@ def check_value(kind: str, v: str, code: str | None = None) -> str:
 
 
 def env_rows() -> list[dict]:
+    """Env rows."""
     rows = []
     for code, caption, key in _ENV_ROWS:
         v = os.environ.get(key, "").strip()
@@ -318,6 +325,7 @@ def env_rows() -> list[dict]:
 
 
 def all_rows(include_hidden: bool = False) -> list[dict]:
+    """All rows."""
     rows = [dict(r, readonly=False) for r in store.GSETTINGS.values() if include_hidden or not r["hidden"]]
     rows += env_rows()
     return sorted(rows, key=lambda r: (r["group"].lower(), r["code"].lower()))

@@ -13,6 +13,7 @@ import DateInput from '../components/common/DateInput';
 
 
 
+/** Renders the small table component. */
 function SmallTable({ title, rows, cols }) {
   return (
     <section className={`${panel} overflow-hidden`}>
@@ -43,6 +44,7 @@ const TILES = [
 ];
 const COUNT_TILES = new Set(['TotBills', 'ClStkQty']);
 
+/** Renders the shop dashboard component. */
 export default function ShopDashboard({ shops }) {
   const [client, setClient] = useState('');
   const [day, setDay] = useState(todayIso);
@@ -58,6 +60,7 @@ export default function ShopDashboard({ shops }) {
 
   useEffect(() => { load('', todayIso()); }, [load]);
 
+  /** Show. */
   const show = async () => {
     if (!day) {
       setDayError('Pick a day');

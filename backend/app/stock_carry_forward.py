@@ -38,6 +38,7 @@ def _years(start: str) -> tuple[dict, dict]:
 
 
 def _closing(previous_end: str) -> list[dict]:
+    """Closing."""
     rows = db.fetchall(
         """SELECT ItemID, LocID, SUM(StkMultiplier * Qty) AS Qty,
                   SUM(CASE WHEN StkMultiplier > 0 THEN Qty * Rate ELSE 0 END) AS InValue,
@@ -55,6 +56,7 @@ def _closing(previous_end: str) -> list[dict]:
 
 
 def _check(start: str) -> tuple[dict, dict]:
+    """Check."""
     target, previous = _years(start)
     if not db.is_db_available():
         raise HTTPException(503, "The database is offline")
@@ -75,6 +77,7 @@ def preview(start: str) -> dict:
 
 
 def carry_forward(start: str, user: str) -> dict:
+    """Carry forward."""
     target, previous = _check(start)
     fin = int(target["start"][:4]) % 100
     rows = _closing(previous["end"])

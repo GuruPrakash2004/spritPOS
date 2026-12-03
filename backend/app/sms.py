@@ -17,6 +17,7 @@ logger = logging.getLogger("vlqms.sms")
 
 
 def enabled() -> bool:
+    """Enabled."""
     return str(store.UTL_MISC.get("SMSFeature") or "").upper() == "Y" and db.is_db_available()
 
 
@@ -154,6 +155,7 @@ def save_provider(row_id: int, name: str, daily_limit, url: str, default: bool) 
 
 
 def delete_provider(row_id: int) -> None:
+    """Delete provider."""
     with db.transaction() as cur:
         cur.execute("DELETE FROM dbo.UtlMsgSettings WHERE RowID = ?", (row_id,))
 
@@ -178,6 +180,7 @@ def invoice_settings() -> dict:
     m = store.UTL_MISC
 
     def flag(col: str) -> bool:
+        """Flag."""
         return str(m.get(col) or "").strip().upper() == "Y"
 
     return {"on_sales": flag("InvSMSblnSales"), "on_cancel": flag("InvSMSblnCancel"), "on_delete": flag("InvSMSblnDelete"),
@@ -187,6 +190,7 @@ def invoice_settings() -> dict:
 
 
 def save_invoice_settings(body: dict) -> dict:
+    """Save invoice settings."""
     from fastapi import HTTPException
     if "InvSMSblnSales" not in store.UTL_MISC:
         raise HTTPException(409, "This database has no invoice SMS settings (UtlMisc.InvSMS*).")
@@ -228,6 +232,7 @@ def _merge_fields(doc_no: str) -> dict[str, str]:
     values: dict[str, str] = {}
 
     def add(row: dict) -> None:
+        """Add."""
         for col, v in row.items():
             if col.upper() in ("RGUID", "IMGPRINT"):
                 continue

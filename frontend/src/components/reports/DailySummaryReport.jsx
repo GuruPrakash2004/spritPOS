@@ -12,6 +12,7 @@ import {  field, money, pageSub, pageTitle, panel, secondaryButton, pageHeader ,
 import DateInput from '../common/DateInput';
 
 // Legacy frmRptDailySummary; fields follow Docs/WebDash.xlsx.
+/** Renders the daily summary report component. */
 export default function DailySummaryReport() {
   const [on, setOn] = useState(todayIso());
   const [dsr, setDsr] = useState(null);
@@ -37,6 +38,7 @@ export default function DailySummaryReport() {
 
   // Every press fetches the report again and says so. The popup goes to toastStore directly: a <Toast>
   // with the same text as last time would not show again, so a second Refresh looked like it did nothing.
+  /** Handle refresh. */
   const handleRefresh = async () => {
     // The refresh waits for its popup; Cancel stops it.
     if (!(await toastStore.defer('refresh', `Daily Summary Report for ${on} will refresh when this closes.`, 'Refresh cancelled.'))) return;

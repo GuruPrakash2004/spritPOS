@@ -18,14 +18,17 @@ _lock = threading.Lock()
 
 
 def _tag(user: dict) -> str:
+    """Tag."""
     return ("WEB-" + str(user["user"]))[:50]
 
 
 def _picked(raw: str) -> set[str]:
+    """Picked."""
     return {v.strip() for v in (raw or "").split(",") if v.strip()}
 
 
 def _rows(from_date: date, to_date: date, group: str | None, user: dict, groups: str = "", items: str = "", packages: str = "") -> list[dict]:
+    """Rows."""
     out = []
     pick_groups, pick_items, pick_pkgs = _picked(groups), _picked(items), _picked(packages)
     pkg_items: set[str] | None = None   # the item codes whose PKGItem was picked (the exe filters on i.PKGItem)
@@ -77,6 +80,7 @@ def _rows(from_date: date, to_date: date, group: str | None, user: dict, groups:
 
 
 def _clear(cur, tag: str) -> None:
+    """Clear."""
     cur.execute("DELETE FROM dbo.RptStk WHERE UserName = ?", (tag,))
 
 
@@ -117,5 +121,6 @@ def render(from_date: date, to_date: date, group: str | None, user: dict, rpt: s
 
 
 def formats() -> list[str]:
+    """Formats."""
     on_disk = {f.lower(): f for f in rpt_bridge.rpt_files()}
     return [on_disk[f.lower()] for f in FILES if f.lower() in on_disk]

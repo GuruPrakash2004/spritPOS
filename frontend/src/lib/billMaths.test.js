@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { formulaAmounts } from './billMaths';
 
+/** Field. */
 const field = (code, formula, section = 'Detail') => ({ code, section, formula, decimals: 2, type: 'number' });
+/** Screen. */
 const screen = (fields) => ({ fields, inputs: { line: { SINVQTY: 'qty', SINVRATE: 'rate', CGSTPER: 'item.cgst_per', SGSTPER: 'item.sgst_per' } } });
+/** Item. */
 const item = () => ({ cgst_per: 9, sgst_per: 9 });
 const lines = [{ item_code: 'A', qty: 2, rate: 100 }];
 

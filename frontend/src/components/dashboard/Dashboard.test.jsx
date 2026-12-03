@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setFieldRights } from '../../lib/api'
 import { Dashboard } from './Dashboard'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 let fetchMock
 
@@ -15,6 +16,7 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); setFieldRights({}) })
 
+/** Asked. */
 const asked = (part) => fetchMock.mock.calls.some(([url]) => String(url).includes(part))
 
 describe('Dashboard field rights', () => {

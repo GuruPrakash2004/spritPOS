@@ -70,6 +70,7 @@ const HEADER_TYPED = [
 ];
 const HEADER_KEEP = new Set(['date', 'supplier', 'supplier_inv_no', 'supplier_inv_date', 'supplier_inv_value']);
 
+/** Renders the purchase bill component. */
 export default function PurchaseBill() {
   // The backend gives the PB number when the bill is saved; this is its preview (GET /transactions/next-number).
   const [pbDisplay, setPbDisplay] = useState('—');
@@ -134,6 +135,7 @@ export default function PurchaseBill() {
   const tone = useColumnTone('TrnHdrPB');   // red = mandatory, blue = read-only, from the Doc Designer
   const live = useScreenFields('table:TrnHdrPB');
   const gridCols = useMemo(() => applyGridDefinition(GRID_COLS, live.screen, GRID_KEEP).filter(c => showTaxColumns || !TAX_COLS.has(c.id)), [live.screen, showTaxColumns]);
+  /** Col of. */
   const colOf = (id) => gridCols.find(c => c.id === id);
   const head = useMemo(() => applyDefinition(HEADER_TYPED, live.screen), [live.screen]);
 
@@ -144,6 +146,7 @@ export default function PurchaseBill() {
   }, [toast]);
 
   // How the designer wants a header box: caption, mandatory (a star), read-only, hidden (never for the boxes the bill needs).
+  /** Head def. */
   const headDef = (key, extra = {}) => {
     const f = head.find(h => h.key === key) ?? { label: key };
     const values = ruleValues({ date: billDate, supplier, supplier_inv_no: invNo, supplier_inv_date: invDate, supplier_inv_value: invValue, purchase_type: purchaseType, remarks, ...extra });
@@ -154,13 +157,16 @@ export default function PurchaseBill() {
       locked: !!f.lockedAlways || !!(f.readonlyWhen && ruleHolds(f.readonlyWhen, values)),
     };
   };
+  /** Head label. */
   const headLabel = (key, always = false) => { const d = headDef(key); return <>{d.label}{(always || d.required) && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}</>; };
+  /** Head tone. */
   const headTone = (key) => fieldTone(headDef(key).required, headDef(key).locked);
 
   // The rows with the designer's formula figures (amount, CGST, SGST) laid over them; the totals and the figure cells read these, the
   // inputs read the rows themselves.
   const priced = useMemo(() => {
     const asked = rows.map(r => ({ item_code: r.code, qty: r.qty, rate: r.rate, cases: 0, bottles: r.qty }));
+    /** Item of. */
     const itemOf = (code) => { const it = STOCK_ITEMS[stockIndex(code)]; return it && { cgst_per: opening ? 0 : it.cgstPct, sgst_per: opening ? 0 : it.sgstPct, mrp: it.rate, bottles_per_case: it.bottlesPerCase }; };
     return formulaAmounts('purchase_bill', live.screen, asked, itemOf).map((f, i) => ({ ...rows[i], fAmount: f.amount, fCgst: f.cgst, fSgst: f.sgst }));
   }, [rows, live.screen, opening]);
@@ -197,6 +203,7 @@ export default function PurchaseBill() {
   const gridEditable = ready || opening || !!editing;
   // On a bill being changed (the draft or a saved bill) the boxes show as boxes, so it is plain that they can be typed in.
   const boxed = (!view && (opening || !!editing)) ? 'border-stone-300 bg-white dark:border-[#3A3A3A] dark:bg-[#1A1A1A]' : '';
+  /** Need first. */
   const needFirst = () => focusField(
     !billDate ? 'pb-date' : !supplier.trim() ? 'pb-supplier' : !invNo.trim() ? 'pb-inv-no' : !invDate ? 'pb-inv-date' : 'pb-inv-val');
 
@@ -210,6 +217,7 @@ export default function PurchaseBill() {
     getSettingValues().then(v => { setMinMargin(Number(v?.PurSellVarPer) || 0); if (v && 'CheckPBValue' in v) setCheckPbValue(String(v.CheckPBValue).toUpperCase() === 'Y'); }).catch(() => undefined);
   }, []);
 
+  /** Select supplier. */
   const selectSupplier = (name) => {
     setSupplier(name);
     const match = suppliers.find(s => s.name.toLowerCase() === name.trim().toLowerCase());
@@ -227,8 +235,10 @@ export default function PurchaseBill() {
 
   // "New" opens Supplier Master in a new tab, already on a blank record (the bill here stays as it is); coming back to this tab
   // reloads the supplier list so the new supplier can be picked.
+  /** New supplier. */
   const newSupplier = () => { window.open('/supplier-master?new=1', '_blank'); };
   useEffect(() => {
+    /** Reload. */
     const reload = () => { void getSuppliers().then(list => setSuppliers(list.filter(x => x.active).map(x => ({ name: x.name, address: [x.address, x.city].filter(Boolean).join(', ') })))).catch(() => undefined); };
     window.addEventListener('focus', reload);
     return () => window.removeEventListener('focus', reload);
@@ -256,9 +266,11 @@ export default function PurchaseBill() {
     }).catch(e => setToast({ kind: 'error', text: errorText(e) }));
   }, [loadNextNo]);
 
+  /** Update row. */
   const updateRow = (uid, patch) => setRows(rows.map(r => (r.uid === uid ? { ...r, ...patch } : r)));
 
   // Typing an item code or name that matches stock fills in the rest of the row.
+  /** Set item. */
   const setItem = (uid, key, value) => {
     const term = value.trim().toLowerCase();
     const stock = STOCK_ITEMS.findIndex(item => item.active && (key === 'code' ? item.code.toLowerCase() === term : `${item.name} ${item.pkg}`.toLowerCase() === term));
@@ -271,6 +283,7 @@ export default function PurchaseBill() {
     });
   };
 
+  /** Number cell. */
   const numberCell = (row, key, label, extra = '') => (
     <input
       type="number" min={0} step={key === 'qty' ? 1 : 0.01} disabled={!gridEditable} readOnly={!!colOf(key)?.locked}
@@ -280,6 +293,7 @@ export default function PurchaseBill() {
     />
   );
 
+  /** Add rows. */
   const addRows = (count) => {
     const added = Array.from({ length: count }, blankRow);
     setRows([...rows, ...added]);
@@ -288,14 +302,17 @@ export default function PurchaseBill() {
   };
 
   // A row with an item on it asks first (as the desktop's "Item deletion" box does); a blank row goes without asking.
+  /** Sure. */
   const sure = async (row) => !isFilled(row) || confirm(`Are you sure you want to delete the item '${row.name || row.code}'?`);
 
+  /** Delete row by uid. */
   const deleteRowByUid = async (uid) => {
     const row = rows.find(r => r.uid === uid);
     if (row && !(await sure(row))) return;
     setRows(cur => { const next = cur.filter(r => r.uid !== uid); return next.length ? next : [blankRow()]; });
   };
 
+  /** Delete row. */
   const deleteRow = async () => {
     if (!selectedRow || !(await sure(selectedRow))) return;
     const next = rows.filter(r => r.uid !== selectedUid);
@@ -304,6 +321,7 @@ export default function PurchaseBill() {
     setSelectedUid(safe[Math.min(selectedIndex, safe.length - 1)].uid);
   };
 
+  /** Move row. */
   const moveRow = (direction) => {
     const target = selectedIndex + direction;
     if (selectedIndex === -1 || target < 0 || target >= rows.length) return;
@@ -312,6 +330,7 @@ export default function PurchaseBill() {
     setRows(next);
   };
 
+  /** Copy row. */
   const copyRow = () => {
     if (!selectedRow) return;
     const copy = cloneRow(selectedRow);
@@ -322,6 +341,7 @@ export default function PurchaseBill() {
   };
 
   // Reload stock from the server, then copy each row's current QOH (and Item Master GST) into the grid.
+  /** Refresh qoh. */
   const refreshQoh = async () => {
     if (!(await toastStore.defer('refresh', 'QOH will be refreshed from current stock when this closes.', 'Refresh cancelled.'))) return;
     loadStockItems()
@@ -335,6 +355,7 @@ export default function PurchaseBill() {
   };
 
   // Copy From: list saved Purchase Indents and load one's lines into this bill.
+  /** Open copy from. */
   const openCopyFrom = () => {
     setIndents(null);
     getPurchaseIndents()
@@ -342,6 +363,7 @@ export default function PurchaseBill() {
       .catch(e => { setToast({ kind: 'error', text: errorText(e) }); setIndents([]); });
   };
 
+  /** Copy from indent. */
   const copyFromIndent = (indent) => {
     const kept = rows.filter(isFilled);
     const added = indent.lines
@@ -357,6 +379,7 @@ export default function PurchaseBill() {
 
   // Load reorder items (the desktop's getROLItems): every active liquor item whose stock is below its reorder level goes onto the bill,
   // for the reorder quantity (or what is needed to reach the level).
+  /** Load reorder items. */
   const loadReorderItems = () => {
     const kept = rows.filter(isFilled);
     const have = new Set(kept.map(r => r.stock));
@@ -371,6 +394,7 @@ export default function PurchaseBill() {
   };
 
   // The Add Item window's OK: the item with its total bottles and purchase rate goes into the selected empty row, or a new one.
+  /** Add from lookup. */
   const addFromLookup = ({ stock, qty, rate }, keepOpen = false) => {
     const row = { ...stockRow(stock, qty), rate };
     let at = rows.length;
@@ -393,6 +417,7 @@ export default function PurchaseBill() {
   };
 
   // Import PDF: the backend's AI reads the supplier's bill; the user checks it in ImportPdfModal; Apply fills this bill (nothing is saved until Save).
+  /** Pick pdf. */
   const pickPdf = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -414,8 +439,10 @@ export default function PurchaseBill() {
       if (run === importRun.current) setImporting(null);
     }
   };
+  /** Cancel import. */
   const cancelImport = () => { importRun.current += 1; setImporting(null); };
 
+  /** Apply import. */
   const applyImport = ({ header, lines }) => {
     const added = lines
       .map(l => ({ ...l, stock: STOCK_ITEMS.findIndex(i => i.code === l.code) }))
@@ -434,12 +461,16 @@ export default function PurchaseBill() {
     setRows([...rows.filter(isFilled), ...added.map(r => { const row = { ...r }; delete row.from; return row; })]);
     setSelectedUid(added[0].uid);
     setImportParsed(null);
-    setToast({ kind: 'ok', text: `${added.length} item${added.length === 1 ? '' : 's'} from the PDF are on this bill. Check them, then save.` });
+    const cessNote = header.cess ? ` The bill shows cess ${money(header.cess)}: check Cess % on the items.` : '';
+    setToast({ kind: 'ok', text: `${added.length} item${added.length === 1 ? '' : 's'} from the PDF are on this bill. Check them, then save.${cessNote}` });
   };
 
+  /** Open lookup. */
   const openLookup = () => { if (ready) setLookupOpen(true); else needFirst(); };
+  /** Open line item. */
   const openLineItem = () => { if (ready) setLineOpen(true); else needFirst(); };
 
+  /** Reset bill. */
   const resetBill = (reloadNumber = true) => {
     importFile.current = null;
     importMaps.current = [];
@@ -465,6 +496,7 @@ export default function PurchaseBill() {
   };
 
   // A saved bill goes onto the screen (to be looked at, or to be changed). False when one of its items is no longer in Item Master.
+  /** Fill from doc. */
   const fillFromDoc = (doc) => {
     const lines = [];
     for (const l of doc.lines ?? []) {
@@ -494,6 +526,7 @@ export default function PurchaseBill() {
   };
 
   // View mode: the bill (picked with the record buttons, the List window or after a save) is shown on the screen, read-only.
+  /** Load for view. */
   const loadForView = (doc) => {
     if (!fillFromDoc(doc)) return;
     setEditing(null);
@@ -502,9 +535,11 @@ export default function PurchaseBill() {
     lastDoc.current = doc;
   };
   // The History panel / record buttons hand over a bill: shown only while no bill is being entered or changed.
+  /** Show saved. */
   const showSaved = (doc) => { if (modeRef.current === 'View') loadForView(doc); };
 
   // Back to View mode: the entry is cleared and the bill that was shown before (if any) is shown again.
+  /** Back to view. */
   const backToView = (doc = lastDoc.current) => {
     resetBill(false);
     setMode('View');
@@ -513,9 +548,11 @@ export default function PurchaseBill() {
   };
 
   // New: a blank bill to enter (the bar shows only Save and Cancel).
+  /** Start new. */
   const startNew = () => { resetBill(); setShownDoc(null); setMode('New'); };
 
   // Edit (the bar, or List → Edit Selected): the saved bill goes onto the screen to be changed. Saving sends PUT: the old bill's stock goes out, the changed bill comes in.
+  /** Load for edit. */
   const loadForEdit = async (doc) => {
     if (!view && rows.some(isFilled) && !(await confirm(`Open ${doc.doc_no} for editing? The bill on the screen is cleared.`))) return;
     if (!fillFromDoc(doc)) return;
@@ -525,11 +562,13 @@ export default function PurchaseBill() {
     setToast({ kind: 'ok', text: `Editing purchase bill ${doc.doc_no}. Save changes updates it.` });
   };
 
+  /** Stop editing. */
   const stopEditing = async () => {
     if (!(await confirm(`Stop editing ${editing.no}? Your changes are thrown away.`))) return;
     backToView();
   };
 
+  /** Save bill. */
   const saveBill = async (andPrint = false) => {
     const filled = rows.filter(isFilled);
     if (!billDate) return setToast({ kind: 'error', text: 'Enter the bill date.' });
@@ -563,7 +602,11 @@ export default function PurchaseBill() {
     if (!(await toastStore.defer('ok', `Purchase Bill for ${supplier} (${filled.length} items) will be saved when this closes.`, 'Save cancelled. The bill is still open.'))) return;
     savePurchaseBill(body, key).then(doc => {
       if (importMaps.current.length) void savePurchaseImportMappings(importMaps.current).catch(() => undefined);
-      if (importFile.current) void uploadAttachment('purchase_bill', doc.doc_no, importFile.current).catch(() => undefined);
+      if (importFile.current) {
+        // Attaching needs the Edit right (and File Attachment on in Global Settings), which Import only guessed at: say so when it did not work.
+        void uploadAttachment('purchase_bill', doc.doc_no, importFile.current)
+          .catch(e => setToast({ kind: 'error', text: `Purchase Bill ${doc.doc_no} was saved, but the PDF could not be attached: ${errorText(e)}` }));
+      }
       importMaps.current = [];
       importFile.current = null;
       const moved = purchaseType === 'Purchase Return' ? 'returned to the supplier' : 'added to stock';
@@ -578,6 +621,7 @@ export default function PurchaseBill() {
     }).catch(e => setToast({ kind: 'error', text: errorText(e) }));
   };
 
+  /** Cancel bill. */
   const cancelBill = async () => {
     if (await confirm('Cancel this purchase bill? Unsaved entries will be cleared.')) backToView();
   };
@@ -753,6 +797,7 @@ export default function PurchaseBill() {
             <tbody className="divide-y divide-line-soft tabular-nums">
               {rows.map((row, i) => {
                 const pr = priced[i] ?? row;   // the row with its formula figures
+                /** Text. */
                 const text = (v, extra = '') => <td className={`px-2 py-1 text-right ${extra}`}>{isFilled(row) ? v : ''}</td>;
                 const grey = 'text-stone-600 dark:text-stone-300';
                 // One cell per column, in the order the grid shows them (gridCols).

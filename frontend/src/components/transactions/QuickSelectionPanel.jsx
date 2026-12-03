@@ -20,6 +20,7 @@ const APIS = {
   template: { title: 'Template', get: getItemTemplates, save: saveItemTemplate, del: deleteItemTemplate, last: 'vlqms_item_template' },
 };
 
+/** Renders the quick selection panel component. */
 export default function QuickSelectionPanel({ onAdd, onAddAll, onClose, kind = 'quick' }) {
   const api = APIS[kind];
   useStockItems();
@@ -45,11 +46,16 @@ export default function QuickSelectionPanel({ onAdd, onAddAll, onClose, kind = '
     return codes.map(code => byCode.get(code)).filter(i => i && (!q || `${i.brand} ${i.name} ${i.code}`.toLowerCase().includes(q)));
   }, [codes, filter, version]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Choose. */
   const choose = (n) => { setName(n); setAt(0); try { localStorage.setItem(api.last, n); } catch { /* not remembered */ } };
+  /** Pick. */
   const pick = (item) => { if (item) onAdd(item.stock); };
 
+  /** Start edit. */
   const startEdit = () => setEditing({ name: current?.name ?? '', codes: [...(current?.codes ?? [])], isNew: !current });
+  /** Start new set. */
   const startNewSet = () => setEditing({ name: '', codes: [], isNew: true });   // type the name, search items to add, Save
+  /** Save. */
   const save = async () => {
     if (!editing.name.trim()) return setError('Enter a name for the quick selection.');
     if (!(await toastStore.defer('ok', 'The quick selection will be saved when this closes.', 'Cancelled. The quick selection was not changed.'))) return;
@@ -61,6 +67,7 @@ export default function QuickSelectionPanel({ onAdd, onAddAll, onClose, kind = '
       toast.ok('Quick selection saved.');
     } catch (e) { setError(errorText(e)); }
   };
+  /** Remove set. */
   const removeSet = async () => {
     if (!current || !(await confirm(`Delete the quick selection '${current.name}'?`))) return;
     if (!(await toastStore.defer('delete', `Quick selection '${current.name}' will be deleted when this closes.`, 'Cancelled. Nothing was deleted.'))) return;
@@ -74,6 +81,7 @@ export default function QuickSelectionPanel({ onAdd, onAddAll, onClose, kind = '
     return sellable().filter(i => !editing.codes.includes(i.code) && q && `${i.brand} ${i.name} ${i.code} ${i.shortName ?? ''}`.toLowerCase().includes(q)).slice(0, 30);
   }, [editing, find]);
 
+  /** Card keys. */
   const cardKeys = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); if (editing) setEditing(null); else onClose(); return; }
     if (editing) return;

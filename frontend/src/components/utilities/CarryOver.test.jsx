@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DeleteNonLiquorItems from './DeleteNonLiquorItems'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 const counts = { sales_bills: 4, sales_lines: 9, purchase_bills: 2, purchase_lines: 3, stock_rows: 14, first_sale: null }
 let preview
@@ -17,6 +18,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+/** Open. */
 const open = async () => {
   const user = userEvent.setup()
   render(<DeleteNonLiquorItems />)

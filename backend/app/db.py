@@ -17,6 +17,7 @@ logger = logging.getLogger("vlqms.db")
 # ─── Config ──────────────────────────────────────────────────────────────────
 
 def _env(key: str, default: str = "") -> str:
+    """Env."""
     return os.environ.get(key, default).strip()
 
 
@@ -75,6 +76,7 @@ _password_unreadable = False
 
 
 def configured() -> bool:
+    """Configured."""
     return bool(DB_HOST and DB_NAME and DB_USER) and not _password_unreadable
 
 
@@ -87,6 +89,7 @@ USE_WEB_TABLES = _env("DB_WEB_TABLES", "0") == "1"
 
 
 def use_web_tables() -> bool:
+    """Use web tables."""
     return USE_WEB_TABLES
 
 
@@ -118,6 +121,7 @@ def no_writes() -> bool:
 
 
 def _password() -> str:
+    """Password."""
     if DB_PASSWORD_ENC:
         from . import secure_fields   # here, not at the top: secure_fields needs cryptography, db.py is imported early
         return secure_fields.unseal(DB_PASSWORD_ENC)
@@ -284,10 +288,12 @@ def get_conn():
 
 
 def is_db_available() -> bool:
+    """Is db available."""
     return _db_available
 
 
 def driver_name() -> str:
+    """Driver name."""
     return _driver_used
 
 
@@ -332,6 +338,7 @@ def fetchall(sql: str, params: tuple = ()) -> list[dict]:
 
 
 def fetchone(sql: str, params: tuple = ()) -> dict | None:
+    """Fetchone."""
     rows = fetchall(sql, params)
     return rows[0] if rows else None
 
@@ -391,6 +398,7 @@ class TxCursor:
     and values always go in `params`, never into the SQL text."""
 
     def __init__(self, cur, pymssql: bool):
+        """Init."""
         self._cur = cur
         self._pymssql = pymssql
 
@@ -407,6 +415,7 @@ class TxCursor:
             pass
 
     def execute(self, sql: str, params: tuple = ()) -> int:
+        """Execute."""
         global _last_sql
         _last_sql = sql
         self._drain()
@@ -661,6 +670,7 @@ def start_watchdog(interval: float = 15.0) -> None:
     _watch_started = True
 
     def run() -> None:
+        """Run."""
         while True:
             time.sleep(interval)
             try:

@@ -13,10 +13,12 @@ import DateInput from '../common/DateInput';
 
 // The three stock transactions built on ItemLinesEntry. Each only adds its own header fields.
 
+/** To lines. */
 const toLines = (lines) =>
   lines.map(l => ({ item_code: l.item_code, cases: l.cases, bottles: l.bottles, rate: l.rate }));
 
 // Does not affect stock; its lines are copied into a Purchase Bill with Copy From.
+/** Renders the purchase indent component. */
 export function PurchaseIndent() {
   const [date, setDate] = useState(todayIso());
   // Transaction Settings: when the date can't be changed, it is today's.
@@ -53,6 +55,7 @@ export function PurchaseIndent() {
 }
 
 // Adds stock back; optionally against the original invoice.
+/** Renders the sales return component. */
 export function SalesReturn() {
   const [date, setDate] = useState(todayIso());
   // Transaction Settings: when the date can't be changed, it is today's.
@@ -97,6 +100,7 @@ export function SalesReturn() {
 const REASONS = ['Breakage', 'Leakage', 'Sample', 'Other'];
 
 // Reduces stock for breakage, leakage and samples.
+/** Renders the stock deduction component. */
 export function StockDeduction() {
   const [date, setDate] = useState(todayIso());
   // Transaction Settings: when the date can't be changed, it is today's.

@@ -13,6 +13,7 @@ export const getPurchaseDays = () => {
   } catch { return DEFAULT_PURCHASE_DAYS; }
 };
 
+/** Set purchase days. */
 export const setPurchaseDays = (days) => {
   try { localStorage.setItem(DAYS_KEY, String(Math.max(0, Math.min(3650, Math.floor(Number(days)) || 0)))); } catch { /* storage blocked: not remembered */ }
 };

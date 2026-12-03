@@ -16,8 +16,10 @@ import { downloadXlsRows } from '../../lib/xlsExport';
 import { deleteLinkageGroup, errorText, getLinkageColumns, getLinkageGroup, getLinkageGroups, getLinkageTables, saveLinkageGroup, searchLinkage } from '../../lib/api';
 import { field, label, panel, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 
+/** Blank row. */
 const blankRow = () => ({ table: '', column: '', display: '', caption: '' });
 
+/** Renders the delete linkage component. */
 export default function DeleteLinkage({ onClose }) {
   const [mode, setMode] = useState('V');   // V view, A add, M modify
   const [tables, setTables] = useState([]);
@@ -56,21 +58,26 @@ export default function DeleteLinkage({ onClose }) {
     });
   }, [table, rows, cols]);
 
+  /** Clear. */
   const clear = () => { setMode('V'); setTable(''); setDocName(''); setDocField(''); setRows([]); setProblem(''); };
+  /** Open. */
   const open = async (t) => {
     try {
       const g = await getLinkageGroup(t);
       setMode('V'); setTable(g.table); setDocName(g.doc_name); setDocField(g.doc_field); setRows([...g.rows, blankRow()]); setProblem('');
     } catch (e) { setProblem(errorText(e)); }
   };
+  /** Set row. */
   const setRow = (i, patch) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
+  /** Magnifier. */
   const magnifier = async () => {
     if (!table) return setProblem('Select Table name');
     if (!docField) return setProblem('Select Field to be Checked for Deletion');
     try { setRows([...(await searchLinkage(table, docField)), blankRow()]); setProblem(''); } catch (e) { setProblem(errorText(e)); }
   };
 
+  /** Save. */
   const save = async () => {
     // The exe's checks, in its order (the server repeats them).
     if (!table) return setProblem('Table name is Empty...');
@@ -88,6 +95,7 @@ export default function DeleteLinkage({ onClose }) {
     } catch (e) { setProblem(errorText(e)); } finally { setBusy(false); }
   };
 
+  /** Remove. */
   const remove = async () => {
     if (!table) return;
     if (!(await confirm('Are you sure you want to delete ?'))) return;
@@ -103,10 +111,15 @@ export default function DeleteLinkage({ onClose }) {
 
   // The exe's grid tools (ucBtnTools, Ctrl+Shift+I / C / P / E / R): insert, copy, paste, export and remove a row.
   const at = current >= 0 && current < rows.length ? current : rows.length - 1;
+  /** Insert row. */
   const insertRow = () => { if (editing) setRows(rs => [...rs.slice(0, at + 1), blankRow(), ...rs.slice(at + 1)]); };
+  /** Copy row. */
   const copyRow = () => { if (rows[at]) setClip({ ...rows[at] }); };
+  /** Paste row. */
   const pasteRow = () => { if (editing && clip) setRows(rs => [...rs.slice(0, at + 1), { ...clip }, ...rs.slice(at + 1)]); };
+  /** Export rows. */
   const exportRows = () => downloadXlsRows('Delete Linkage', [['Table', 'Column', 'Display Column', 'Doc Name'], ...rows.map(r => [r.table, r.column, r.display, r.caption])]);
+  /** Remove row. */
   const removeRow = async () => {
     if (!rows.length || !table) return setProblem('No data to Remove');
     if (current < 0 || !rows[current]) return setProblem('Click the row you want to remove first.');
@@ -119,8 +132,10 @@ export default function DeleteLinkage({ onClose }) {
   };
   useShortcuts({ 'Mod+Shift+I': insertRow, 'Mod+Shift+C': copyRow, 'Mod+Shift+P': pasteRow, 'Mod+Shift+E': exportRows, 'Mod+Shift+R': () => { void removeRow(); } });
   // Tab past the last row's Display Column, with its Table and Column filled, adds a new row.
+  /** Tab adds. */
   const tabAdds = (e, i) => { if (e.key === 'Tab' && !e.shiftKey && i === rows.length - 1 && rows[i].table && rows[i].column) setRows(rs => [...rs, blankRow()]); };
 
+  /** Pick. */
   const pick = (list, current) => (
     <>
       <option value="" />
@@ -129,6 +144,7 @@ export default function DeleteLinkage({ onClose }) {
     </>
   );
 
+  /** Start new. */
   const startNew = () => { clear(); setMode('A'); };
   const bar = (
     <ActionBar mode={{ V: 'View', A: 'New', M: 'Edit' }[mode]} onNew={startNew} onEdit={() => { setMode('M'); setProblem(''); }} canEdit={!!table}

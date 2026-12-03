@@ -12,11 +12,13 @@ vi.mock('../../lib/secureField', () => ({ encryptSecret: async (p, f) => (p ? `e
 // Password rules: the defaults (the real rules come from GET /auth/login-settings).
 vi.mock('../../lib/passwords', async importOriginal => ({ ...(await importOriginal()), loadPasswordRules: async () => ({}) }))
 
+/** Json. */
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 afterEach(() => { vi.unstubAllGlobals(); setAuthUser('', '', '') })
 
+/** Fill. */
 async function fill(current, next, again) {
   const user = userEvent.setup()
   if (current) await user.type(screen.getByLabelText(/^current password/i), current)

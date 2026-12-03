@@ -12,8 +12,10 @@ import { resetAttachmentSettings } from '../../hooks/useAttachmentEnabled';
 import { panel, primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 
 export const ATTACHMENT_GROUP = 'File Attachment';
+/** Master name. */
 const masterName = (row) => String(row.caption).replace(/^Show File Attachment on /, '');
 
+/** Renders the attachment settings component. */
 export default function AttachmentSettings() {
   const [rows, setRows] = useState(null);
   const [ticks, setTicks] = useState({});   // code -> true when the master shows File Attachment
@@ -31,8 +33,10 @@ export default function AttachmentSettings() {
   useEffect(() => { void load(); }, [load]);
 
   const changed = useMemo(() => (rows ?? []).filter(r => ticks[r.code] !== (String(r.value).toUpperCase() !== 'N')), [rows, ticks]);
+  /** Set all. */
   const setAll = (on) => setTicks(Object.fromEntries((rows ?? []).map(r => [r.code, on])));
 
+  /** Save. */
   const save = async () => {
     if (!changed.length) return setProblem('Nothing has been changed.');
     if (!(await toastStore.defer('ok', 'File Attachment settings will be saved when this closes.', 'Save cancelled. Nothing was changed.'))) return;

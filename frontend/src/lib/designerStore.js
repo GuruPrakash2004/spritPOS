@@ -14,8 +14,10 @@ const defs = new Map();
 let menuPromise = null;
 const listeners = new Set();
 
+/** Emit. */
 const emit = (next) => { snapshot = { ...snapshot, ...next }; listeners.forEach(l => l()); };
 
+/** Get designer snapshot. */
 export const getDesignerSnapshot = () => snapshot;
 
 /** The list of the designer's screens (read once per structure version). */

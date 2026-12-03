@@ -23,14 +23,17 @@ _lock = threading.Lock()   # one DSR at a time per backend: the rows are tagged 
 
 
 def _money(v) -> str:
+    """Money."""
     return f"{float(v or 0):.2f}"
 
 
 def _qty(v) -> str:
+    """Qty."""
     return f"{float(v or 0):g}"
 
 
 def _day(on: date) -> dict:
+    """Day."""
     d = on.isoformat()
     saved = [i for i in store.DOCS["sales_invoice"].values() if i["date"] == d and i["status"] == "SAVED"]
     qty_by_group: dict[str, float] = defaultdict(float)
@@ -69,6 +72,7 @@ def parameters(on: date, user: dict) -> tuple[dict, dict]:
 
 
 def _write_rows(cur, user_code: str, on: date, groups: dict, qty: dict) -> None:
+    """Write rows."""
     blanks = {f"Fld{n}": "" for n in range(1, 21)}
     for name, amount in sorted(groups.items()):
         row = {**blanks, "RptName": RPT_NAME, "UserName": user_code, "Fld1": name, "Fld2": _qty(qty.get(name)),
@@ -83,6 +87,7 @@ def _write_rows(cur, user_code: str, on: date, groups: dict, qty: dict) -> None:
 
 
 def _clear(cur, user_code: str) -> None:
+    """Clear."""
     cur.execute("DELETE FROM dbo.RptUDR WHERE RptName = ? AND UserName = ?", (RPT_NAME, user_code))
     cur.execute("DELETE FROM dbo.RptUDRHeading WHERE RptName = ? AND UserName = ?", (RPT_NAME, user_code))
 
@@ -118,5 +123,6 @@ def render(on: date, user: dict, rpt: str = "", printer: str = "", copies: int =
 
 
 def formats() -> list[str]:
+    """Formats."""
     on_disk = {f.lower(): f for f in rpt_bridge.rpt_files()}
     return [on_disk[f.lower()] for f in FILES if f.lower() in on_disk]

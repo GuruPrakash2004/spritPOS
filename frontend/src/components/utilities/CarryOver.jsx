@@ -14,6 +14,7 @@ import { encryptSecret } from '../../lib/secureField';
 import { carryOverItems, errorText, getCarryGroups, previewCarryOver } from '../../lib/api';
 import { dangerButton, field, label, panel, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 
+/** Renders the carry over component. */
 export default function CarryOver() {
   const [groups, setGroups] = useState(null);
   const [picked, setPicked] = useState(new Set());
@@ -26,17 +27,20 @@ export default function CarryOver() {
 
   useEffect(() => { getCarryGroups().then(setGroups).catch(e => { setGroups([]); setProblem(errorText(e)); }); }, []);
 
+  /** Toggle. */
   const toggle = (code) => {
     setPicked(cur => { const n = new Set(cur); if (n.has(code)) n.delete(code); else n.add(code); return n; });
     setInfo(null); setConfirmText(''); setProblem('');
   };
 
+  /** Show. */
   const show = () => {
     setProblem(''); setInfo(null); setConfirmText('');
     if (!picked.size) return setProblem('No groups selected!');
     previewCarryOver([...picked]).then(setInfo).catch(e => setProblem(errorText(e)));
   };
 
+  /** Run. */
   const run = async () => {
     if (!picked.size) return setProblem('No groups selected!');
     if (confirmText.trim().toUpperCase() !== 'CARRY OVER') return setProblem('Type CARRY OVER to confirm.');

@@ -7,8 +7,10 @@ import { toastStore } from '../common/toastStore'
 import ImportItemData from './ImportItemData'
 import { parseItemSheet } from '../../lib/itemImport'
 
+/** Json. */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const HEAD = 'ITEMCODE,ITEMNAME,SHORTNAME,ITEMGROUPCode,LIQTYPE,UOMCode,PKGCode,BOTPERCASES,MRP'
+/** Sheet. */
 const sheet = (...lines) => new File([[HEAD, ...lines].join('\n')], 'items.csv', { type: 'text/csv' })
 let posted
 

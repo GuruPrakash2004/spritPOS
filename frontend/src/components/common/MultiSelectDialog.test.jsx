@@ -10,6 +10,7 @@ const ROWS = [
   { code: 'B2', name: 'RUM' },
   { code: 'C3', name: 'GIN' },
 ];
+/** Setup. */
 const setup = (props = {}) => {
   const onOk = vi.fn();
   const onClose = vi.fn();

@@ -32,11 +32,13 @@ class MapIn(BaseModel):
 
 
 def _need_add(user: dict) -> None:
+    """Need add."""
     if not has_right(user, "add", MODULE):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to add in {MODULE}")
 
 
 def _parse(pdf: bytes) -> dict:
+    """Parse."""
     bill = ai_invoice.extract(pdf)
     sup = invoice_match.match_supplier(bill.supplier_name, bill.supplier_gstin)
     mapping = invoice_match._load()
@@ -72,6 +74,7 @@ def _parse(pdf: bytes) -> dict:
 
 @router.post("/parse")
 async def parse(body: PdfIn, user: dict = Depends(require_module(MODULE))):
+    """Parse."""
     _need_add(user)
     if Path(body.file_name).suffix.lower() != ".pdf":
         raise HTTPException(422, "Choose a PDF file")
@@ -90,6 +93,7 @@ async def parse(body: PdfIn, user: dict = Depends(require_module(MODULE))):
 
 @router.post("/mappings")
 async def save_mappings(rows: list[MapIn], user: dict = Depends(require_module(MODULE))):
+    """Save mappings."""
     _need_add(user)
     if len(rows) > 500:
         raise HTTPException(422, "Too many rows")

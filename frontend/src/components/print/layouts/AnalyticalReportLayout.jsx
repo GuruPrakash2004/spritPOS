@@ -35,6 +35,7 @@ export const AnalyticalReportLayout = ({
 
   const isLandscape = modelId.includes('Landscape') || modelId.includes('UDRSales');
 
+  /** Format val. */
   const formatVal = (col, val) => {
     if (val === undefined || val === null || val === '') return '—';
     if (col.kind === 'money') return `₹ ${money(Number(val))}`;

@@ -8,6 +8,7 @@ import { cn } from '../../lib/utils';
 import DateInput from '../common/DateInput';
 import { ruleHolds, ruleValues, valueOf, withValue } from '../../lib/designerFields';
 
+/** Renders the defined extras component. */
 export default function DefinedExtras({ fields, form, onChange, readOnly, errors = {}, idPrefix, compact = false }) {
   const values = ruleValues(form);
   const shown = fields.filter(f => !(f.hideWhen && ruleHolds(f.hideWhen, values)));
@@ -19,6 +20,7 @@ export default function DefinedExtras({ fields, form, onChange, readOnly, errors
         const required = f.required || (f.mandatoryWhen && ruleHolds(f.mandatoryWhen, values));
         const id = `${idPrefix}-x-${f.key}`;
         const value = valueOf(form, f) ?? (f.type === 'bool' ? false : '');
+        /** Set. */
         const set = (v) => onChange(withValue(form, f, v));
         const bad = errors[f.key];
         const tone = fieldTone(required, locked && !readOnly);   // red = mandatory, blue = read-only worked-out / locked by the designer

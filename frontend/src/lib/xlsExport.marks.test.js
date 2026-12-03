@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { downloadXls } from './xlsExport'
 
+/** Text. */
 const text = (blob) => new Promise(res => { const f = new FileReader(); f.onload = () => res(String(f.result)); f.readAsText(blob) })
 
 describe('downloadXls marks', () => {

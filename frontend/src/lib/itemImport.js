@@ -4,6 +4,7 @@
 
 import { ITEM_IMPORT_ALIASES, ITEM_IMPORT_COLUMNS, ITEM_IMPORT_EXTRAS, ITEM_IMPORT_NUMERIC } from '../components/masters/masterConfigs';
 
+/** Parse item sheet. */
 export function parseItemSheet(table) {
   if (!table.length) return { records: [], error: 'The file is empty.' };
   const at = table.findIndex(r => r.some(c => String(c).trim().toUpperCase() === 'ITEMCODE'));
@@ -11,6 +12,7 @@ export function parseItemSheet(table) {
   const index = new Map(table[at].map((h, i) => [ITEM_IMPORT_ALIASES[String(h).trim().toUpperCase()] ?? String(h).trim().toUpperCase(), i]));
   const missing = ITEM_IMPORT_COLUMNS.filter(([col, , required]) => required && !index.has(col.toUpperCase())).map(([col]) => col);
   if (missing.length) return { records: [], error: `Missing columns: ${missing.join(', ')}. Use the Template button.` };
+  /** Cell. */
   const cell = (cells, col) => (index.has(col) ? String(cells[index.get(col)] ?? '').trim() : '');
   const records = table.slice(at + 1)
     .filter(cells => cell(cells, 'ITEMCODE') !== '' || cell(cells, 'ITEMNAME') !== '')

@@ -15,6 +15,7 @@ EXAMPLE = json.loads(open("config/dashboard.example.json", encoding="utf-8").rea
 
 @pytest.fixture()
 def dash(env):  # noqa: F811
+    """Dash."""
     s, client, sheet = env
     s.dashboard_file.write_text(json.dumps(EXAMPLE), encoding="utf-8")
     sheetdata._cache.clear()
@@ -25,12 +26,14 @@ def dash(env):  # noqa: F811
 
 
 def screen(client, view="", refresh=False, **filters):
+    """Screen."""
     r = client.post("/analytics/api/dashboard/screen", headers=HDR, json={"query": {"View": view, "Filters": filters}, "refresh": refresh})
     assert r.status_code == 200
     return r.json()
 
 
 def orders(sheet):
+    """Orders."""
     rows = sheet.tabs["orders"]
     h = rows[0]
     return [dict(zip(h, r)) for r in rows[1:]]
@@ -39,6 +42,7 @@ def orders(sheet):
 # ------------------------------------------------------------ config
 
 def test_example_configs_are_valid():
+    """Test example configs are valid."""
     dashboard_config.parse(EXAMPLE)
     soft = json.loads(open("config/examples/softpay/dashboard.json", encoding="utf-8").read())
     secrets = {d["tab"]: d["secret"] for d in json.loads(open("config/examples/softpay/datasets.json", encoding="utf-8").read())}
@@ -49,6 +53,7 @@ def test_example_configs_are_valid():
 
 
 def test_secret_columns_are_refused(tmp_path):
+    """Test secret columns are refused."""
     bad = dict(EXAMPLE, views=[{"key": "v", "name": "V", "charts": [
         {"title": "Phones", "kind": "bars", "tab": "customers", "groupBy": "phone"}]}])
     f = tmp_path / "d.json"
@@ -65,11 +70,13 @@ def test_secret_columns_are_refused(tmp_path):
     ({"title": "x", "kind": "bars", "tab": "t", "groupBy": "a", "measure": {"median": "a"}}, "measure"),
 ])
 def test_config_mistakes_name_the_entry(chart, words):
+    """Test config mistakes name the entry."""
     with pytest.raises(DashboardConfigError, match=words):
         dashboard_config.parse({"views": [{"key": "v", "charts": [chart]}]})
 
 
 def test_number_formats():
+    """Test number formats."""
     cfg = DashboardConfig()
     assert fmt(1234567.0, "number", 0, cfg) == "12,34,567"
     assert fmt(1234567.891, "money", 2, cfg) == "₹12,34,567.89"
@@ -84,6 +91,7 @@ def test_number_formats():
 # ------------------------------------------------------------ the screen
 
 def test_overview_figures_match_the_sheet(dash):
+    """Test overview figures match the sheet."""
     _, client, sheet = dash
     r = screen(client)
     assert r["Error_"] == "" and r["View"] == "overview"
@@ -101,6 +109,7 @@ def test_overview_figures_match_the_sheet(dash):
 
 
 def test_value_filter_and_drill(dash):
+    """Test value filter and drill."""
     _, client, sheet = dash
     r = screen(client)
     bars = next(c for c in r["Charts"] if c["Title"] == "Order value by region")
@@ -116,6 +125,7 @@ def test_value_filter_and_drill(dash):
 
 
 def test_month_filter(dash):
+    """Test month filter."""
     _, client, sheet = dash
     r = screen(client, month="2026-10")
     rows = [o for o in orders(sheet) if o["order_date"].startswith("2026-10")]
@@ -127,6 +137,7 @@ def test_month_filter(dash):
 
 
 def test_every_chart_kind_draws(dash):
+    """Test every chart kind draws."""
     _, client, _ = dash
     sales = screen(client, view="sales")
     kinds = {c["Title"]: c for c in sales["Charts"]}
@@ -148,6 +159,7 @@ def test_every_chart_kind_draws(dash):
 
 
 def test_wheel_and_selected_wedge(dash):
+    """Test wheel and selected wedge."""
     _, client, _ = dash
     w = screen(client)["Wheel"]
     assert {p["Label"] for p in w["Points"]} == {"North", "South"} and w["Selected"] == ""
@@ -157,6 +169,7 @@ def test_wheel_and_selected_wedge(dash):
 
 
 def test_roles_hide_charts_and_views(dash):
+    """Test roles hide charts and views."""
     s, client, _ = dash
     sign_in(client, roles=("EMPLOYEE",))
     sales = screen(client, view="sales")
@@ -167,6 +180,7 @@ def test_roles_hide_charts_and_views(dash):
 
 
 def test_encrypted_cells_never_reach_the_page(dash):
+    """Test encrypted cells never reach the page."""
     s, client, _ = dash
     cfg = dict(EXAMPLE, views=[{"key": "t", "name": "T", "charts": [
         {"title": "All", "kind": "table", "tab": "customers", "fields": ["id", "name"]}]}])
@@ -176,6 +190,7 @@ def test_encrypted_cells_never_reach_the_page(dash):
 
 
 def test_cache_and_refresh(dash):
+    """Test cache and refresh."""
     s, client, sheet = dash
     screen(client)
     sheet.tabs["orders"].append([999.0, 1.0, "2026-11-05", "open", 5.0, "North"])     # someone edits the sheet
@@ -185,6 +200,7 @@ def test_cache_and_refresh(dash):
 
 
 def test_missing_tab_is_explained(dash):
+    """Test missing tab is explained."""
     s, client, sheet = dash
     del sheet.tabs["orders"]
     sheetdata._cache.clear()
@@ -193,6 +209,7 @@ def test_missing_tab_is_explained(dash):
 
 
 def test_dashboard_needs_sign_in_and_setup(env):  # noqa: F811
+    """Test dashboard needs sign in and setup."""
     s, client, _ = env
     assert client.post("/analytics/api/dashboard/screen", headers=HDR, json={}).status_code == 401
     sign_in(client)
@@ -203,6 +220,7 @@ def test_dashboard_needs_sign_in_and_setup(env):  # noqa: F811
 # ------------------------------------------------------------ top 3 (Employee of the Month)
 
 def _top_screen(rows, **top):
+    """Top screen."""
     from app.dashboard import Query, Screen
     from app.sheetdata import Snapshot, Tab
     head = ["EMPID", "NAME", "CODE", "DAY", "STATUS"]
@@ -216,6 +234,7 @@ def _top_screen(rows, **top):
 
 
 def _people(days):
+    """People."""
     rows = []
     for n, absent in enumerate(days):
         for d in range(1, 21):
@@ -224,6 +243,7 @@ def _people(days):
 
 
 def test_top_three_ranked_with_photo_and_reasons():
+    """Test top three ranked with photo and reasons."""
     s = _top_screen(_people([3, 0, 1, 5, 2, 4]))
     w = s["Winners"]
     assert [x["Name"] for x in w] == ["P1", "P2", "P4"]
@@ -233,12 +253,14 @@ def test_top_three_ranked_with_photo_and_reasons():
 
 
 def test_top_needs_enough_people_and_excludes_by_where():
+    """Test top needs enough people and excludes by where."""
     assert _top_screen(_people([0, 1, 2]))["Winners"] == []
     s = _top_screen(_people([0, 1, 2, 3, 4, 5]), where=[{"column": "CODE", "op": "not in", "value": ["C0"]}])
     assert "P0" not in [x["Name"] for x in s["Winners"]]
 
 
 def test_top_tie_is_noted_and_viewer_without_names_gets_none():
+    """Test top tie is noted and viewer without names gets none."""
     s = _top_screen(_people([0, 0, 0, 3, 4, 5]))
     assert s["Winners"][0]["Note"].startswith("Tied on 100 with 2 others")
     from app.dashboard import Query, Screen
@@ -251,6 +273,7 @@ def test_top_tie_is_noted_and_viewer_without_names_gets_none():
 
 
 def test_top_config_mistakes():
+    """Test top config mistakes."""
     for bad, words in [({"kind": "K", "tab": "t", "subject": "s", "name": "n", "points": []}, "points"),
                        ({"kind": "K", "tab": "t", "subject": "s", "name": "n", "photo": "http://x/{code}",
                          "points": [{"label": "a", "weight": 1, "where": [{"column": "c", "op": "="}]}]}, "photo")]:

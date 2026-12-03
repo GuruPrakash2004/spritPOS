@@ -21,8 +21,10 @@ import { printFrame, sheetStyle, usePdfPreview } from './usePdfPreview';
 
 
 const PRINTER_KEY = 'vlqms_report_printer';
+/** Saved printer. */
 const savedPrinter = () => { try { return localStorage.getItem(PRINTER_KEY) || ''; } catch { return ''; } };
 
+/** Renders the report print modal component. */
 export default function ReportPrintModal({ title, formats, render, onClose, directOnly = false, defaultPrinter = '' }) {   // defaultPrinter: a Print Settings entry's printer wins over the last one used
   const [chosen, setChosen] = useState(formats[0] ?? '');
   const [printers, setPrinters] = useState([]);
@@ -35,6 +37,7 @@ export default function ReportPrintModal({ title, formats, render, onClose, dire
     getPrintBridge().then(b => setPrinters(b.printers ?? [])).catch(() => { /* the preview says why */ });
   }, []);
 
+  /** Print direct. */
   const printDirect = async () => {
     if (!printer || sending) return;
     if (!(await toastStore.defer('ok', `${title} will be sent to ${printer} when this closes.`, 'Print cancelled. Nothing was sent.'))) return;

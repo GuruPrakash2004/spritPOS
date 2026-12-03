@@ -27,11 +27,13 @@ F12_NAMES = (("f12", "INVF12"), ("ctrl_f12", "INVCTRLF12"), ("alt_f12", "INVALTF
 
 
 def _need_db() -> None:
+    """Need db."""
     if not sqlstore.db_usable():
         raise HTTPException(503, f"Invoice Settings needs the shop's database. {sqlstore.db_problem()}")
 
 
 def _s(v) -> str:
+    """S."""
     return "" if v is None else str(v).strip()
 
 
@@ -67,6 +69,7 @@ def encode_format(cells: list[str]) -> str:
 def _sample() -> dict:
     """The help table's second row (initScreen): sample values, the years from the company's financial year."""
     def year(key: str) -> str:
+        """Year."""
         m = re.match(r"(\d{4})", _s(store.COMPANY.get(key)))
         return m.group(1) if m else ""
     yf, yt = year("fy_start"), year("fy_end")
@@ -78,6 +81,7 @@ def get() -> dict:
     _need_db()
 
     def one(sql: str, params: tuple = ()) -> str:
+        """One."""
         r = db.fetchone(sql, params)
         return _s(next(iter(r.values()), "")) if r else ""
 
@@ -91,6 +95,7 @@ def get() -> dict:
     misc = db.fetchone("Select * from UtlMisc") or {}
 
     def flag(col: str) -> bool:
+        """Flag."""
         return _s(misc.get(col)).upper() == "Y"
 
     return {

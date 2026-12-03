@@ -10,6 +10,7 @@ import { downloadXls } from '../../lib/xlsExport';
 import { errorText, getMasterOrder, saveMasterOrder } from '../../lib/api';
 import { primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 
+/** Renders the arrange order dialog component. */
 export default function ArrangeOrderDialog({ path, title, onClose }) {
   const [rows, setRows] = useState([]);
   const [at, setAt] = useState(0);
@@ -21,7 +22,9 @@ export default function ArrangeOrderDialog({ path, title, onClose }) {
   }, [path]);
   useEffect(() => { void load(); }, [load]);
 
+  /** Renumber. */
   const renumber = (list) => list.map((r, i) => ({ ...r, slno: i + 1 }));
+  /** Move. */
   const move = (by) => {
     const to = at + by;
     if (to < 0 || to >= rows.length) return;
@@ -30,6 +33,7 @@ export default function ArrangeOrderDialog({ path, title, onClose }) {
     setRows(renumber(next));
     setAt(to);
   };
+  /** Save. */
   const save = async () => {
     if (!(await toastStore.defer('ok', `The new ${title} order will be saved when this closes.`, 'Save cancelled. The order is unchanged.'))) return;
     saveMasterOrder(path, rows.map(r => r.id)).then(() => setMessage('Updated Successfully...')).catch(e => setMessage(errorText(e)));

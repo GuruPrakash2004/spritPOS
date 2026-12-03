@@ -2,9 +2,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import DateInput from './DateInput';
 
+/** Renders the box component. */
 function Box(props) {
   const [v, setV] = useState(props.start ?? '2026-11-25');
   return <DateInput id="d" aria-label="Day" value={v} onChange={e => setV(e.target.value)} {...props} />;
@@ -35,15 +36,22 @@ describe('DateInput', () => {
   });
 
   it('Today and Clear work, and days outside min / max can not be picked', async () => {
-    const user = userEvent.setup();
-    render(<Box max="2026-11-25" start="2026-11-10" />);
-    await user.click(screen.getByRole('button', { name: 'Open calendar' }));
-    expect(screen.getByLabelText('2026-11-26')).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Clear' }));
-    expect(screen.getByLabelText('Day')).toHaveValue('');
-    await user.click(screen.getByRole('button', { name: 'Open calendar' }));
-    await user.click(screen.getByRole('button', { name: 'Today' }));
-    expect(screen.getByLabelText('Day').value).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+    // Fix the clock inside the range (max is 2026-11-25) so the test does not depend on the real date.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 12, 10, 0, 0));
+    try {
+      const user = userEvent.setup();
+      render(<Box max="2026-11-25" start="2026-11-10" />);
+      await user.click(screen.getByRole('button', { name: 'Open calendar' }));
+      expect(screen.getByLabelText('2026-11-26')).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Clear' }));
+      expect(screen.getByLabelText('Day')).toHaveValue('');
+      await user.click(screen.getByRole('button', { name: 'Open calendar' }));
+      await user.click(screen.getByRole('button', { name: 'Today' }));
+      expect(screen.getByLabelText('Day').value).toBe('12/11/2026');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('Esc closes only the calendar', async () => {

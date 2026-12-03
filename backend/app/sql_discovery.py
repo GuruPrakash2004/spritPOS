@@ -24,6 +24,7 @@ PRODUCTS = {8: "SQL Server 2000", 9: "SQL Server 2005", 10: "SQL Server 2008 / 2
 
 
 def product_name(version: str) -> str:
+    """Product name."""
     try:
         return PRODUCTS.get(int(str(version).split(".")[0]), f"SQL Server {version}")
     except ValueError:
@@ -31,6 +32,7 @@ def product_name(version: str) -> str:
 
 
 def _entry(server: str, instance: str, version: str, port: str, source: str, edition: str = "", address: str = "") -> dict:
+    """Entry."""
     return {"server": server, "instance": instance or "MSSQLSERVER", "version": version, "product": product_name(version),
             "edition": edition, "port": str(port or ""), "source": source, "address": address,
             "label": f"{server}\\{instance}" if instance and instance.upper() != "MSSQLSERVER" else server}

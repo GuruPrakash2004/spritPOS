@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toastStore } from '../common/toastStore'
 import GlobalSettings from './GlobalSettings'
 
+/** Json. */
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -16,6 +17,7 @@ const ROWS = [
 ]
 
 let fetchMock
+/** Puts. */
 const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')
 
 beforeEach(() => {

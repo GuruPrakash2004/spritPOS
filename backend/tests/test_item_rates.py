@@ -4,6 +4,7 @@ from app.routers import masters
 
 
 def test_a_stale_selling_rate_is_recalculated_and_written_back_once(monkeypatch):
+    """Test a stale selling rate is recalculated and written back once."""
     fields = [{"FldCode": "ITEMSELL", "FldFormula": "SVTROUND2((#MRP#-#COMPCESS#)/(100+#CGSTPER#+#SGSTPER#+#CESSPER#)*100)", "FldBlnReadOnly": "Y", "FldNumDecimals": 2}]
     have = {"ITEMSELL": "ITEMSELL", "MRP": "MRP"}
     monkeypatch.setattr(masters, "_item_formula_context", lambda: (fields, have))
@@ -13,11 +14,16 @@ def test_a_stale_selling_rate_is_recalculated_and_written_back_once(monkeypatch)
 
     class Cur:
         def execute(self, sql, params=()):
+            """Execute."""
             writes.append(params)
 
     class Tx:
-        def __enter__(self): return Cur()
-        def __exit__(self, *a): return False
+        def __enter__(self):
+            """Enter."""
+            return Cur()
+        def __exit__(self, *a):
+            """Exit."""
+            return False
 
     monkeypatch.setattr(db, "transaction", lambda: Tx())
     saved = dict(store.ITEMS)

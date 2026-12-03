@@ -6,6 +6,7 @@ import { setAuthRights } from '../../lib/api'
 import { toastStore } from '../common/toastStore'
 import Quotation from './Quotation'
 
+/** Json. */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 let posted
 let sent

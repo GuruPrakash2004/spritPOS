@@ -59,15 +59,18 @@ class FileUpdate(BaseModel):
 
 
 def _load() -> list[dict]:
+    """Load."""
     return json.loads(INDEX.read_text()) if INDEX.exists() else []
 
 
 def _save(rows: list[dict]) -> None:
+    """Save."""
     STORE.mkdir(parents=True, exist_ok=True)
     INDEX.write_text(json.dumps(rows, indent=2))
 
 
 def _find(rows: list[dict], file_id: str) -> dict:
+    """Find."""
     row = next((r for r in rows if r["id"] == file_id), None)
     if not row:
         raise HTTPException(404, "File not found")
@@ -76,11 +79,13 @@ def _find(rows: list[dict], file_id: str) -> dict:
 
 @router.get("")
 def list_files(kind: Literal["image", "document"] | None = None):
+    """List files."""
     return [r for r in _load() if not kind or r["kind"] == kind]
 
 
 @router.post("", status_code=201)
 def upload_file(body: FileIn, admin: dict = Depends(require_admin)):
+    """Upload file."""
     ext = Path(body.file_name).suffix.lower()
     allowed = IMAGE_TYPES if body.kind == "image" else DOC_TYPES
     if ext not in allowed:
@@ -120,6 +125,7 @@ def upload_file(body: FileIn, admin: dict = Depends(require_admin)):
 
 @router.put("/{file_id}")
 def update_file(file_id: str, body: FileUpdate, admin: dict = Depends(require_admin)):
+    """Update file."""
     rows = _load()
     row = _find(rows, file_id)
     row.update(title=body.title or row["title"], group=body.group, remarks=body.remarks, show_on_pos=body.show_on_pos)
@@ -129,6 +135,7 @@ def update_file(file_id: str, body: FileUpdate, admin: dict = Depends(require_ad
 
 @router.delete("/{file_id}", status_code=204)
 def delete_file(file_id: str, admin: dict = Depends(require_admin)):
+    """Delete file."""
     rows = _load()
     row = _find(rows, file_id)
     (STORE / f"{row['id']}{row['ext']}").unlink(missing_ok=True)
@@ -137,6 +144,7 @@ def delete_file(file_id: str, admin: dict = Depends(require_admin)):
 
 @router.get("/{file_id}/content")
 def file_content(file_id: str, download: bool = False):
+    """File content."""
     row = _find(_load(), file_id)
     path = STORE / f"{row['id']}{row['ext']}"
     if not path.exists():

@@ -11,6 +11,7 @@ const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|#([^#\s]+)#|('[^']*'|`[^`]*`)|([A-Za-z_][A-
 
 export class FormulaError extends Error {}
 
+/** Tokens. */
 function tokens(text) {
   const out = [];
   const src = text.trim();
@@ -30,26 +31,34 @@ function tokens(text) {
   return out;
 }
 
+/** Is op. */
 const isOp = (t, ...ops) => t && t[0] === 'op' && ops.includes(t[1]);
 
+/** Parse tokens. */
 function parseTokens(t) {
   let i = 0;
+  /** Peek. */
   const peek = () => t[i];
+  /** Take. */
   const take = () => t[i++];
+  /** Expr. */
   const expr = () => {
     let node = term();
     while (isOp(peek(), '+', '-')) { const op = take()[1]; node = ['bin', op, node, term()]; }
     return node;
   };
+  /** Term. */
   const term = () => {
     let node = unary();
     while (isOp(peek(), '*', '/')) { const op = take()[1]; node = ['bin', op, node, unary()]; }
     return node;
   };
+  /** Unary. */
   const unary = () => {
     if (isOp(peek(), '+', '-')) { const op = take()[1]; const inner = unary(); return op === '-' ? ['neg', inner] : inner; }
     return primary();
   };
+  /** Primary. */
   const primary = () => {
     const tok = take();
     if (!tok) throw new FormulaError('incomplete formula');
@@ -89,6 +98,7 @@ export function parse(text) {
   return parsed.get(text);
 }
 
+/** To number. */
 export const toNumber = (v) => {
   if (v === null || v === undefined || v === '' || typeof v === 'boolean') return 0;
   const n = Number(String(v).trim());
@@ -105,8 +115,10 @@ export function roundHalfUp(v, places = 0) {
 const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen',
   'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
 const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+/** Below100. */
 const below100 = (n) => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? ` ${ONES[n % 10]}` : ''));
 
+/** Words. */
 function words(n) {
   if (n === 0) return 'Zero';
   const parts = [];
@@ -132,6 +144,7 @@ export function amountInWords(amount) {
 /** The field codes (lower case) a formula uses. */
 export function refs(text) {
   const out = new Set();
+  /** Walk. */
   const walk = (n) => {
     if (n[0] === 'ref') out.add(n[1].toLowerCase());
     else if (n[0] === 'bin') { walk(n[2]); walk(n[3]); } else if (n[0] === 'neg') walk(n[1]);
@@ -147,6 +160,7 @@ export function refs(text) {
  * Returns { values, rows, problems } with numbers rounded half-up to each field's decimals.
  */
 export function compute(fields, values = {}, rows = [], system = {}) {
+  /** Lower. */
   const lower = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
   const formulas = {};
   const detailFormula = new Set();
@@ -169,6 +183,7 @@ export function compute(fields, values = {}, rows = [], system = {}) {
   const rowMemo = data.map(() => new Map());
   const busy = new Set();
 
+  /** Row value. */
   const rowValue = (i, code) => {
     if (rowMemo[i].has(code)) return rowMemo[i].get(code);
     const key = `r${i}.${code}`;
@@ -184,6 +199,7 @@ export function compute(fields, values = {}, rows = [], system = {}) {
     if (code in data[i]) return data[i][code];
     return value(code);
   };
+  /** Value. */
   const value = (code) => {
     if (memo.has(code)) return memo.get(code);
     if (code in formulas && !detailFormula.has(code)) {
@@ -197,6 +213,7 @@ export function compute(fields, values = {}, rows = [], system = {}) {
     }
     return typed[code];
   };
+  /** Eval node. */
   const evalNode = (n, row) => {
     switch (n[0]) {
       case 'num': return n[1];
@@ -252,6 +269,7 @@ export function compute(fields, values = {}, rows = [], system = {}) {
         if (name === 'SVTCONCATENATE') return args.map(a => String(evalNode(a, row) ?? '')).join('');
         if (name === 'SVTDATEDIFF') {   // (from, to, 'D' | 'M'): the difference plus one, both ends counted
           const unit = String(args.length > 2 ? evalNode(args[2], row) : 'D').trim().toUpperCase();
+          /** When. */
           const when = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v).trim()) || /^(\d{2})[/-](\d{2})[/-](\d{4})/.exec(String(v).trim()); if (!m) return null; return m[1].length === 4 ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); };
           const a = when(evalNode(args[0], row)); const b = when(evalNode(args[1], row));
           if (!a || !b || !['D', 'M'].includes(unit)) return '';
@@ -264,6 +282,7 @@ export function compute(fields, values = {}, rows = [], system = {}) {
       }
     }
   };
+  /** Fit. */
   const fit = (code, v) => (typeof v === 'number' && kinds[code.toLowerCase()] === 'number' ? roundHalfUp(v, decimals[code.toLowerCase()] ?? 2) : v);
 
   const outRows = data.map((_, i) => Object.fromEntries(fields
@@ -279,6 +298,7 @@ export function compute(fields, values = {}, rows = [], system = {}) {
  *  editable even when the designer marks it read-only. */
 export function isSupported(text) {
   try {
+    /** Bad. */
     const bad = (n) => (n[0] === 'sys' ? !['SVTSYSNAME', 'SVTUSERCODE'].includes(n[1])
       : n[0] === 'bin' ? bad(n[2]) || bad(n[3]) : n[0] === 'neg' ? bad(n[1])
       : n[0] === 'call' ? (n[1] === 'SVTCOLSUM' && !(n[2].length === 1 && n[2][0][0] === 'ref')) || n[2].some(bad) : false);
@@ -296,6 +316,7 @@ export function operandValue(text, values = {}, system = {}) {
   if (!t) return '';
   const lower = Object.fromEntries(Object.entries(values).map(([k, v]) => [k.toLowerCase(), v]));
   const today = new Date();
+  /** Dd. */
   const dd = (n) => String(n).padStart(2, '0');
   t = t.replace(/SVTCURDATE/g, `${dd(today.getDate())}/${dd(today.getMonth() + 1)}/${today.getFullYear()}`)
     .replace(/SVTUSERCODE/g, String(system.SVTUSERCODE ?? ''));
@@ -305,6 +326,7 @@ export function operandValue(text, values = {}, system = {}) {
   const arithmetic = (t.includes('#') || /^[\d\s+\-*/().]+$/.test(t)) && !/^\d{1,4}[/-]\d{1,2}[/-]\d{1,4}$/.test(t);
   if (!arithmetic) return t.replace(/#([^#\s]+)#/g, (_, code) => String(lower[code.toLowerCase()] ?? ''));
   try {
+    /** Walk. */
     const walk = (n) => {
       if (n[0] === 'num') return n[1];
       if (n[0] === 'ref') return toNumber(lower[n[1].toLowerCase()]);

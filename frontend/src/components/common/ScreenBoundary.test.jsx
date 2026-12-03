@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import ScreenBoundary from './ScreenBoundary'
 
 let broken = true
+/** Renders the screen component. */
 function Screen() {
   if (broken) throw new Error('map exploded')
   return <p>screen is fine</p>

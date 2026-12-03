@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { field } from '../../lib/styles';
 import { NUMBER_OPS, TEXT_OPS } from '../../lib/columnFilter';
 
+/** Renders the column filter popup component. */
 export default function ColumnFilterPopup({ label, isNumber, distinct, filter, left, top, onApply, onClose }) {
   const ops = isNumber ? NUMBER_OPS : TEXT_OPS;
   const [op, setOp] = useState(filter?.op ?? ops[0][0]);
@@ -20,6 +21,7 @@ export default function ColumnFilterPopup({ label, isNumber, distinct, filter, l
 
   useEffect(() => { firstRef.current?.focus(); }, []);
   useEffect(() => {
+    /** Away. */
     const away = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
@@ -27,13 +29,17 @@ export default function ColumnFilterPopup({ label, isNumber, distinct, filter, l
 
   const listed = useMemo(() => distinct.filter(v => v.toLowerCase().includes(find.trim().toLowerCase())), [distinct, find]);
   const allOn = listed.length > 0 && listed.every(v => ticked.has(v));
+  /** Toggle all. */
   const toggleAll = () => setTicked(prev => { const n = new Set(prev); listed.forEach(v => (allOn ? n.delete(v) : n.add(v))); return n; });
+  /** Toggle. */
   const toggle = (v) => setTicked(prev => { const n = new Set(prev); if (n.has(v)) n.delete(v); else n.add(v); return n; });
+  /** Apply. */
   const apply = () => {
     const values = ticked.size ? distinct.filter(v => ticked.has(v)) : null;
     const t = showText ? text.trim() : '';
     onApply(!values && !t ? null : { op, text: t, values });
   };
+  /** Keys. */
   const keys = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose(); }
     else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); apply(); }

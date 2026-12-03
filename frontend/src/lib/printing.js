@@ -36,7 +36,9 @@ export async function showPdf(res, tab) {
 export const fetchPrintOptions = getPrintOptions;
 
 const FILE_KEY = 'vlqms_print_format';   // the desktop's INI "Print Format / PrintName"
+/** Saved format. */
 export const savedFormat = (kind) => { try { return localStorage.getItem(`${FILE_KEY}_${kind}`) || ''; } catch { return ''; } };
+/** Save format. */
 export const saveFormat = (kind, name) => { try { localStorage.setItem(`${FILE_KEY}_${kind}`, name); } catch { /* blocked */ } };
 
 /** The option a save prints with, or null when the designer has none (file mode). */
@@ -106,6 +108,7 @@ export async function afterSavePlan(kind, fallback, andPrint) {
   // A direct print needs a printer: the option's own on the server, or (with the Print Agent on this PC) this PC's default.
   const onThisPc = !!agentNow();   // what is known now (the page looks for the agent when it loads): a save never waits for it
   warmAgent();
+  /** Direct. */
   const direct = (x) => (x.click === 'direct' && (x.printer || onThisPc) ? { plan: 'direct' , option: x } : null);
   if (d) {
     if (andPrint) return direct(d) ?? { plan: 'dialog' };

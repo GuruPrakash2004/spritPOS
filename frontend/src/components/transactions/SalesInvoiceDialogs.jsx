@@ -21,13 +21,16 @@ import DateInput from '../common/DateInput';
 // Re-Print Bill (the desktop's window): a Search box and the bills of the chosen dates (today to start with; From / To and refresh are the only
 // extras), a plain grid (Bill No, Bill Date, Bill Amt, Sales Person, Counter, Cancelled, Delete, Party; cancelled and deleted bills are listed with
 // Y), then Print Format, Edit Bill, Re-Print Bill and Close. Keys: type to search, ↑/↓ choose a bill, Enter re-prints it, Esc closes.
+/** Dmy. */
 const dmy = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(iso ?? '') ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : (iso ?? ''));
+/** Bill row. */
 const billRow = (b) => ({
   no: b.doc_no, date: dmy(b.date), amount: Number(b.total ?? b.totals?.net ?? 0), person: b.salesperson ?? '', counter: b.counter ?? '',
   cancelled: (b.cancelled ?? b.status === 'CANCELLED') ? 'Y' : 'N', deleted: (b.deleted ?? b.status === 'DELETED') ? 'Y' : 'N',
   party: !b.customer || b.customer === 'CASH' ? '' : b.customer,
 });
 
+/** Renders the reprint dialog component. */
 export function ReprintDialog({ onClose, onEdit, onPrint }) {
   const [from, setFrom] = useState(() => todayIso());
   const [to, setTo] = useState(() => todayIso());
@@ -65,10 +68,14 @@ export function ReprintDialog({ onClose, onEdit, onPrint }) {
   // The first bill is selected when the list opens, changes or is searched (as the desktop highlights its first row).
   const at = shown.findIndex(x => x.r.no === picked);
   const current = shown[at === -1 ? 0 : at];
+  /** Is live. */
   const isLive = (x) => x && x.r.cancelled === 'N' && x.r.deleted === 'N';
 
+  /** Move. */
   const move = (d) => { const next = shown[Math.max(0, Math.min(shown.length - 1, (at === -1 ? 0 : at) + d))]; if (next) setPicked(next.r.no); };
+  /** Print. */
   const print = () => { if (current) { onPrint?.(current.r.no, format); onClose(); } };
+  /** Edit. */
   const edit = () => { if (isLive(current)) { onEdit?.(current.b); onClose(); } };
   const dateBox = 'rounded-md border border-[#DCD1C5] bg-white px-2 py-1 text-xs';
   const th = 'sticky top-0 border border-[#D4C8BA] bg-[#F3EEE6] px-2 py-1 text-left text-xs font-normal text-[#64283A] dark:bg-[#1A1A1A] dark:text-[#D4A847]';
@@ -139,8 +146,10 @@ export function ReprintDialog({ onClose, onEdit, onPrint }) {
 // Sales Person, Counter, Party); with one selected, Cancel Bill asks for the mandatory reason, then cancels it (stock and points go back);
 // Edit Bill loads it onto the bill screen. Keys: type to search, ↑/↓ choose, Enter = Cancel Bill, Esc closes.
 const LIST_DAYS = 30;
+/** Newest first. */
 const newestFirst = (a, b) => `${b.date} ${b.time ?? ''}`.localeCompare(`${a.date} ${a.time ?? ''}`);
 
+/** Renders the cancel invoice dialog component. */
 export function CancelInvoiceDialog({ initialNo, onClose, onDone, onEdit }) {
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState(initialNo || '');
@@ -162,8 +171,10 @@ export function CancelInvoiceDialog({ initialNo, onClose, onDone, onEdit }) {
   const at = shown.findIndex(b => b.doc_no === picked);
   const bill = shown[at];
 
+  /** Move. */
   const move = (d) => { const next = shown[Math.max(0, Math.min(shown.length - 1, (at === -1 ? (d > 0 ? -1 : shown.length) : at) + d))]; if (next) setPicked(next.doc_no); };
 
+  /** Ask reason. */
   const askReason = () => {
     if (!bill) return setError('Select a bill to cancel.');
     setError('');
@@ -171,6 +182,7 @@ export function CancelInvoiceDialog({ initialNo, onClose, onDone, onEdit }) {
     setTimeout(() => document.getElementById('ci-rmk')?.focus(), 0);
   };
   // frmUtlDelCancelDoc's second choice: DELETE ("Are you sure to DELETE this Document ?"); stock and points go back, the bill is marked deleted.
+  /** Delete bill. */
   const deleteBill = async () => {
     if (!bill) return setError('Select a bill to delete.');
     setError('');
@@ -180,6 +192,7 @@ export function CancelInvoiceDialog({ initialNo, onClose, onDone, onEdit }) {
       .then(inv => onDone(`Deleted Sales Invoice Successfully! Bill ${inv.doc_no}: stock returned.`))
       .catch(e => setError(errorText(e)));
   };
+  /** Submit. */
   const submit = async () => {
     if (remarks.trim().length < 3) return setError('A reason for cancelling is required.');
     setError('');
@@ -256,14 +269,17 @@ export function CancelInvoiceDialog({ initialNo, onClose, onDone, onEdit }) {
 }
 
 // Held bills saved on the backend (legacy frmUtlHoldBill), recallable from any session.
+/** Renders the held bills dialog component. */
 export function HeldBillsDialog({ onClose, onRecall }) {
   const [bills, setBills] = useState(null);
   const [error, setError] = useState('');
   const [at, setAt] = useState(0);
 
+  /** Load. */
   const load = () => listSalesInvoices('HOLD').then(list => { setBills(list); setAt(0); }).catch(e => setError(errorText(e)));
   useEffect(() => { void load(); }, []);
 
+  /** Recall. */
   const recall = async (inv) => {
     if (!(await toastStore.defer('ok', `Held bill ${inv.doc_no} will be recalled when this closes.`, 'Recall cancelled. The bill is still held.'))) return;
     // Held bills never moved stock. The screen holds the bill being made (if any), removes this parked copy and loads its lines.

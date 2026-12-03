@@ -10,6 +10,7 @@ SCHEMA = {"MstItem": ["ItemID", "ItemCode", "ItemName"], "TrnDtlSINV": ["SINVID"
 
 class FakeDb:
     def __init__(self):
+        """Init."""
         self.rules = [
             {"DelTblName": "MstItem", "TblName": "TrnDtlSINV", "FldName": "ItemID", "DispFldName": "ItemCode", "TblCaption": "Sales Invoice", "DelDocName": "Item Master", "DelDocFld": "ItemID"},
             {"DelTblName": "MstItem", "TblName": "TrnDtlPB", "FldName": "ItemID", "DispFldName": "ItemCode", "TblCaption": "Purchase Bill", "DelDocName": "Item Master", "DelDocFld": "ItemID"},
@@ -17,6 +18,7 @@ class FakeDb:
         self.statements = []
 
     def fetchall(self, sql, params=()):
+        """Fetchall."""
         s = " ".join(sql.split()).lower()
         if "from sys.tables" in s:
             return [{"Object_Id": i, "Name": n} for i, n in enumerate(sorted(SCHEMA))]
@@ -34,6 +36,7 @@ class FakeDb:
         raise AssertionError(f"unexpected SQL: {sql}")
 
     def fetchone(self, sql, params=()):
+        """Fetchone."""
         s = " ".join(sql.split()).lower()
         if "docshform" in s:
             return {"D": "ItemCode"} if params[0] == "MstItem" else None
@@ -44,21 +47,25 @@ class FakeDb:
 
 @pytest.fixture
 def fake(monkeypatch):
+    """Fake."""
     f = FakeDb()
 
     class Cur:
         def execute(self, sql, params=()):
+            """Execute."""
             f.statements.append(("execute", " ".join(sql.split()), params))
             if sql.lower().startswith("delete from utldeletion"):
                 f.rules = [r for r in f.rules if r["DelTblName"] != params[0]]
 
         def executemany(self, sql, rows):
+            """Executemany."""
             f.statements.append(("executemany", " ".join(sql.split()), list(rows)))
             for t, tbl, col, disp, cap, dn, df in rows:
                 f.rules.append({"DelTblName": t, "TblName": tbl, "FldName": col, "DispFldName": disp, "TblCaption": cap, "DelDocName": dn, "DelDocFld": df})
 
     @contextmanager
     def tx():
+        """Tx."""
         f.statements.append(("begin",))
         yield Cur()
         f.statements.append(("commit",))
@@ -71,12 +78,14 @@ def fake(monkeypatch):
 
 
 async def test_lists_tables_columns_and_guarded_tables(client, fake):
+    """Test lists tables columns and guarded tables."""
     assert (await client.get("/utilities/delete-linkage/tables")).json() == sorted(SCHEMA)
     assert (await client.get("/utilities/delete-linkage/columns", params={"table": "MstItem"})).json() == SCHEMA["MstItem"]
     assert (await client.get("/utilities/delete-linkage/groups")).json() == [{"table": "MstItem", "name": "Item Master"}]
 
 
 async def test_loads_one_group(client, fake):
+    """Test loads one group."""
     g = (await client.get("/utilities/delete-linkage/group", params={"table": "MstItem"})).json()
 
     assert g["doc_name"] == "Item Master" and g["doc_field"] == "ItemID"
@@ -85,6 +94,7 @@ async def test_loads_one_group(client, fake):
 
 
 async def test_magnifier_finds_other_tables_with_the_column(client, fake):
+    """Test magnifier finds other tables with the column."""
     res = (await client.post("/utilities/delete-linkage/search", json={"table": "MstItem", "field": "ItemID"})).json()
 
     assert [r["table"] for r in res] == ["TrnDtlPB", "TrnDtlSINV"]
@@ -93,6 +103,7 @@ async def test_magnifier_finds_other_tables_with_the_column(client, fake):
 
 
 async def test_magnifier_needs_a_table_and_a_field_of_that_table(client, fake):
+    """Test magnifier needs a table and a field of that table."""
     no_table = await client.post("/utilities/delete-linkage/search", json={"table": "", "field": "ItemID"})
     no_field = await client.post("/utilities/delete-linkage/search", json={"table": "MstItem", "field": ""})
     other = await client.post("/utilities/delete-linkage/search", json={"table": "MstItem", "field": "PBID"})
@@ -103,6 +114,7 @@ async def test_magnifier_needs_a_table_and_a_field_of_that_table(client, fake):
 
 
 async def test_save_rewrites_the_group_in_one_transaction(client, fake):
+    """Test save rewrites the group in one transaction."""
     body = {"doc_name": "Item Master", "doc_field": "ItemID", "rows": [
         {"table": "TrnDtlSINV", "column": "ItemID", "display": "ItemCode", "caption": "Sales Invoice"}, {"table": "", "column": ""}]}
 
@@ -121,6 +133,7 @@ async def test_save_rewrites_the_group_in_one_transaction(client, fake):
     ({"doc_name": "X", "doc_field": "", "rows": [{"table": "TrnDtlPB", "column": "ItemID"}]}, "Column is Empty...."),
 ])
 async def test_save_checks_in_the_exes_order(client, fake, body, message):
+    """Test save checks in the exes order."""
     res = await client.put("/utilities/delete-linkage/group", params={"table": "MstItem"}, json=body)
 
     if message is None:
@@ -130,6 +143,7 @@ async def test_save_checks_in_the_exes_order(client, fake, body, message):
 
 
 async def test_save_needs_a_table(client, fake):
+    """Test save needs a table."""
     res = await client.put("/utilities/delete-linkage/group", params={"table": " "}, json={"doc_name": "X", "doc_field": "ItemID", "rows": [{"table": "TrnDtlPB", "column": "ItemID"}]})
 
     assert res.status_code == 422 and res.json()["detail"] == "Table name is Empty..."
@@ -144,6 +158,7 @@ async def test_blank_rows_are_dropped_and_if_none_is_left_the_group_is_just_dele
 
 
 async def test_save_takes_any_names_like_the_exe_but_only_as_parameters(client, fake):
+    """Test save takes any names like the exe but only as parameters."""
     row = {"table": "TrnDtlPB]; drop table X;--", "column": "Nope", "display": "", "caption": "Whatever"}
 
     res = await client.put("/utilities/delete-linkage/group", params={"table": "MstItem"}, json={"doc_name": "X", "doc_field": "ItemID", "rows": [row]})
@@ -153,13 +168,16 @@ async def test_save_takes_any_names_like_the_exe_but_only_as_parameters(client, 
 
 
 def test_the_delete_check_skips_a_rule_with_unsafe_names(monkeypatch):
+    """Test the delete check skips a rule with unsafe names."""
     ran = []
 
     class Cur:
         def execute(self, sql, args=()):
+            """Execute."""
             ran.append(sql)
 
         def fetchone(self):
+            """Fetchone."""
             return (7,)
 
     rules = [{"TblName": "TrnDtlSINV]; drop table X;--", "FldName": "ItemID", "TblCaption": "Bad"}, {"TblName": "TrnDtlSINV", "FldName": "Item]ID", "TblCaption": "Bad"}]
@@ -171,6 +189,7 @@ def test_the_delete_check_skips_a_rule_with_unsafe_names(monkeypatch):
 
 
 async def test_delete_removes_the_whole_group(client, fake):
+    """Test delete removes the whole group."""
     res = await client.delete("/utilities/delete-linkage/group", params={"table": "MstItem"})
 
     assert res.json() == {"message": "Deleted Successfully!"}
@@ -178,17 +197,21 @@ async def test_delete_removes_the_whole_group(client, fake):
 
 
 async def test_only_an_administrator_and_needs_the_database(manager_client, client):
+    """Test only an administrator and needs the database."""
     assert (await manager_client.get("/utilities/delete-linkage/tables")).status_code == 403
     assert (await manager_client.put("/utilities/delete-linkage/group", params={"table": "MstItem"}, json={})).status_code == 403
     assert (await client.get("/utilities/delete-linkage/tables")).status_code == 503   # no database in the tests
 
 
 def test_the_delete_check_uses_the_exes_wording(monkeypatch):
+    """Test the delete check uses the exes wording."""
     class Cur:
         def execute(self, sql, args=()):
+            """Execute."""
             self.sql = sql
 
         def fetchone(self):
+            """Fetchone."""
             return (7,)
 
     monkeypatch.setattr(db, "fetchall", lambda sql, p=(): [{"TblName": "TrnDtlSINV", "FldName": "ItemID", "TblCaption": "Sales Invoice"}])

@@ -34,9 +34,12 @@ import Kbd from '../common/Kbd';
 const KEY = 'vlqms_history_open';
 const SHOWN = 60;   // the latest documents listed
 const FETCH_DAYS = 90;   // the History panel and List window load documents of at least this many recent days
+/** Iso days ago. */
 const isoDaysAgo = (n) => { const d = new Date(Date.now() - n * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const DAY_PRESETS = [10, 20, 30, 60, 90];   // quick ranges in the "Show bills from" list; anything else is entered as Custom days
+/** Wide. */
 const wide = () => (typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1536px)').matches) || false;
+/** Initially open. */
 const initiallyOpen = () => {
   if (!wide()) return false;
   // With no choice remembered it opens by itself only on a really wide window (1760px+); below that the bill gets the whole width and the
@@ -53,6 +56,7 @@ const LIST_COLUMNS = [
   { key: 'doc_no', label: 'Doc No' }, { key: 'date', label: 'Date' }, { key: 'time', label: 'Time' }, { key: 'party', label: 'Party' }, { key: 'status', label: 'Status' },
   { key: 'qty', label: 'Qty', kind: 'number' }, { key: 'amount', label: 'Amount', kind: 'money' }, { key: 'added_by', label: 'Added By' },
 ];
+/** List row. */
 const listRow = (d) => ({ doc_no: d.doc_no, date: d.date ?? '', time: d.time ? String(d.time).slice(0, 5) : '', party: d.customer || d.supplier || d.reason || d.paid_from || '',
   status: d.status ?? '', qty: d.totals?.qty ?? '', amount: d.total ?? d.totals?.net ?? d.totals?.basic ?? '', added_by: d.added_by ?? '' });
 
@@ -93,6 +97,7 @@ export default function WithHistory({ kind, title, children, onNew, options = []
   // Only the last N days of bills (kept in this browser only, edited in the panel's own box); 0 = the latest SHOWN
   const [days, setDays] = useState(getPurchaseDays);
   const [custom, setCustom] = useState(() => days !== 0 && !DAY_PRESETS.includes(days));
+  /** Change days. */
   const changeDays = (v) => { const n = Math.max(0, Math.min(3650, Math.floor(Number(v)) || 0)); setDays(n); setPurchaseDays(n); };
   const [printNo, setPrintNo] = useState('');
   const [cancelNo, setCancelNo] = useState(null);   // Sales Invoice: the bill whose "reason" window is open (null = closed, '' = no bill picked yet)
@@ -116,12 +121,14 @@ export default function WithHistory({ kind, title, children, onNew, options = []
   const fetchDocs = useCallback(() => listDocuments(kind, { from_date: isoDaysAgo(fetchDays) })
     .then(list => { setDocs(list); setError(''); })
     .catch(e => setError(errorText(e))), [kind, fetchDays]);
+  /** Refresh. */
   const refresh = async () => { setBusy(true); await fetchDocs(); setBusy(false); };
 
   // Loaded when the panel or the List window opens, and again whenever a document is saved or cancelled anywhere in the app.
   useEffect(() => {
     if (!open && !listOpen && !navigate) return undefined;
     void fetchDocs();
+    /** On change. */
     const onChange = () => { void fetchDocs(); };
     window.addEventListener(DOCS_CHANGED, onChange);
     return () => window.removeEventListener(DOCS_CHANGED, onChange);
@@ -140,6 +147,7 @@ export default function WithHistory({ kind, title, children, onNew, options = []
   // The documents the bar's List and record buttons walk through: oldest first, held bills left out (they have their own list).
   const walk = useMemo(() => (docs ?? []).filter(d => d.status !== 'HOLD').sort((a, b) => (`${a.date ?? ''} ${a.time ?? ''} ${a.doc_no}` < `${b.date ?? ''} ${b.time ?? ''} ${b.doc_no}` ? -1 : 1)), [docs]);
   const at = walk.findIndex(d => d.doc_no === viewNo);
+  /** Show doc. */
   const showDoc = (no) => {
     setViewNo(no);
     setFull(null);
@@ -150,6 +158,7 @@ export default function WithHistory({ kind, title, children, onNew, options = []
   // Move First / Previous / Next / Last (the exe's record buttons): through the saved documents, oldest first. With none shown yet, Previous goes to the
   // newest and Next to the oldest.
   const last = walk.length - 1;
+  /** Step. */
   const step = (to) => { if (walk[to]) showDoc(walk[to].doc_no); };
   const nav = navigate ? {
     onFirst: () => step(0), onPrev: () => step(at < 0 ? last : Math.max(0, at - 1)), onNext: () => step(at < 0 ? 0 : Math.min(last, at + 1)), onLast: () => step(last),
@@ -169,6 +178,7 @@ export default function WithHistory({ kind, title, children, onNew, options = []
   // document's stock effect is taken back and it is marked cancelled.
   const cancelable = ['closing_stock', 'expense', 'purchase_bill', 'purchase_indent', 'sales_return', 'stock_deduction'].includes(kind);
   // `no` is the bill picked in the History panel (its "Cancel bill" button); the bar's Delete cancels the one opened from the List.
+  /** Cancel document. */
   const cancelDocument = async (no = viewNo) => {
     if (!no) { toast.error('Open a saved document from the List first.'); return; }
     if (!(await confirm('Are you sure to CANCEL this Document ?'))) return;

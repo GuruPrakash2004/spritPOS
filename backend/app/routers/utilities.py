@@ -81,6 +81,7 @@ def _update_smtp_row(code: str, value: str, admin: dict) -> dict:
 
 @router.put("/settings/{code}")
 def update_setting(code: str, body: SettingUpdate, admin: dict = Depends(require_admin)):
+    """Update setting."""
     row = store.GSETTINGS.get(code)
     if row is None:
         if code in gsettings.SMTP_FIELDS or code == gsettings.SMTP_PASSWORD_CODE:
@@ -131,6 +132,7 @@ def add_setting(body: SettingNew, admin: dict = Depends(require_admin)):
 
 @router.get("/audit/screens")
 def audit_screens(admin: dict = Depends(require_admin)):
+    """Audit screens."""
     return sorted(set(sqlstore.audit_screens()) | set(TOOLS_SCREENS))
 
 
@@ -216,11 +218,13 @@ def key_generator(reg_no: str = Query("", max_length=20), admin: dict = Depends(
 
 @router.get("/key-generator/available")
 def key_generator_available(admin: dict = Depends(require_admin)):
+    """Key generator available."""
     return {"available": licence_keys.available()}
 
 
 @router.get("/about")
 def about(request: Request, current_user: dict = Depends(get_current_user)):
+    """About."""
     from ..main import app
     return {
         # The database name is shown to everyone who can open About; the server, port, login and driver only to an Administrator.
@@ -289,6 +293,7 @@ def duplicate_invoice_list(from_date: date = Query(default_factory=date.today), 
 
 @router.post("/duplicate-invoices/remove")
 def remove_duplicate_invoices(body: RemoveInvoicesIn, user: dict = Depends(require_module("Remove Duplicate Invoice"))):
+    """Remove duplicate invoices."""
     security.check_admin_password(user, body.admin_password)
     return duplicate_invoices.remove(body.doc_nos)
 
@@ -383,11 +388,13 @@ class InvoiceSettingsIn(BaseModel):
 
 @router.get("/invoice-settings")
 def invoice_settings_get(user: dict = Depends(require_admin)):
+    """Invoice settings get."""
     return invoice_settings.get()
 
 
 @router.put("/invoice-settings")
 def invoice_settings_save(body: InvoiceSettingsIn, user: dict = Depends(require_admin)):
+    """Invoice settings save."""
     return invoice_settings.save(body.model_dump(), user)
 
 
@@ -404,11 +411,13 @@ class BulkFieldsIn(BaseModel):
 
 @router.get("/bulk-import-fields")
 def bulk_import_fields_get(user: dict = Depends(require_admin)):
+    """Bulk import fields get."""
     return bulk_import_fields.get()
 
 
 @router.put("/bulk-import-fields")
 def bulk_import_fields_save(body: BulkFieldsIn, user: dict = Depends(require_admin)):
+    """Bulk import fields save."""
     return bulk_import_fields.save([f.model_dump() for f in body.fields], user)
 
 
@@ -434,11 +443,13 @@ class LinkageSearchIn(BaseModel):
 
 @router.get("/delete-linkage/tables")
 def linkage_tables(user: dict = Depends(require_admin)):
+    """Linkage tables."""
     return delete_linkage.tables()
 
 
 @router.get("/delete-linkage/columns")
 def linkage_columns(table: str, user: dict = Depends(require_admin)):
+    """Linkage columns."""
     return delete_linkage.columns(table)
 
 
@@ -456,6 +467,7 @@ def linkage_search(body: LinkageSearchIn, user: dict = Depends(require_admin)):
 
 @router.get("/delete-linkage/group")
 def linkage_group(table: str, user: dict = Depends(require_admin)):
+    """Linkage group."""
     return delete_linkage.group(table)
 
 
@@ -467,6 +479,7 @@ def linkage_save(table: str, body: LinkageIn, user: dict = Depends(require_admin
 
 @router.delete("/delete-linkage/group")
 def linkage_delete(table: str, user: dict = Depends(require_admin)):
+    """Linkage delete."""
     return delete_linkage.delete(table, user)
 
 
@@ -479,12 +492,14 @@ class MergeIn(BaseModel):
 
 
 def _merge_mode(mode: str) -> str:
+    """Merge mode."""
     if mode not in item_merge.SCREENS:
         raise HTTPException(404, "Unknown merge screen")
     return mode
 
 
 def _can_merge(mode: str, user: dict) -> None:
+    """Can merge."""
     from .auth import can_use
     if not can_use(user, item_merge.SCREENS[mode]):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to use {item_merge.SCREENS[mode]}")
@@ -493,12 +508,14 @@ def _can_merge(mode: str, user: dict) -> None:
 @router.get("/merge-items/{mode}/preview")
 def merge_preview(mode: str, from_item: str, to_item: str,
                   user: dict = Depends(require_module(*item_merge.SCREENS.values()))):
+    """Merge preview."""
     _can_merge(_merge_mode(mode), user)
     return item_merge.preview(from_item, to_item, mode)
 
 
 @router.post("/merge-items/{mode}")
 def merge_items(mode: str, body: MergeIn, user: dict = Depends(require_module(*item_merge.SCREENS.values()))):
+    """Merge items."""
     _can_merge(_merge_mode(mode), user)
     security.check_admin_password(user, body.admin_password)
     return item_merge.merge(body.from_item.strip(), body.to_item.strip(), mode)
@@ -557,11 +574,13 @@ def menu_layout_for_screens():
 
 @router.get("/doc-settings")
 def get_doc_settings(admin: dict = Depends(require_admin)):
+    """Get doc settings."""
     return doc_settings.all_settings()
 
 
 @router.put("/doc-settings/{kind}")
 def save_doc_settings(kind: str, body: DocSettingsIn, admin: dict = Depends(require_admin)):
+    """Save doc settings."""
     if kind not in doc_settings.KINDS:
         raise HTTPException(404, f"Unknown document '{kind}'")
     before = doc_settings.settings(kind)
@@ -599,6 +618,7 @@ def get_trn_settings(admin: dict = Depends(require_admin)):
 
 @router.put("/trn-settings/{doc_id}")
 def save_trn_settings(doc_id: int, body: TrnSettingsIn, admin: dict = Depends(require_admin)):
+    """Save trn settings."""
     if not sqlstore.enabled():
         raise HTTPException(409, "Not available while the database is offline.")
     columns = doc_settings.desktop_updates(doc_id, body.values)
@@ -613,11 +633,13 @@ def save_trn_settings(doc_id: int, body: TrnSettingsIn, admin: dict = Depends(re
 
 @router.get("/numbering")
 def get_numbering(admin: dict = Depends(require_admin)):
+    """Get numbering."""
     return doc_settings.numbering()
 
 
 @router.put("/numbering/{kind}")
 def save_numbering(kind: str, body: NumberSeriesIn, admin: dict = Depends(require_admin)):
+    """Save numbering."""
     before = next((r for r in doc_settings.numbering() if r["kind"] == kind), None)
     row = doc_settings.set_series(kind, body.prefix, body.next_number)
     admin_audit.record("Global Settings", "Document Number", row["screen"],
@@ -628,11 +650,13 @@ def save_numbering(kind: str, body: NumberSeriesIn, admin: dict = Depends(requir
 
 @router.get("/menu")
 def get_menu_layout(admin: dict = Depends(require_admin)):
+    """Get menu layout."""
     return store.MENU_LAYOUT
 
 
 @router.put("/menu")
 def save_menu_layout(body: MenuLayoutIn, admin: dict = Depends(require_admin)):
+    """Save menu layout."""
     if "Admin Master" in body.hidden:
         raise HTTPException(422, "Admin Master (Security) can't be hidden")
     codes = {m: c.strip() for m, c in body.codes.items() if c.strip()}
@@ -652,6 +676,7 @@ def save_menu_layout(body: MenuLayoutIn, admin: dict = Depends(require_admin)):
 
 @router.get("/import-fields")
 def get_import_fields(admin: dict = Depends(require_admin)):
+    """Get import fields."""
     from ..schemas import Item
     return {"available": [f for f in Item.model_fields if f not in ("code", "qoh", "authorised")],
             "fields": store.IMPORT_FIELDS.get("fields", [])}
@@ -659,6 +684,7 @@ def get_import_fields(admin: dict = Depends(require_admin)):
 
 @router.put("/import-fields")
 def save_import_fields(body: ImportFieldsIn, admin: dict = Depends(require_admin)):
+    """Save import fields."""
     from ..schemas import Item
     available = [f for f in Item.model_fields if f not in ("code", "qoh", "authorised")]
     bad = [f for f in body.fields if f not in available]
@@ -711,6 +737,7 @@ def print_settings_add(doc_id: int, body: PrintOptionUpdate, admin: dict = Depen
 
 @router.delete("/print-settings/{doc_id}/{order}")
 def print_settings_delete(doc_id: int, order: int, admin: dict = Depends(require_admin)):
+    """Print settings delete."""
     print_settings.delete(doc_id, order, admin["user"])
     return {"message": "Deleted Successfully!"}
 
@@ -730,6 +757,7 @@ def print_settings_list():
 
 @router.put("/print-settings/{doc_id}/{order}")
 def print_settings_save(doc_id: int, order: int, body: PrintOptionUpdate, admin: dict = Depends(require_admin)):
+    """Print settings save."""
     return print_settings.update(doc_id, order, body.model_dump(exclude_unset=True), admin["user"])
 
 
@@ -747,4 +775,5 @@ def start_backup(admin: dict = Depends(require_admin)):
 
 @router.get("/backup", tags=["Company Master"])
 def backup_status(admin: dict = Depends(require_admin)):
+    """Backup status."""
     return db_backup.status()

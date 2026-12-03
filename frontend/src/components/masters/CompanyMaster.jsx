@@ -31,6 +31,7 @@ import { badge, dangerButton, field, fieldTone, label, pageHeader, pageSub, page
 import DateInput from '../common/DateInput';
 
 // The shop's map is a plain Google Maps frame searching the company name and registered premises address (no API, no key).
+/** Map src. */
 const mapSrc = (name, address) => (address.trim() ? `https://www.google.com/maps?q=${encodeURIComponent(`${name} ${address}`.trim())}&output=embed` : '');
 
 const TABS = [
@@ -66,11 +67,13 @@ const TYPED = [
 ];
 
 // "2026-04-01" → "01/04/2026" for the financial-year table.
+/** Dmy. */
 const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '—');
 
 // The last profile loaded, so the screen opens filled in at once and is refreshed from the server behind it.
 let lastProfile = null;
 
+/** Renders the company master component. */
 const CompanyMaster = ({ canEditFiles }) => {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const { ask, dialog: passwordDialog } = useAdminPassword();
@@ -79,6 +82,7 @@ const CompanyMaster = ({ canEditFiles }) => {
   const [companyName, setCompanyName] = useState(lastProfile?.name ?? '');
   const [email, setEmail] = useState(lastProfile?.email ?? '');
   // The desktop's Company Info grid: Company Name, Address, ".", "..", Email ID = CompName, Address1, Address2, Address3, EMAIL.
+  /** Lines. */
   const lines = (p) => [p?.address1 || p?.address || '', p?.address2 ?? '', p?.address3 ?? ''];
   const [addr, setAddr] = useState(lines(lastProfile));
   const address = addr.filter(x => x.trim()).join(', ');
@@ -92,12 +96,14 @@ const CompanyMaster = ({ canEditFiles }) => {
   // The designer describes the whole Company screen: every typed field (name, e-mail, address lines, the Additional Fields)
   // takes its caption / mandatory / read-only / hidden state, and one it has no row for (the desktop doesn't show it) is hidden.
   const applied = useMemo(() => applyDefinition(TYPED, live.screen, { hideUnlisted: true }), [live.screen]);
+  /** Def. */
   const def = (key) => applied.find(f => f.key === key) ?? { label: key, required: false, designerHidden: false };
   const extraFieldList = useMemo(() => applied.filter(f => f.id), [applied]);
 
   // The desktop's buttons under the grid: Backup (BACKUP DATABASE in the background) and Update Dashboard Link. (Companies... is not repeated here: the database is changed in Global Settings.)
   const [backup, setBackup] = useState(null);
   const [linkForm, setLinkForm] = useState(null);
+  /** Run backup. */
   const runBackup = async () => {
     if (!(await toastStore.defer('backup', 'The database will be backed up when this closes.', 'Backup cancelled.'))) return;
     try {
@@ -117,6 +123,7 @@ const CompanyMaster = ({ canEditFiles }) => {
       }, 3000);
     } catch (e) { setToast({ kind: 'error', text: errorText(e) }); }
   };
+  /** Save link. */
   const saveLink = async () => {
     if (!(await toastStore.defer('ok', 'The dashboard link will be saved when this closes.', 'Cancelled. The link was not changed.'))) return;
     try {
@@ -126,7 +133,9 @@ const CompanyMaster = ({ canEditFiles }) => {
     } catch (e) { setToast({ kind: 'error', text: errorText(e) }); }
   };
   const [fyForm, setFyForm] = useState(null);   // the "new financial year" form: {start, end} or null
+  /** Start fin year. */
   const startFinYear = () => getNextFinYear().then(r => setFyForm(r)).catch(e => setToast({ kind: 'error', text: errorText(e) }));
+  /** Save fin year. */
   const saveFinYear = async () => {
     if (!fyForm?.start || !fyForm?.end) { setToast({ kind: 'error', text: 'Enter both dates.' }); return; }
     if (!(await toastStore.defer('ok', 'The financial year will be created when this closes.', 'Cancelled. No year was created.'))) return;
@@ -136,6 +145,7 @@ const CompanyMaster = ({ canEditFiles }) => {
       setToast({ kind: 'ok', text: 'Financial year created.' });
     } catch (e) { setToast({ kind: 'error', text: errorText(e) }); }
   };
+  /** Make active fin year. */
   const makeActiveFinYear = async (y) => {
     if (!(await confirm(`Make ${dmy(y.start)} to ${dmy(y.end)} the active financial year? New bills will be numbered in it, for every user.`))) return;
     if (!(await toastStore.defer('ok', `The financial year ${dmy(y.start)} to ${dmy(y.end)} will be made active when this closes.`, 'Cancelled. The active year is unchanged.'))) return;
@@ -145,6 +155,7 @@ const CompanyMaster = ({ canEditFiles }) => {
     } catch (e) { setToast({ kind: 'error', text: errorText(e) }); }
   };
   // Stock Balance's "Stock Carry Forward": the year before's closing stock becomes this year's opening stock (needs the ADMIN password).
+  /** Carry forward fin year. */
   const carryForwardFinYear = async (y) => {
     let p;
     try { p = await previewStockCarryForward(y.start); } catch (e) { setToast({ kind: 'error', text: errorText(e) }); return; }
@@ -160,6 +171,7 @@ const CompanyMaster = ({ canEditFiles }) => {
       setToast({ kind: 'ok', text: `Stock carried forward: ${r.items} item(s), ${r.qty} bottle(s).` });
     } catch (e) { setToast({ kind: 'error', text: errorText(e) }); }
   };
+  /** Delete fin year. */
   const deleteFinYear = async (y) => {
     if (!(await confirm(`Are you sure you want to delete the financial year ${dmy(y.start)} to ${dmy(y.end)}?`))) return;
     if (!(await toastStore.defer('delete', `The financial year ${dmy(y.start)} to ${dmy(y.end)} will be deleted when this closes.`, 'Delete cancelled. Nothing was removed.'))) return;
@@ -170,6 +182,7 @@ const CompanyMaster = ({ canEditFiles }) => {
     } catch (e) { setToast({ kind: 'error', text: errorText(e) }); }
   };
 
+  /** Focus field. */
   const focusField = (key) => {
     const el = document.getElementById(key);
     if (el) {
@@ -179,6 +192,7 @@ const CompanyMaster = ({ canEditFiles }) => {
   };
 
   // Read the profile from the database (also what the bar's Cancel does: the typed changes are thrown away).
+  /** Load profile. */
   const loadProfile = () => getCompany()
     .then(profile => {
       lastProfile = profile;
@@ -192,6 +206,7 @@ const CompanyMaster = ({ canEditFiles }) => {
     .catch(error => setToast({ kind: 'error', text: errorText(error) }));
   useEffect(() => { void loadProfile(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, when the screen opens
 
+  /** Handle save. */
   const handleSave = async () => {
     if (!canEditFiles || !companyProfile) return;
     const errs = {};
@@ -238,6 +253,7 @@ const CompanyMaster = ({ canEditFiles }) => {
 
   // Keyboard shortcut for Cmd/Ctrl+S
   useEffect(() => {
+    /** On key. */
     const onKey = (e) => {
       const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
       const modKey = isMac ? e.metaKey : e.ctrlKey;

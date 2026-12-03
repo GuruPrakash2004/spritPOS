@@ -10,6 +10,7 @@ import { runDesignerRefresh } from './designerRefresh';
 
 const item = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] text-[#29231F] hover:bg-[#F3EEE6] focus:bg-[#F3EEE6] focus:outline-none dark:text-stone-200 dark:hover:bg-[#1C1C1C] dark:focus:bg-[#1C1C1C]';
 
+/** Renders the user menu component. */
 export default function UserMenu({ user, role, isAdmin, darkMode, onToggleDark, onShortcuts, onChangePassword, onSignOut }) {
   const [open, setOpen] = useState(false);
   const [database, setDatabase] = useState('');

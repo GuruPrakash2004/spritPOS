@@ -25,6 +25,7 @@ class FormulaError(ValueError):
 
 
 def _tokens(text: str) -> list[tuple[str, str]]:
+    """Tokens."""
     out, pos, text = [], 0, text.strip()
     while pos < len(text):
         m = _TOKEN.match(text, pos)
@@ -38,17 +39,21 @@ def _tokens(text: str) -> list[tuple[str, str]]:
 
 class _Parser:
     def __init__(self, tokens):
+        """Init."""
         self.t, self.i = tokens, 0
 
     def peek(self):
+        """Peek."""
         return self.t[self.i] if self.i < len(self.t) else (None, None)
 
     def take(self):
+        """Take."""
         tok = self.peek()
         self.i += 1
         return tok
 
     def expr(self):
+        """Expr."""
         node = self.term()
         while self.peek() in (("op", "+"), ("op", "-")):
             op = self.take()[1]
@@ -56,6 +61,7 @@ class _Parser:
         return node
 
     def term(self):
+        """Term."""
         node = self.unary()
         while self.peek() in (("op", "*"), ("op", "/")):
             op = self.take()[1]
@@ -63,6 +69,7 @@ class _Parser:
         return node
 
     def unary(self):
+        """Unary."""
         if self.peek() in (("op", "+"), ("op", "-")):
             op = self.take()[1]
             inner = self.unary()
@@ -70,6 +77,7 @@ class _Parser:
         return self.primary()
 
     def primary(self):
+        """Primary."""
         kind, value = self.take()
         if kind == "num":
             return ("num", Decimal(value))
@@ -121,6 +129,7 @@ def refs(text: str) -> set[str]:
     out: set[str] = set()
 
     def walk(n):
+        """Walk."""
         if n[0] == "ref":
             out.add(n[1].lower())
         elif n[0] == "bin":
@@ -137,6 +146,7 @@ def refs(text: str) -> set[str]:
 # ─── Numbers ─────────────────────────────────────────────────────────────────
 
 def _is_number(v) -> bool:
+    """Is number."""
     try:
         Decimal(str(v).strip())
         return str(v).strip() != ""
@@ -145,10 +155,12 @@ def _is_number(v) -> bool:
 
 
 def _text_of(v) -> str:
+    """Text of."""
     return "" if v is None else (f"{v.normalize():f}" if isinstance(v, Decimal) else str(v))
 
 
 def _as_date(v):
+    """As date."""
     from datetime import datetime
     text = str(v).strip()[:10]
     for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
@@ -160,6 +172,7 @@ def _as_date(v):
 
 
 def to_decimal(v) -> Decimal:
+    """To decimal."""
     if isinstance(v, Decimal):
         return v
     if v is None or v == "" or isinstance(v, bool):
@@ -171,6 +184,7 @@ def to_decimal(v) -> Decimal:
 
 
 def round_half_up(v: Decimal, places: int = 0) -> Decimal:
+    """Round half up."""
     return v.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
 
 
@@ -180,6 +194,7 @@ _TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eigh
 
 
 def _below_100(n: int) -> str:
+    """Below 100."""
     return _ONES[n] if n < 20 else (_TENS[n // 10] + (" " + _ONES[n % 10] if n % 10 else ""))
 
 
@@ -215,6 +230,7 @@ class Scope:
     detail row, `values` the typed header / footer / total values, `system` SVTSYSNAME / SVTUSERCODE."""
 
     def __init__(self, formulas: dict[str, str], values: dict, rows: list[dict], system: dict | None = None):
+        """Init."""
         self.formulas = {k.lower(): v for k, v in formulas.items()}      # field code -> formula text
         self.detail = {k.lower() for k in (rows[0].keys() if rows else [])}
         self.values = {k.lower(): v for k, v in values.items()}
@@ -227,6 +243,7 @@ class Scope:
         self.problems: list[str] = []
 
     def row_value(self, i: int, code: str):
+        """Row value."""
         code = code.lower()
         memo = self._row_memo[i]
         if code in memo:
@@ -250,6 +267,7 @@ class Scope:
         return self.value(code)
 
     def value(self, code: str):
+        """Value."""
         code = code.lower()
         if code in self._memo:
             return self._memo[code]
@@ -269,6 +287,7 @@ class Scope:
         return self.values.get(code)
 
     def _eval(self, n, row: int | None):
+        """Eval."""
         kind = n[0]
         if kind == "num":
             return n[1]
@@ -354,6 +373,7 @@ def compute(fields: list[dict], values: dict, rows: list[dict], system: dict | N
     kinds = {f["code"].lower(): f.get("type") for f in fields}
 
     def fit(code, v):
+        """Fit."""
         if isinstance(v, Decimal) and kinds.get(code.lower()) == "number":
             return round_half_up(v, int(decimals.get(code.lower(), 2) or 0))
         return v

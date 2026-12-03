@@ -9,15 +9,18 @@ from app.schemas import Item
 
 
 def _new(code="NEW-9", **changes):
+    """New."""
     base = dict(store.ITEMS["VIN-750"], code=code, name="New item", short_name=code, aliases=[], qoh=0, purchase_rate=100.0, mrp=200.0, extras={})
     return {**base, **changes}
 
 
 async def _post(client, **changes):
+    """Post."""
     return await client.post("/masters/items", json=_new(**changes))
 
 
 async def test_group_type_and_uom_are_required(client):
+    """Test group type and uom are required."""
     assert "Item Group" in (await _post(client, group="")).json()["detail"]
     assert "Item Type" in (await _post(client, liqtype="")).json()["detail"]
     res = await _post(client, liqtype="Spirits")
@@ -28,6 +31,7 @@ async def test_group_type_and_uom_are_required(client):
 
 
 async def test_aliases_may_not_repeat_or_equal_the_code(client):
+    """Test aliases may not repeat or equal the code."""
     res = await _post(client, aliases=["X1", "x1"])
     assert res.status_code == 422 and "Duplicate alias" in res.json()["detail"]
     res = await _post(client, aliases=["new-9"])
@@ -35,12 +39,14 @@ async def test_aliases_may_not_repeat_or_equal_the_code(client):
 
 
 async def test_an_alias_holds_at_most_30_characters(client):
+    """Test an alias holds at most 30 characters."""
     assert (await _post(client, aliases=["A" * 31])).status_code == 422
     assert (await _post(client, aliases=["A" * 30])).status_code == 201
 
 
 async def test_code_and_aliases_may_not_be_another_items_code_alias_short_name_or_hot_key(client):
     # frmMstItem.ValidFields: the list searched holds the item's code and aliases only (short name / hot key never match)
+    """Test code and aliases may not be another items code alias short name or hot key."""
     res = await _post(client, aliases=["VIN-750"])                       # another item's code
     assert res.status_code == 422 and "Duplicate Item Code" in res.json()["detail"]
     assert (await _post(client, aliases=["BARCODE-1"])).status_code == 201
@@ -53,11 +59,13 @@ async def test_code_and_aliases_may_not_be_another_items_code_alias_short_name_o
 
 
 async def test_bottles_per_case_may_be_zero_and_short_name_saved_as_typed(client):
+    """Test bottles per case may be zero and short name saved as typed."""
     res = await _post(client, code="NEW-BPC", bottles_per_case=0, short_name="")
     assert res.status_code == 201 and res.json()["bottles_per_case"] == 0 and res.json()["short_name"] == ""
 
 
 async def test_an_item_can_be_recoded_after_it_is_on_bills(client):
+    """Test an item can be recoded after it is on bills."""
     old = "VIN-750"
     res = await client.put(f"/masters/items/{old}", json={**store.ITEMS[old], "code": "VIN-750-R"})
     assert res.status_code == 200 and "VIN-750-R" in store.ITEMS and old not in store.ITEMS
@@ -65,12 +73,14 @@ async def test_an_item_can_be_recoded_after_it_is_on_bills(client):
 
 
 async def test_an_inactive_item_needs_remarks(client):
+    """Test an inactive item needs remarks."""
     res = await _post(client, code="NEW-INA", active=False)
     assert res.status_code == 422 and "remarks" in res.json()["detail"]
 
 
 def test_hot_key_may_not_be_another_items():
     # called directly: without a database the API drops `extras`, which is where the desktop's HotKey column travels
+    """Test hot key may not be another items."""
     store.ITEMS["VIN-750"]["extras"] = {"HotKey": "K1"}
     with pytest.raises(HTTPException) as err:
         masters._check_item_names(Item(**_new(code="k1")), None)          # the code is looked up among the others' hot keys
@@ -79,12 +89,14 @@ def test_hot_key_may_not_be_another_items():
 
 
 async def test_editing_an_item_keeps_its_own_names(client):
+    """Test editing an item keeps its own names."""
     assert (await _post(client, aliases=["MINE"], short_name="MINE-S")).status_code == 201
     res = await client.put("/masters/items/NEW-9", json=_new(aliases=["MINE"], short_name="MINE-S", name="Renamed"))
     assert res.status_code == 200 and store.ITEMS["NEW-9"]["name"] == "Renamed"
 
 
 async def test_uom_is_never_changed_from_the_item_form(client):
+    """Test uom is never changed from the item form."""
     other = next(c for c in store.UOMS if c != store.ITEMS["VIN-750"]["uom"])
     res = await client.put("/masters/items/VIN-750", json=dict(store.ITEMS["VIN-750"], uom=other))   # on bills
     assert res.status_code == 409 and "Update Item Master Fields" in res.json()["detail"]
@@ -95,6 +107,7 @@ async def test_uom_is_never_changed_from_the_item_form(client):
 
 
 def test_update_item_master_fields_always_offers_uomid(monkeypatch):
+    """Test update item master fields always offers uomid."""
     monkeypatch.setattr(masters.db, "is_db_available", lambda: True)
     monkeypatch.setattr(masters.db, "fetchall", lambda sql, params=(): [{"FieldName": "MRP", "Datatype": "NUMERIC"}, {"FieldName": "BotPerCases", "Datatype": "INTEGER"}])
     assert [f["code"] for f in masters._bulk_field_defs()] == ["BotPerCases", "MRP", "UOMID"]   # sorted by name, UOMID added
@@ -103,6 +116,7 @@ def test_update_item_master_fields_always_offers_uomid(monkeypatch):
 
 
 def test_uom_written_by_the_bulk_screen_is_checked(monkeypatch):
+    """Test uom written by the bulk screen is checked."""
     monkeypatch.setattr(masters.db, "fetchone", lambda sql, params=(): {"v": 7})           # the item's UOMID now
     monkeypatch.setattr(masters, "_item_in_use", lambda code: code == "VIN-750")                    # bills / stock the app knows of
     monkeypatch.setattr(masters, "_item_id_on_trn_tables", lambda item_id, strict=False: item_id == 777)   # the shop's TrnDtl* tables
@@ -122,6 +136,7 @@ def test_uom_written_by_the_bulk_screen_is_checked(monkeypatch):
 
 
 def test_uom_guard_also_checks_the_database_when_the_item_is_not_in_memory(monkeypatch):
+    """Test uom guard also checks the database when the item is not in memory."""
     monkeypatch.setattr(masters.db, "fetchone", lambda sql, params=(): {"v": 7})
     monkeypatch.setattr(masters, "_item_id_on_trn_tables", lambda item_id, strict=False: item_id == 777)
     with pytest.raises(masters.HTTPException) as e:                  # ItemID 777 is in no in-memory item, but it is on the shop's bills
@@ -131,8 +146,10 @@ def test_uom_guard_also_checks_the_database_when_the_item_is_not_in_memory(monke
 
 
 def test_uom_guard_does_not_guess_when_the_database_cannot_answer(monkeypatch):
+    """Test uom guard does not guess when the database cannot answer."""
     monkeypatch.setattr(masters.db, "is_db_available", lambda: True)
     def broken(*a, **k):
+        """Broken."""
         raise RuntimeError("down")
     monkeypatch.setattr(masters.db, "fetchall", broken)
     assert masters._item_id_on_trn_tables(5) is False               # the item form's old rule: don't block on a guess
@@ -142,12 +159,14 @@ def test_uom_guard_does_not_guess_when_the_database_cannot_answer(monkeypatch):
 
 
 def test_uomid_is_always_an_integer_id_field(monkeypatch):
+    """Test uomid is always an integer id field."""
     monkeypatch.setattr(masters.db, "is_db_available", lambda: True)
     monkeypatch.setattr(masters.db, "fetchall", lambda sql, params=(): [{"FieldName": "UOMID", "Datatype": "TEXT"}])
     assert masters._bulk_field_defs() == [{"code": "UOMID", "datatype": "INTEGER"}]               # a TEXT row in the shop's table can't skip the guard
 
 
 async def test_import_from_excel_cannot_change_the_uom_of_an_existing_item(client):
+    """Test import from excel cannot change the uom of an existing item."""
     other = next(c for c in store.UOMS if c != store.ITEMS["VIN-750"]["uom"])
     res = await client.post("/masters/items/import", params={"overwrite": "true"}, json=[dict(store.ITEMS["VIN-750"], uom=other)])
     assert res.status_code == 422 and "UOM of an existing item" in res.json()["detail"]
@@ -157,6 +176,7 @@ async def test_import_from_excel_cannot_change_the_uom_of_an_existing_item(clien
 
 
 async def test_purchase_sale_variation_is_not_checked_for_the_others_type(client):
+    """Test purchase sale variation is not checked for the others type."""
     await client.put("/utilities/settings/PurSellVarPer", json={"caption": "c", "value": "10"})
     res = await _post(client, mrp=100.0, purchase_rate=100.0, liqtype="IML")
     assert res.status_code == 422 and "Variation" in res.json()["detail"]
@@ -164,6 +184,7 @@ async def test_purchase_sale_variation_is_not_checked_for_the_others_type(client
 
 
 def test_the_selling_rate_is_what_the_desktop_compares(monkeypatch):
+    """Test the selling rate is what the desktop compares."""
     monkeypatch.setattr(masters.gsettings, "number", lambda name: 10.0)
     row = {"code": "X", "mrp": 500.0, "purchase_rate": 100.0, "liqtype": "IML", "extras": {"ItemSell": "105"}}
     with pytest.raises(HTTPException) as err:
@@ -174,12 +195,14 @@ def test_the_selling_rate_is_what_the_desktop_compares(monkeypatch):
 
 def test_aliases_are_described_to_the_screen_as_a_list_of_lines():
     # list[str] was read as plain text, so the screen showed a single box instead of the alias grid
+    """Test aliases are described to the screen as a list of lines."""
     from app import field_columns
     kinds = {f["key"]: f["kind"] for f in field_columns.web_fields("items")}
     assert kinds["aliases"] == "lines" and kinds["name"] == "text" and kinds["active"] == "bool"
 
 
 def _remarks_body(active, remarks=None, sent=True):
+    """Remarks body."""
     from app.schemas import Supplier
     fields = dict(code="S1", name="Sup", gstin="29ABCDE1234F1Z5")
     if sent:
@@ -189,6 +212,7 @@ def _remarks_body(active, remarks=None, sent=True):
 
 def test_inactive_remarks_rule_clears_on_reactivation_and_needs_the_database_column(monkeypatch):
     # Every master with an Active flag: remarks are required while inactive (when the table has the column), cleared when active again.
+    """Test inactive remarks rule clears on reactivation and needs the database column."""
     monkeypatch.setattr(masters.sqlstore, "enabled", lambda: True)
     monkeypatch.setattr(masters.schema_meta, "columns", lambda table: [{"name": "InActiveRmks"}])
     with pytest.raises(HTTPException) as err:
@@ -206,12 +230,14 @@ def test_inactive_remarks_rule_clears_on_reactivation_and_needs_the_database_col
 # ─── Item Master options (frmMstItem Options menu, similar-code prompt, UOM lock) ───
 
 async def test_similar_codes_are_found_ignoring_punctuation_and_case(client):
+    """Test similar codes are found ignoring punctuation and case."""
     res = await client.get("/masters/items/similar", params={"code": "vin 750"})
     assert res.status_code == 200 and [r["code"] for r in res.json()] == ["VIN-750"]
     assert (await client.get("/masters/items/similar", params={"code": "vin 750", "exclude": "VIN-750"})).json() == []
 
 
 async def test_options_that_need_the_database_say_so_without_one(client):
+    """Test options that need the database say so without one."""
     invalid = (await client.get("/masters/items/invalid")).json()
     assert invalid["rows"] == [] and "database" in invalid["note"].lower()
     assert (await client.get("/masters/items/bulk-fields")).json() == []
@@ -221,6 +247,7 @@ async def test_options_that_need_the_database_say_so_without_one(client):
 
 
 async def test_item_find_looks_in_short_name_and_aliases(client):
+    """Test item find looks in short name and aliases."""
     assert (await _post(client, code="FIND-1", short_name="zzshort", aliases=["zzalias"])).status_code == 201
     for q in ("zzshort", "ZZALIAS", "find-1"):
         assert [r["code"] for r in (await client.get("/masters/items", params={"q": q})).json()] == ["FIND-1"]
@@ -281,6 +308,7 @@ async def test_an_item_with_the_dash_package_or_brand_can_be_saved_again(client)
 
 
 async def test_hsn_code_is_optional_and_zero_means_none(client):
+    """Test hsn code is optional and zero means none."""
     for code, hsn in (("HSN-A", ""), ("HSN-B", "0"), ("HSN-C", "22083011")):
         assert (await client.post("/masters/items", json=_new(code, hsn_code=hsn))).status_code == 201
     assert (await client.post("/masters/items", json=_new("HSN-D", hsn_code="22"))).status_code == 422

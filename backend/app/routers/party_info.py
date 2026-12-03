@@ -55,6 +55,7 @@ def _party(kind_of_party: str, code: str) -> tuple[int, int]:
 
 
 def _clean(kind: str, row: dict) -> dict:
+    """Clean."""
     out = {}
     for name, typ, width in KINDS[kind][2]:
         v = row.get(name)
@@ -66,6 +67,7 @@ def _clean(kind: str, row: dict) -> dict:
 
 
 def _check(kind: str, row: dict) -> None:
+    """Check."""
     need = {"contacts": ("CName", "Contact person name"), "addresses": ("AddCat", "Address category"), "alerts": ("Message", "Message"),
             "activities": ("Notes", "Notes")}[kind]
     if not row[need[0]]:
@@ -74,6 +76,7 @@ def _check(kind: str, row: dict) -> None:
 
 @router.get("/{party}/{code}/{kind}")
 def list_rows(party: str, code: str, kind: str, user: dict = Depends(get_current_user)):
+    """List rows."""
     code = codeseg.dec(code)   # codes with "/" or "~" travel escaped (app/codeseg.py)
     if kind == "item-rates":   # Customer vs Item / Supplier vs Item
         return _rates_view(party, code, user)
@@ -91,6 +94,7 @@ def list_rows(party: str, code: str, kind: str, user: dict = Depends(get_current
 
 @router.put("/{party}/{code}/{kind}")
 def replace_rows(party: str, code: str, kind: str, body: RowsIn, user: dict = Depends(get_current_user)):
+    """Replace rows."""
     code = codeseg.dec(code)   # codes with "/" or "~" travel escaped (app/codeseg.py)
     if kind == "item-rates":
         try:

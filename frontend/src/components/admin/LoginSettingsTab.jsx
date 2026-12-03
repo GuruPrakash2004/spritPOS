@@ -20,6 +20,7 @@ const CHECKS = [
   ['require_lower', 'At least one small letter'], ['require_digit', 'At least one number'], ['require_special', 'At least one symbol (# @ ! …)'],
 ];
 
+/** Renders the login settings tab component. */
 export default function LoginSettingsTab({ currentUser }) {
   const [s, setS] = useState(null);
   const [errors, setErrors] = useState({});
@@ -32,6 +33,7 @@ export default function LoginSettingsTab({ currentUser }) {
     getSecurity().then(r => setAdnlSet(r.adnl_admin_set)).catch(() => undefined);
   }, []);
 
+  /** Save. */
   const save = async () => {
     if (!s) return;
     const errs = {};
@@ -46,6 +48,7 @@ export default function LoginSettingsTab({ currentUser }) {
       .catch(e => toastStore.add('error', errorText(e)));
   };
 
+  /** Change adnl. */
   const changeAdnl = async (e, remove = false) => {
     e.preventDefault();
     const errs = {};
@@ -73,6 +76,7 @@ export default function LoginSettingsTab({ currentUser }) {
   };
 
   if (!s) return <p className={`${panel} p-6 text-xs text-stone-500`}>Loading…</p>;
+  /** Num. */
   const num = (k, caption, hint) => (
     <div>
       <label htmlFor={`ls-${k}`} className={label}>{caption}</label>
@@ -82,6 +86,7 @@ export default function LoginSettingsTab({ currentUser }) {
       <p className="mt-1 text-[11px] text-stone-500">{hint}</p>
     </div>
   );
+  /** Pw field. */
   const pwField = (k, caption) => (
     <div>
       <label htmlFor={`ap-${k}`} className={label}>{caption}</label>

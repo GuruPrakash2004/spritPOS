@@ -107,6 +107,7 @@ TABLE = _HEAD + """
 
 
 def _num(v) -> str:
+    """Num."""
     try:
         return f"{float(v or 0):g}"
     except (TypeError, ValueError):
@@ -114,6 +115,7 @@ def _num(v) -> str:
 
 
 def _money(v) -> str:
+    """Money."""
     try:
         return f"{float(v or 0):.2f}"
     except (TypeError, ValueError):
@@ -121,6 +123,7 @@ def _money(v) -> str:
 
 
 def _date(v) -> str:
+    """Date."""
     if isinstance(v, (date, datetime)):
         return f"{v:%d-%m-%Y}"
     return str(v or "")[:10]
@@ -161,6 +164,7 @@ def _company(params: dict) -> dict:
     c = store.COMPANY
 
     def pick(names: tuple, fallback: str) -> str:
+        """Pick."""
         return next((p[n] for n in names if p.get(n)), "") or str(c.get(fallback) or "").strip()
 
     addr = [pick((f"add{i}", f"address{i}"), key) for i, key in enumerate(("address", "address2", "address3", "address4"), 1)]
@@ -173,6 +177,7 @@ def _company(params: dict) -> dict:
 def _pdf(html: str, thermal: bool, images: str = "") -> bytes:
     """HTML to PDF: A4 pages, or one tall page 80 mm wide for a receipt format."""
     def story():
+        """Story."""
         return pymupdf.Story(html=html, user_css=CSS, archive=pymupdf.Archive(images) if images else None)
 
     buf = io.BytesIO()
@@ -199,10 +204,12 @@ def _pdf(html: str, thermal: bool, images: str = "") -> bytes:
 
 
 def _html(template: str, **ctx) -> str:
+    """Html."""
     return _env.from_string(template).render(num=_num, m=_money, date=_date, dmy=_dmy, clock=_clock, **ctx)
 
 
 def _doc_id(selection: str) -> int:
+    """Doc id."""
     m = re.search(r"=\s*(\d+)\s*$", selection or "")
     if not m:
         raise HTTPException(422, "The selection formula has no document ID to print.")
@@ -210,11 +217,13 @@ def _doc_id(selection: str) -> int:
 
 
 def _tag(selection: str, field: str) -> str:
+    """Tag."""
     m = re.search(rf"\.{field}\}}\s*=\s*'((?:[^']|'')*)'", selection or "", re.I)
     return m.group(1).replace("''", "'") if m else ""
 
 
 def _one(sql: str, params: tuple) -> dict:
+    """One."""
     rows = db.fetchall(sql, params)
     if not rows:
         raise HTTPException(404, "The document is not in the database.")
@@ -222,6 +231,7 @@ def _one(sql: str, params: tuple) -> dict:
 
 
 def _sales_invoice(job: dict) -> bytes:
+    """Sales invoice."""
     sid = _doc_id(job["selection"])
     h = _one("SELECT * FROM dbo.TrnHdrSINV WHERE SINVID = ?", (sid,))
     lines = db.fetchall("SELECT d.*, i.ITEMNAME, i.HSNCode FROM dbo.TrnDtlSINV d LEFT JOIN dbo.MstITEM i ON i.ITEMID = d.ITEMID "
@@ -231,6 +241,7 @@ def _sales_invoice(job: dict) -> bytes:
 
 
 def _purchase_bill(job: dict) -> bytes:
+    """Purchase bill."""
     pid = _doc_id(job["selection"])
     h = _one("SELECT * FROM dbo.TrnHdrPB WHERE PBID = ?", (pid,))
     lines = db.fetchall("SELECT d.*, i.ITEMNAME FROM dbo.TrnDtlPB d LEFT JOIN dbo.MstITEM i ON i.ITEMID = d.ITEMID "
@@ -239,6 +250,7 @@ def _purchase_bill(job: dict) -> bytes:
 
 
 def _udr(job: dict) -> tuple[dict, list[dict]]:
+    """Udr."""
     name, user = _tag(job["selection"], "RptName"), _tag(job["selection"], "UserName")
     head = db.fetchall("SELECT * FROM dbo.RptUDRHeading WHERE RptName = ? AND UserName = ?", (name, user))
     rows = db.fetchall("SELECT * FROM dbo.RptUDR WHERE RptName = ? AND UserName = ?", (name, user))
@@ -246,12 +258,14 @@ def _udr(job: dict) -> tuple[dict, list[dict]]:
 
 
 def _dsr(job: dict) -> bytes:
+    """Dsr."""
     head, rows = _udr(job)
     return _pdf(_html(DSR, co=_company(job["parameters"]), p={str(k): v for k, v in job["parameters"].items()},
                       rows=DSR_ROWS, groups=rows, title=head.get("HdrText", "")), False)
 
 
 def _custom(job: dict) -> bytes:
+    """Custom."""
     head, rows = _udr(job)
     keys = [f"Fld{n}" for n in range(1, 21) if str(head.get(f"Fld{n}") or "").strip()]
     return _pdf(_html(TABLE, co=_company(job["parameters"]), head=head, name=_tag(job["selection"], "RptName"),
@@ -259,6 +273,7 @@ def _custom(job: dict) -> bytes:
 
 
 def _zero_items(job: dict) -> bytes:
+    """Zero items."""
     from . import store
     items = [i for i in store.ITEMS.values() if i.get("active") is not False and float(i.get("qoh") or 0) == 0]
     items.sort(key=lambda i: (str(i.get("group") or ""), str(i.get("name") or "")))
@@ -268,6 +283,7 @@ def _zero_items(job: dict) -> bytes:
 
 
 def _stock(job: dict) -> bytes:
+    """Stock."""
     user = _tag(job["selection"], "UserName")
     rows = db.fetchall("SELECT s.*, i.ITEMNAME FROM dbo.RptStk s LEFT JOIN dbo.MstITEM i ON i.ITEMID = s.itemID "
                        "WHERE s.UserName = ? ORDER BY i.ITEMNAME", (user,))
@@ -278,6 +294,7 @@ def _stock(job: dict) -> bytes:
 
 
 def render(job: dict) -> bytes:
+    """Render."""
     name = str(job.get("rpt") or "").lower()
     if name.startswith(("fmtsinv", "fmtspinv")):
         return _sales_invoice(job)
@@ -296,5 +313,6 @@ def render(job: dict) -> bytes:
 
 
 def print_direct(job: dict) -> None:
+    """Print direct."""
     raise HTTPException(409, "Printing straight to a printer needs the real Crystal Reports bridge (RPT_BRIDGE_URL). "
                              "Use Preview and print from the browser.")

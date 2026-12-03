@@ -20,6 +20,7 @@ HDR = {"X-MD-Request": "1"}
 
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
+    """Env."""
     monkeypatch.setattr(store, "DB_FILE", tmp_path / "module.db")
     db = tmp_path / "host.db"
     c = sqlite3.connect(db)
@@ -63,17 +64,20 @@ def env(tmp_path, monkeypatch):
 
 
 def link(roles, sub="u1", **extra):
+    """Link."""
     payload = {"sub": sub, "name": "Test User", "roles": roles, "exp": int(time.time()) + 120, "jti": secrets.token_hex(16), **extra}
     return sign_token(payload, SECRET)
 
 
 def sign_in(client, roles=("ADMIN",)):
+    """Sign in."""
     r = client.get("/analytics/auth", params={"t": link(list(roles)), "next": "/analytics/transfer"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/analytics/transfer"
     return r
 
 
 def wait(client):
+    """Wait."""
     for _ in range(200):
         job = client.post("/analytics/api/transfer/progress", headers=HDR).json()
         if job and job["Status"] != "running":
@@ -85,6 +89,7 @@ def wait(client):
 # ------------------------------------------------------------ sign-in
 
 def test_link_signs_in_once(env):
+    """Test link signs in once."""
     _, client, _ = env
     t = link(["ADMIN"])
     assert client.get("/analytics/auth", params={"t": t}, follow_redirects=False).status_code == 303
@@ -93,6 +98,7 @@ def test_link_signs_in_once(env):
 
 
 def test_bad_expired_and_long_links_are_refused(env):
+    """Test bad expired and long links are refused."""
     _, client, _ = env
     good = link(["ADMIN"])
     bad_sig = good[:-2] + ("AA" if not good.endswith("AA") else "BB")
@@ -106,6 +112,7 @@ def test_bad_expired_and_long_links_are_refused(env):
 
 
 def test_next_cannot_leave_the_module(env):
+    """Test next cannot leave the module."""
     _, client, _ = env
     for bad in ("https://evil.example/", "//evil.example/x", "/analytics/..//evil", "/other/page"):
         r = client.get("/analytics/auth", params={"t": link(["ADMIN"]), "next": bad}, follow_redirects=False)
@@ -113,6 +120,7 @@ def test_next_cannot_leave_the_module(env):
 
 
 def test_pages_need_sign_in(env):
+    """Test pages need sign in."""
     _, client, _ = env
     r = client.get("/analytics/transfer")
     assert b"Open this page from" in r.content
@@ -120,12 +128,14 @@ def test_pages_need_sign_in(env):
 
 
 def test_post_without_module_header_is_refused(env):
+    """Test post without module header is refused."""
     _, client, _ = env
     sign_in(client)
     assert client.post("/analytics/api/transfer/state").status_code == 403
 
 
 def test_non_admin_cannot_transfer(env):
+    """Test non admin cannot transfer."""
     _, client, _ = env
     sign_in(client, roles=("EMPLOYEE",))
     assert client.post("/analytics/api/transfer/state", headers=HDR).json()["Error_"]
@@ -134,6 +144,7 @@ def test_non_admin_cannot_transfer(env):
 
 
 def test_theme_from_link_is_used_and_cleaned(env):
+    """Test theme from link is used and cleaned."""
     _, client, _ = env
     t = link(["ADMIN"], theme={"mode": "dark", "palette": "emerald", "font": "<script>"})
     client.get("/analytics/auth", params={"t": t}, follow_redirects=False)
@@ -144,6 +155,7 @@ def test_theme_from_link_is_used_and_cleaned(env):
 
 
 def test_static_files_cannot_escape(env):
+    """Test static files cannot escape."""
     _, client, _ = env
     js = client.get("/analytics/static/transfer.js")
     assert js.status_code == 200 and js.headers["content-type"].startswith("text/javascript")
@@ -154,6 +166,7 @@ def test_static_files_cannot_escape(env):
 # ------------------------------------------------------------ a whole run
 
 def test_check_data_sends_nothing(env):
+    """Test check data sends nothing."""
     _, client, sheet = env
     sign_in(client)
     assert client.post("/analytics/api/transfer/start", headers=HDR, json={"checkOnly": True}).json()["Ok"]
@@ -165,6 +178,7 @@ def test_check_data_sends_nothing(env):
 
 
 def test_transfer_then_rerun(env):
+    """Test transfer then rerun."""
     s, client, sheet = env
     sign_in(client)
     assert client.post("/analytics/api/transfer/start", headers=HDR, json={}).json()["Ok"]
@@ -190,6 +204,7 @@ def test_transfer_then_rerun(env):
 
 
 def test_sheet_of_another_instance_is_refused(env):
+    """Test sheet of another instance is refused."""
     _, client, sheet = env
     sheet.tabs["_meta"] = [["instance", "someone-else"]]
     sign_in(client)

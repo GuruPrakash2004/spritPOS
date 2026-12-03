@@ -76,10 +76,12 @@ path,polygon,ellipse,circle{vector-effect:non-scaling-stroke;stroke-linecap:roun
 function loopInView(host) {
   if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
   if (typeof IntersectionObserver === 'undefined' || typeof host.getAnimations !== 'function') return () => {};   // old browsers, jsdom: the picture just plays once
+  /** Animations. */
   const animations = () => host.getAnimations({ subtree: true });
   let visible = false;
   let stopped = false;
   let waiting = false;
+  /** Loop. */
   const loop = () => {
     if (waiting || stopped || !visible) return;
     const list = animations();

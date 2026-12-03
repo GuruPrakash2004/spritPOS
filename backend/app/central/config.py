@@ -20,6 +20,7 @@ logger = logging.getLogger("vlqms.central")
 
 
 def _env(key: str) -> str:
+    """Env."""
     return os.environ.get(key, "").strip()
 
 

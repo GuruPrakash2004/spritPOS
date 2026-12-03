@@ -47,6 +47,7 @@ _used_lock = threading.Lock()
 
 
 def _on_disk() -> bool:
+    """On disk."""
     return not os.environ.get("VLQMS_KEYS_IN_MEMORY")
 
 
@@ -70,6 +71,7 @@ def _load_or_create(path: Path, make: "callable") -> bytes:
 
 
 def _private_key() -> rsa.RSAPrivateKey:
+    """Private key."""
     global _private
     with _lock:
         if _private is None:
@@ -82,6 +84,7 @@ def _private_key() -> rsa.RSAPrivateKey:
 
 
 def _secret_key() -> bytes:
+    """Secret key."""
     global _secret
     with _lock:
         if _secret is None:
@@ -100,6 +103,7 @@ def public_key() -> dict:
 
 
 def hashes_digest(data: bytes) -> bytes:
+    """Hashes digest."""
     h = hashes.Hash(hashes.SHA256())
     h.update(data)
     return h.finalize()

@@ -7,6 +7,7 @@ import { setAuthRights } from '../../lib/api'
 import { StockDeduction } from './StockTransactions'
 import ExpenseEntry from './ExpenseEntry'
 
+/** Json. */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const ITEM = { code: 'BLND-750', name: 'BLENDERS PRIDE', hsn_code: '', group: 'WHISKY', brand: 'B', liqtype: 'IML', uom: 'BTL', package: '750ml', bottles_per_case: 12, mrp: 900, purchase_rate: 500,
   qoh: 50, short_name: '', cgst_per: 0, sgst_per: 0, rol: 0, roq: 0, active: true }
@@ -19,6 +20,7 @@ beforeEach(() => {
 })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
+/** Serve. */
 const serve = (listUrl, saved, extra = {}) => vi.stubGlobal('fetch', vi.fn(async (url, init) => {
   if (init?.method === 'PUT') { puts.push([url, JSON.parse(String(init.body))]); return json({ ...saved, totals: { qty: 1 }, total: 10 }) }
   if (url.startsWith(listUrl) && (!init?.method || init.method === 'GET')) return json([saved])

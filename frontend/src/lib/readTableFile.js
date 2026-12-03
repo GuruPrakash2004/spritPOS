@@ -4,6 +4,7 @@
 
 import { parseCsv } from './csv';
 
+/** Is text. */
 const isText = (name) => /\.(csv|txt)$/i.test(name);
 
 /** Rows of the file's first sheet, every cell as text. Throws an Error with a message for the user when it can't be read. */

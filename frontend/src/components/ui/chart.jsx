@@ -25,8 +25,8 @@ const THEMES = { light: "", dark: ".dark" }
 
 const ChartContext = React.createContext(null)
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function useChart() {
+/** Use chart. */
+export function useChart() { // eslint-disable-line react-refresh/only-export-components
   const context = React.useContext(ChartContext)
 
   if (!context) {
@@ -61,6 +61,7 @@ const ChartContainer = React.forwardRef(({ id, className, children, config, ...p
 })
 ChartContainer.displayName = "Chart"
 
+/** Renders the chart style component. */
 const ChartStyle = ({ id, config }) => {
   const colorConfig = Object.entries(config).filter(
     ([, c]) => c.theme || c.color,
@@ -329,6 +330,7 @@ const ChartLegendContent = React.forwardRef(
 ChartLegendContent.displayName = "ChartLegend"
 
 // Helper to extract item config from a payload.
+/** Get payload config from payload. */
 function getPayloadConfigFromPayload(
   config,
   payload,

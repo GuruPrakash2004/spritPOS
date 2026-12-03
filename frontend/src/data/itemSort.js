@@ -3,6 +3,7 @@
 
 const SORT_BY = { shortName: i => i.shortName || i.name, clQty: i => i.clQty, rate: i => i.rate, code: i => i.code, name: i => i.name, group: i => i.group };
 
+/** Sort items. */
 export function sortItems(items, sort) {
   const by = SORT_BY[sort?.key];
   if (!by) return items;
@@ -12,4 +13,5 @@ export function sortItems(items, sort) {
   });
 }
 
+/** Next sort. */
 export const nextSort = (s, key) => (s?.key === key ? (s.dir === 1 ? { key, dir: -1 } : { key: '', dir: 1 }) : { key, dir: 1 });

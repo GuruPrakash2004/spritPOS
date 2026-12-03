@@ -2,6 +2,7 @@
 
 
 async def test_lists_and_serves_a_manual(client, tmp_path, monkeypatch):
+    """Test lists and serves a manual."""
     from app.routers import user_manual
     monkeypatch.setattr(user_manual, "MANUAL_DIR", tmp_path)
     (tmp_path / "Analytics User Guide.pdf").write_bytes(b"%PDF-1.4 " + b"x" * 2000)
@@ -15,15 +16,18 @@ async def test_lists_and_serves_a_manual(client, tmp_path, monkeypatch):
 
 
 async def test_unknown_or_path_ids_are_refused(client):
+    """Test unknown or path ids are refused."""
     assert (await client.get("/user-manual/nope/file")).status_code == 404
     assert (await client.get("/user-manual/..%2Fapp%2Fmain/file")).status_code == 404
 
 
 async def test_needs_login(anon_client):
+    """Test needs login."""
     assert (await anon_client.get("/user-manual")).status_code == 401
 
 
 async def test_admin_can_add_and_replace_a_manual_and_others_cannot(client, cashier_client, tmp_path, monkeypatch):
+    """Test admin can add and replace a manual and others cannot."""
     import base64
     from app.routers import user_manual
     monkeypatch.setattr(user_manual, "MANUAL_DIR", tmp_path)
@@ -37,6 +41,7 @@ async def test_admin_can_add_and_replace_a_manual_and_others_cannot(client, cash
 
 
 async def test_only_real_pdfs_are_accepted(client, tmp_path, monkeypatch):
+    """Test only real pdfs are accepted."""
     import base64
     from app.routers import user_manual
     monkeypatch.setattr(user_manual, "MANUAL_DIR", tmp_path)
@@ -48,6 +53,7 @@ async def test_only_real_pdfs_are_accepted(client, tmp_path, monkeypatch):
 
 
 async def test_admin_can_delete_a_manual_and_others_cannot(client, cashier_client, tmp_path, monkeypatch):
+    """Test admin can delete a manual and others cannot."""
     from app.routers import user_manual
     monkeypatch.setattr(user_manual, "MANUAL_DIR", tmp_path)
     (tmp_path / "Old Guide.pdf").write_bytes(b"%PDF-1.4 x")

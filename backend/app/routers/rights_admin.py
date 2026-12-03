@@ -27,11 +27,13 @@ class RightsIn(BaseModel):
 
 
 def _need_db() -> None:
+    """Need db."""
     if not db.is_db_available():
         raise HTTPException(503, "The database is offline")
 
 
 def _by_user() -> bool:
+    """By user."""
     misc = db.fetchone("SELECT TOP 1 UserBased FROM dbo.UtlMisc WITH (NOLOCK)") or {}
     return str(misc.get("UserBased") or "N").strip().upper() == "Y"
 

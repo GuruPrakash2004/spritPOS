@@ -5,19 +5,23 @@ ITEM = "VIN-750"
 
 
 def bill(**over) -> dict:
+    """Bill."""
     return {"date": date.today().isoformat(), "counter": "counter10", "salesperson": "GURU", "lines": [{"item_code": ITEM, "bottles": 2}], **over}
 
 
 def purchase(**over) -> dict:
+    """Purchase."""
     return {"date": date.today().isoformat(), "supplier": "KSBCL", "supplier_inv_no": "INV-EDIT", "supplier_inv_date": date.today().isoformat(),
             "lines": [{"item_code": ITEM, "cases": 0, "bottles": 6}], **over}
 
 
 async def qoh(client) -> float:
+    """Qoh."""
     return (await client.get(f"/masters/items/{ITEM}")).json()["qoh"]
 
 
 async def test_editing_a_sales_invoice_keeps_the_number_and_follows_the_stock(client):
+    """Test editing a sales invoice keeps the number and follows the stock."""
     start = await qoh(client)
     doc = (await client.post("/transactions/sales-invoice", json=bill())).json()
     assert await qoh(client) == start - 2
@@ -33,6 +37,7 @@ async def test_editing_a_sales_invoice_keeps_the_number_and_follows_the_stock(cl
 
 
 async def test_a_sales_edit_that_needs_more_stock_than_there_is_changes_nothing(client):
+    """Test a sales edit that needs more stock than there is changes nothing."""
     start = await qoh(client)
     doc = (await client.post("/transactions/sales-invoice", json=bill())).json()
     res = await client.put(f"/transactions/sales-invoice/{doc['doc_no']}", json=bill(lines=[{"item_code": ITEM, "bottles": int(start) + 500}]))
@@ -43,6 +48,7 @@ async def test_a_sales_edit_that_needs_more_stock_than_there_is_changes_nothing(
 
 
 async def test_cancelled_held_and_returned_bills_cannot_be_edited(client):
+    """Test cancelled held and returned bills cannot be edited."""
     doc = (await client.post("/transactions/sales-invoice", json=bill())).json()
     await client.post(f"/transactions/sales-invoice/{doc['doc_no']}/cancel", json={"remarks": "test"})
     res = await client.put(f"/transactions/sales-invoice/{doc['doc_no']}", json=bill())
@@ -55,12 +61,14 @@ async def test_cancelled_held_and_returned_bills_cannot_be_edited(client):
 
 
 async def test_editing_needs_the_edit_right(cashier_client, client):
+    """Test editing needs the edit right."""
     doc = (await client.post("/transactions/sales-invoice", json=bill())).json()
     await client.put("/admin/roles/Cashier", json={"name": "Cashier", "modules": ["Sales Invoice"], "rights": {"Sales Invoice": {"add": True, "edit": False, "delete": False}}})
     assert (await cashier_client.put(f"/transactions/sales-invoice/{doc['doc_no']}", json=bill())).status_code == 403
 
 
 async def test_editing_a_purchase_bill_moves_the_stock_by_the_difference(client):
+    """Test editing a purchase bill moves the stock by the difference."""
     start = await qoh(client)
     doc = (await client.post("/transactions/purchase-bill", json=purchase())).json()
     assert await qoh(client) == start + 6
@@ -71,6 +79,7 @@ async def test_editing_a_purchase_bill_moves_the_stock_by_the_difference(client)
 
 
 async def test_a_purchase_edit_is_refused_when_its_stock_was_sold_since(client):
+    """Test a purchase edit is refused when its stock was sold since."""
     start = await qoh(client)
     doc = (await client.post("/transactions/purchase-bill", json=purchase(lines=[{"item_code": ITEM, "cases": 0, "bottles": 4}]))).json()
     # sell everything there is: taking the 4 back out would leave the item below zero
@@ -82,6 +91,7 @@ async def test_a_purchase_edit_is_refused_when_its_stock_was_sold_since(client):
 
 
 async def test_edits_respect_the_freeze_date(client):
+    """Test edits respect the freeze date."""
     from app import gsettings
     doc = (await client.post("/transactions/sales-invoice", json=bill())).json()
     gsettings.seed()
@@ -116,10 +126,12 @@ def test_bills_read_from_the_database_carry_their_real_header_so_they_can_be_edi
 # ── the other documents ──────────────────────────────────────────────────────────
 
 def _lines(n):
+    """Lines."""
     return [{"item_code": ITEM, "cases": 0, "bottles": n}]
 
 
 async def test_editing_a_purchase_indent_changes_it_in_place_and_moves_no_stock(client):
+    """Test editing a purchase indent changes it in place and moves no stock."""
     start = await qoh(client)
     doc = (await client.post("/transactions/purchase-indent", json={"date": date.today().isoformat(), "supplier": "KSBCL", "lines": _lines(3)})).json()
     res = await client.put(f"/transactions/purchase-indent/{doc['doc_no']}", json={"date": date.today().isoformat(), "supplier": "KSBCL", "lines": _lines(8), "remarks": "more"})
@@ -129,6 +141,7 @@ async def test_editing_a_purchase_indent_changes_it_in_place_and_moves_no_stock(
 
 
 async def test_editing_a_sales_return_follows_the_stock_and_can_be_refused(client):
+    """Test editing a sales return follows the stock and can be refused."""
     start = await qoh(client)
     doc = (await client.post("/transactions/sales-return", json={"date": date.today().isoformat(), "lines": _lines(2)})).json()
     assert await qoh(client) == start + 2
@@ -142,6 +155,7 @@ async def test_editing_a_sales_return_follows_the_stock_and_can_be_refused(clien
 
 
 async def test_a_return_edited_against_its_invoice_is_not_counted_twice(client):
+    """Test a return edited against its invoice is not counted twice."""
     inv = (await client.post("/transactions/sales-invoice", json=bill(lines=_lines(4)))).json()
     ret = (await client.post("/transactions/sales-return", json={"date": date.today().isoformat(), "against_invoice": inv["doc_no"], "lines": _lines(3)})).json()
     again = await client.put(f"/transactions/sales-return/{ret['doc_no']}", json={"date": date.today().isoformat(), "against_invoice": inv["doc_no"], "lines": _lines(4)})
@@ -151,6 +165,7 @@ async def test_a_return_edited_against_its_invoice_is_not_counted_twice(client):
 
 
 async def test_editing_a_stock_deduction_follows_the_stock(client):
+    """Test editing a stock deduction follows the stock."""
     start = await qoh(client)
     doc = (await client.post("/transactions/stock-deduction", json={"date": date.today().isoformat(), "reason": "Breakage", "lines": _lines(2)})).json()
     assert await qoh(client) == start - 2
@@ -161,6 +176,7 @@ async def test_editing_a_stock_deduction_follows_the_stock(client):
 
 
 async def test_editing_an_expense_in_memory(client):
+    """Test editing an expense in memory."""
     led = next(iter(__import__("app.store", fromlist=["LEDGERS"]).LEDGERS))
     doc = (await client.post("/transactions/expense", json={"date": date.today().isoformat(), "paid_from": "CASH", "lines": [{"ledger": led, "amount": 50}]})).json()
     res = await client.put(f"/transactions/expense/{doc['doc_no']}", json={"date": date.today().isoformat(), "paid_from": "CASH", "lines": [{"ledger": led, "amount": 75}]})
@@ -203,6 +219,7 @@ async def test_editing_a_loyalty_bill_settles_the_points_again_from_the_start(cl
 
 
 async def test_a_loyalty_bill_moved_to_another_customer_settles_both(client):
+    """Test a loyalty bill moved to another customer settles both."""
     from app import gsettings, store
     gsettings.seed()
     store.GSETTINGS["PointsForOneRs"]["value"] = "0.1"
@@ -288,6 +305,7 @@ async def test_closing_stock_can_be_cancelled_until_its_invoice_is_generated(cli
 
 
 async def test_closing_stock_can_be_edited_until_its_invoice_is_generated(client):
+    """Test closing stock can be edited until its invoice is generated."""
     from datetime import date
     today = date.today().isoformat()
     qoh = (await client.get("/masters/items/VIN-750")).json()["qoh"]

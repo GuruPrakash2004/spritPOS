@@ -14,6 +14,7 @@ const ALL = [
 ];
 
 // Search box in the active-module bar: type part of a screen name or a legacy term, then click or Enter.
+/** Renders the module search component. */
 export default function ModuleSearch({ canOpen, onOpen }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -39,6 +40,7 @@ export default function ModuleSearch({ canOpen, onOpen }) {
 
   // Ctrl/⌘+K or "/" (outside a text field) jumps to the search box from anywhere.
   useEffect(() => {
+    /** On key. */
     const onKey = (e) => {
       const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]');
       if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
@@ -50,6 +52,7 @@ export default function ModuleSearch({ canOpen, onOpen }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  /** Choose. */
   const choose = (name) => {
     onOpen(name);
     setQuery('');

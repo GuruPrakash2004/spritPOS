@@ -7,6 +7,7 @@ import { useCallback, useMemo } from 'react';
 import { useScreenFields } from './useScreenFields';
 import { fieldTone } from '../lib/styles';
 
+/** Use column tone. */
 export function useColumnTone(table) {
   const { screen } = useScreenFields(`table:${table}`);
   const byCode = useMemo(() => new Map((screen?.fields ?? [])

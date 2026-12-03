@@ -12,6 +12,7 @@ URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
 def make_pdf(text: str) -> str:
+    """Make pdf."""
     doc = fitz.open()
     page = doc.new_page()
     page.insert_textbox(fitz.Rect(30, 30, 560, 800), text, fontsize=9)
@@ -32,15 +33,18 @@ REPLY = {"supplier_name": "Karnataka State Beverages Corporation Ltd", "invoice_
 
 @pytest.fixture(autouse=True)
 def key(monkeypatch, tmp_path):
+    """Key."""
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.setenv("HELD_BILLS_DIR", str(tmp_path))
 
 
 def mock_ai(block_network, reply=REPLY):
+    """Mock ai."""
     return block_network.post(URL).mock(return_value=httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(reply)}}]}))
 
 
 async def test_parse_reads_header_and_matches_items(client, block_network):
+    """Test parse reads header and matches items."""
     mock_ai(block_network)
     res = await client.post("/purchase-import/parse", json={"file_name": "b.pdf", "data": make_pdf(BILL_TEXT)})
     assert res.status_code == 200, res.text
@@ -53,6 +57,7 @@ async def test_parse_reads_header_and_matches_items(client, block_network):
 
 
 async def test_pack_mismatch_is_not_auto(client, block_network):
+    """Test pack mismatch is not auto."""
     reply = json.loads(json.dumps(REPLY))
     reply["lines"] = [{"description": "OLD MONK THE LEGEND XXX RUM 180 ML", "pack_ml": 180, "bottles": 12, "amount": 1200}]
     mock_ai(block_network, reply)
@@ -61,6 +66,7 @@ async def test_pack_mismatch_is_not_auto(client, block_network):
 
 
 async def test_remembered_choice_wins(client, block_network):
+    """Test remembered choice wins."""
     mock_ai(block_network)
     saved = await client.post("/purchase-import/mappings", json=[{"supplier": "KSBCL", "description": "ZZZ QQQ UNKNOWN 750 ML", "item_code": "RC-750"}])
     assert saved.json() == {"saved": 1}
@@ -70,6 +76,7 @@ async def test_remembered_choice_wins(client, block_network):
 
 
 async def test_duplicate_invoice_warns(client, block_network):
+    """Test duplicate invoice warns."""
     store.DOCS["purchase_bill"]["X1"] = {"supplier": "KSBCL", "supplier_inv_no": "inv-778", "status": "SAVED"}
     mock_ai(block_network)
     res = await client.post("/purchase-import/parse", json={"file_name": "b.pdf", "data": make_pdf(BILL_TEXT)})
@@ -77,6 +84,7 @@ async def test_duplicate_invoice_warns(client, block_network):
 
 
 async def test_no_key_is_503(client, monkeypatch):
+    """Test no key is 503."""
     monkeypatch.delenv("OPENROUTER_API_KEY")
     monkeypatch.delenv("Open_Router_API_KEY", raising=False)
     res = await client.post("/purchase-import/parse", json={"file_name": "b.pdf", "data": make_pdf(BILL_TEXT)})
@@ -84,11 +92,13 @@ async def test_no_key_is_503(client, monkeypatch):
 
 
 async def test_rejects_non_pdf_and_anonymous(client, anon_client):
+    """Test rejects non pdf and anonymous."""
     assert (await client.post("/purchase-import/parse", json={"file_name": "b.txt", "data": "aGk="})).status_code == 422
     assert (await anon_client.post("/purchase-import/parse", json={"file_name": "b.pdf", "data": "aGk="})).status_code == 401
 
 
 def test_norm_handles_pack_wording():
+    """Test norm handles pack wording."""
     assert invoice_match.norm("Old Monk 0.75 L") == invoice_match.norm("OLD MONK 750ML")
 
 
@@ -106,10 +116,12 @@ def test_bottle_count_comes_from_the_amounts_not_the_swapped_columns():
 
 
 def test_kssbcl_pack_wording_is_ignored_when_matching():
+    """Test kssbcl pack wording is ignored when matching."""
     assert invoice_match.norm("Breezer Tangy Cranberry Flavour 275MLx24Btls(0057)") == invoice_match.norm("BREEZER TANGY CRANBERRY FLAVOUR 275ML")
 
 
 async def test_a_weak_guess_is_not_preselected(client, block_network):
+    """Test a weak guess is not preselected."""
     reply = json.loads(json.dumps(REPLY))
     reply["lines"] = [{"description": "ZZZ QQQ UNKNOWN RESERVE WHISKY 750 ML", "pack_ml": 750, "bottles": 6, "amount": 600}]
     mock_ai(block_network, reply)
@@ -143,6 +155,7 @@ def wrapped_kscbl_pdf() -> bytes:
 
 
 def test_kscbl_rows_are_read_by_position_and_checked_against_the_amounts():
+    """Test kscbl rows are read by position and checked against the amounts."""
     from app import ai_invoice, ksbcl_rows
     _, _, rows = ai_invoice._pdf_parts(wrapped_kscbl_pdf())
     lines = ksbcl_rows.parse(rows)
@@ -152,12 +165,14 @@ def test_kscbl_rows_are_read_by_position_and_checked_against_the_amounts():
 
 
 def test_a_row_that_fails_its_money_check_makes_the_whole_table_fall_back_to_the_ai():
+    """Test a row that fails its money check makes the whole table fall back to the ai."""
     from app import ksbcl_rows
     rows = ["1 | Breezer Crush 275MLx24Btls(0057) | 275 | 2836.36 | 1 | 0 | 9999.00 | 0"]
     assert ksbcl_rows.parse(rows) is None
 
 
 async def test_exact_rows_replace_the_models_swapped_columns(client, block_network):
+    """Test exact rows replace the models swapped columns."""
     swapped = {"supplier_name": "KARNATAKA STATE BEVERAGES CORPORATION LTD", "invoice_no": "SWF1", "invoice_date": "2025-01-20", "invoice_value": 10294.40,
                "lines": [{"description": "Ballantine's", "pack_ml": 750, "cases": 12, "bottles": 0, "bottles_per_case": 12, "rate_per_case": 3086.29, "amount": 37035.46}]}
     mock_ai(block_network, swapped)

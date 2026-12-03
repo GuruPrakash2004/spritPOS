@@ -15,6 +15,7 @@ CODE = re.sub(r"--[^\n]*", "", SCHEMA)
 
 
 def test_schema_creates_only_the_web_apps_own_tables():
+    """Test schema creates only the web apps own tables."""
     names = re.findall(r"CREATE TABLE dbo\.\[?(\w+)", CODE)
     assert sorted(names) == sorted(setup_db.WEB_TABLES)
     for batch in setup_db.batches(SCHEMA):
@@ -29,6 +30,7 @@ def test_schema_creates_only_the_web_apps_own_tables():
 
 
 def test_a_database_that_is_not_vlqms_is_refused(monkeypatch):
+    """Test a database that is not vlqms is refused."""
     info = {"is_vlqms": False, "missing_tables": ["MstITEM"], "stock_trigger": True, "web_tables": 0, "can_create_tables": True}
     monkeypatch.setattr(setup_db, "check", lambda: info)
     monkeypatch.setattr(setup_db, "create_schema", lambda: pytest.fail("must not create anything in a foreign database"))
@@ -37,6 +39,7 @@ def test_a_database_that_is_not_vlqms_is_refused(monkeypatch):
 
 
 def test_a_database_without_the_stock_trigger_is_refused(monkeypatch):
+    """Test a database without the stock trigger is refused."""
     info = {"is_vlqms": True, "missing_tables": [], "stock_trigger": False, "web_tables": 0, "can_create_tables": True}
     monkeypatch.setattr(setup_db, "check", lambda: info)
     with pytest.raises(setup_db.SetupError, match="trigger"):
@@ -44,6 +47,7 @@ def test_a_database_without_the_stock_trigger_is_refused(monkeypatch):
 
 
 def test_prepare_creates_the_web_tables_once_and_needs_the_right_to(monkeypatch):
+    """Test prepare creates the web tables once and needs the right to."""
     monkeypatch.setattr(db, "USE_WEB_TABLES", True)   # the older mode; in direct mode nothing is ever created
     state = {"web_tables": 0, "can_create_tables": False, "created": 0}
     monkeypatch.setattr(setup_db, "check", lambda: {"is_vlqms": True, "missing_tables": [], "stock_trigger": True, **state})
@@ -57,6 +61,7 @@ def test_prepare_creates_the_web_tables_once_and_needs_the_right_to(monkeypatch)
 
 
 def test_a_sealed_password_this_pc_cannot_read_means_not_set_up(monkeypatch):
+    """Test a sealed password this pc cannot read means not set up."""
     monkeypatch.setattr(db, "DB_HOST", "server")
     monkeypatch.setattr(db, "DB_NAME", "vLQMS")
     monkeypatch.setattr(db, "DB_USER", "sa")
@@ -64,6 +69,7 @@ def test_a_sealed_password_this_pc_cannot_read_means_not_set_up(monkeypatch):
     monkeypatch.setattr(db, "_password_unreadable", False)
 
     def unreadable():
+        """Unreadable."""
         raise ValueError("InvalidTag")
     monkeypatch.setattr(db, "_password", unreadable)
     assert db.configured() is True
@@ -71,16 +77,19 @@ def test_a_sealed_password_this_pc_cannot_read_means_not_set_up(monkeypatch):
     assert db.configured() is False and boot.needs_setup() is True   # the sign-in page offers Database setup again
 
 def test_batches_split_on_go_lines_only():
+    """Test batches split on go lines only."""
     assert setup_db.batches("SELECT 'GO'\nGO\n-- only a comment\nGO\nSELECT 2") == ["SELECT 'GO'", "SELECT 2"]
 
 
 def test_odbc_server_name():
+    """Test odbc server name."""
     assert db.pyodbc_server("localhost\\SQLEXPRESS", "1433") == "localhost\\SQLEXPRESS"   # instance: no port
     assert db.pyodbc_server("localhost", "") == "localhost"
     assert db.pyodbc_server("pos-pc", "1433") == "pos-pc,1433"
 
 
 def test_envfile_replaces_only_db_keys(tmp_path):
+    """Test envfile replaces only db keys."""
     path = tmp_path / ".env"
     path.write_text("# comment\nJWT_SECRET=keep-me\nDB_HOST=old\nDB_PASSWORD=plain\nSMTP_HOST=smtp\n")
     envfile.update({"DB_HOST": "localhost\\SQLEXPRESS", "DB_NAME": "vLQMS", "DB_PASSWORD_ENC": "sealed:v1:x"}, path=path)
@@ -102,6 +111,7 @@ def setup_mode(monkeypatch, tmp_path):
     tried = []
 
     def fake_test(host, port, database, user, password, auth_kind):
+        """Fake test."""
         tried.append((host, port, database, user, password, auth_kind))
         return {"ok": True, "driver": "fake", "databases": ["vLQMSLHOUSE", "Other"]}
     monkeypatch.setattr(db, "test_connection", fake_test)
@@ -121,18 +131,21 @@ BODY = {"host": "localhost\\SQLEXPRESS", "port": "", "auth": "sql", "user": "sa"
 
 
 async def test_status_is_public_and_says_setup_is_needed(anon_client):
+    """Test status is public and says setup is needed."""
     r = (await anon_client.get("/setup/status")).json()
     assert r["needs_setup"] is True and r["configured"] is False
     assert "host" not in r
 
 
 async def test_setup_is_open_while_not_set_up(anon_client, setup_mode):
+    """Test setup is open while not set up."""
     r = await anon_client.post("/setup/test", json={**BODY, "password": enc("pw", "db")})
     assert r.status_code == 200
     assert len(setup_mode) == 1
 
 
 async def test_password_must_be_encrypted_for_the_db_field(anon_client, setup_mode, strict_encryption):
+    """Test password must be encrypted for the db field."""
     r = await anon_client.post("/setup/test", json={**BODY, "password": "plain"})
     assert r.status_code in (400, 422)
     r = await anon_client.post("/setup/test", json={**BODY, "password": enc("pw", "login")})
@@ -143,6 +156,7 @@ async def test_password_must_be_encrypted_for_the_db_field(anon_client, setup_mo
 
 
 async def test_connect_saves_the_password_only_sealed(anon_client, setup_mode):
+    """Test connect saves the password only sealed."""
     envfile.PATH.write_text("JWT_SECRET=keep\n")
     r = await anon_client.post("/setup/connect", json={**BODY, "database": "vLQMSLHOUSE",
                                                        "password": enc("S3cret!pw", "db")})
@@ -156,7 +170,9 @@ async def test_connect_saves_the_password_only_sealed(anon_client, setup_mode):
 
 
 async def test_connect_to_a_foreign_database_is_refused_and_loads_nothing(anon_client, setup_mode, monkeypatch):
+    """Test connect to a foreign database is refused and loads nothing."""
     def refuse():
+        """Refuse."""
         raise setup_db.SetupError("This isn't a vLQMS database: these tables are missing: MstITEM.")
     monkeypatch.setattr(setup_db, "prepare", refuse)
     r = await anon_client.post("/setup/connect", json={**BODY, "database": "vLQMSLHOUSE", "password": enc("pw", "db")})
@@ -165,6 +181,7 @@ async def test_connect_to_a_foreign_database_is_refused_and_loads_nothing(anon_c
 
 
 async def test_connect_refuses_a_database_the_server_does_not_have(anon_client, setup_mode):
+    """Test connect refuses a database the server does not have."""
     r = await anon_client.post("/setup/connect", json={**BODY, "database": "Nope",
                                                        "password": enc("pw", "db")})
     assert r.status_code == 404
@@ -172,12 +189,14 @@ async def test_connect_refuses_a_database_the_server_does_not_have(anon_client, 
 
 
 async def test_bad_server_names_are_refused(anon_client, setup_mode):
+    """Test bad server names are refused."""
     r = await anon_client.post("/setup/test", json={**BODY, "host": "x;Trusted_Connection=yes"})
     assert r.status_code == 422
 
 
 async def test_once_set_up_the_settings_stay_open_to_the_sign_in_page(anon_client, client, cashier_client, setup_mode, monkeypatch, strict_encryption):
     # Owner's decision: database settings and the report-files path are open to anyone who reaches the sign-in page (routers/setup.py _open)
+    """Test once set up the settings stay open to the sign in page."""
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     monkeypatch.setattr(sqlstore, "enabled", lambda: True)   # the database is in use
     monkeypatch.setattr(db, "is_db_available", lambda: True)
@@ -190,6 +209,7 @@ async def test_once_set_up_the_settings_stay_open_to_the_sign_in_page(anon_clien
 
 async def test_a_set_up_database_that_is_offline_still_lets_the_sign_in_page_test_a_connection(anon_client, setup_mode, monkeypatch, strict_encryption):
     # Set up but unreachable: nobody can sign in, so only a request from the server PC itself is accepted.
+    """Test a set up database that is offline still lets the sign in page test a connection."""
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     monkeypatch.setattr(sqlstore, "enabled", lambda: False)
     monkeypatch.setattr(db, "is_db_available", lambda: False)
@@ -199,6 +219,7 @@ async def test_a_set_up_database_that_is_offline_still_lets_the_sign_in_page_tes
 
 
 async def test_odbc_values_are_escaped_and_bad_names_refused(anon_client, setup_mode):
+    """Test odbc values are escaped and bad names refused."""
     assert db._odbc("a}b") == "a}}b"
     for field in ("user", "host"):
         r = await anon_client.post("/setup/test", json={**BODY, field: "sa};Trusted_Connection=yes"})
@@ -209,6 +230,7 @@ async def test_odbc_values_are_escaped_and_bad_names_refused(anon_client, setup_
 
 
 async def test_writes_are_refused_while_a_set_up_database_is_offline(client, monkeypatch):
+    """Test writes are refused while a set up database is offline."""
     monkeypatch.setattr(db, "READ_ONLY", False)   # the older saving mode; read-only mode refuses every write (next test)
     monkeypatch.setattr(db, "configured", lambda: True)
     monkeypatch.setattr(db, "reconnect", lambda: False)
@@ -227,6 +249,7 @@ async def test_a_configured_database_is_only_read_never_written(client, monkeypa
 
 
 async def test_the_rpt_folder_can_be_read_from_the_sign_in_page_on_any_pc(anon_client, setup_mode, monkeypatch, strict_encryption):
+    """Test the rpt folder can be read from the sign in page on any pc."""
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     monkeypatch.setattr(db, "is_db_available", lambda: True)
     assert (await anon_client.get("/setup/rpt-folder")).status_code == 200   # the test client counts as the server PC
@@ -235,6 +258,7 @@ async def test_the_rpt_folder_can_be_read_from_the_sign_in_page_on_any_pc(anon_c
 
 
 async def test_the_rpt_folder_is_saved_checked_and_used_at_once(client, monkeypatch, tmp_path):
+    """Test the rpt folder is saved checked and used at once."""
     from app import rpt_bridge
     monkeypatch.setattr(boot, "needs_setup", lambda: False)   # set up: an Administrator's token is checked
     monkeypatch.setattr(envfile, "PATH", tmp_path / ".env")
@@ -251,12 +275,14 @@ async def test_the_rpt_folder_is_saved_checked_and_used_at_once(client, monkeypa
 
 
 async def test_a_cashier_may_change_the_rpt_folder(cashier_client, monkeypatch):
+    """Test a cashier may change the rpt folder."""
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     monkeypatch.setattr(setup_router, "LOOPBACK", set())
     assert (await cashier_client.post("/setup/rpt-folder", json={"folder": ""})).status_code == 200   # open by the owner's decision
 
 
 async def test_smtp_settings_are_saved_sealed_and_used_at_once(client, monkeypatch, tmp_path):
+    """Test smtp settings are saved sealed and used at once."""
     from app import mailer, secure_fields
     from tests.conftest import enc
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
@@ -280,6 +306,7 @@ async def test_smtp_settings_are_saved_sealed_and_used_at_once(client, monkeypat
 
 
 async def test_smtp_settings_are_checked(client, monkeypatch, tmp_path):
+    """Test smtp settings are checked."""
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     monkeypatch.setattr(envfile, "PATH", tmp_path / ".env")
     assert (await client.post("/setup/smtp", json={"host": "h", "port": "99999"})).status_code == 422
@@ -289,10 +316,12 @@ async def test_smtp_settings_are_checked(client, monkeypatch, tmp_path):
 
 
 async def test_smtp_test_reports_a_failed_connection_without_the_password(client, monkeypatch):
+    """Test smtp test reports a failed connection without the password."""
     from app import mailer
     from tests.conftest import enc
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     def refuse(*args):
+        """Refuse."""
         raise OSError("connection refused")
     monkeypatch.setattr(mailer, "check", refuse)
     r = await client.post("/setup/smtp/test", json={"host": "smtp.example.com", "user": "u", "password": enc("hunter2!!", "smtp")})
@@ -303,12 +332,14 @@ async def test_smtp_test_reports_a_failed_connection_without_the_password(client
 
 
 async def test_a_cashier_cannot_change_the_smtp_settings(cashier_client, monkeypatch):
+    """Test a cashier cannot change the smtp settings."""
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     monkeypatch.setattr(setup_router, "LOOPBACK", set())
     assert (await cashier_client.post("/setup/smtp", json={"host": ""})).status_code == 403
 
 
 async def test_the_server_printer_is_saved_and_must_be_one_the_server_can_open(client, monkeypatch):
+    """Test the server printer is saved and must be one the server can open."""
     from app import rpt_bridge
     have = ["EPSON TM-T82", "\\\\saturn2\\POS-80"]
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
@@ -342,6 +373,7 @@ def test_connecting_to_another_database_forgets_everything_of_the_old_one():
 
 
 def test_a_dropped_connection_is_recognised_so_a_read_reconnects_and_tries_again():
+    """Test a dropped connection is recognised so a read reconnects and tries again."""
     assert db._connection_lost(Exception("('08S02', '[08S02] SMux Provider: Physical connection is not usable')"))
     assert db._connection_lost(Exception("('08S01', 'Communication link failure')"))
     assert not db._connection_lost(Exception("('42S02', \"Invalid object name 'X'\")"))

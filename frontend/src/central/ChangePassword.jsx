@@ -13,17 +13,20 @@ import { panel, primaryButton, secondaryButton } from '../lib/styles';
 
 const FIELDS = { current: 'cp-current', next: 'cp-new', again: 'cp-again' } ;
 
+/** Renders the change password component. */
 export default function ChangePassword({ user, temporary, onChanged, onCancel }
 
 ) {
   const [values, setValues] = useState({ current: '', next: '', again: '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  /** Set. */
   const set = (k) => (e) => {
     setValues(v => ({ ...v, [k]: e.target.value }));
     setErrors(x => { const n = { ...x }; delete n[k]; return n; });
   };
 
+  /** Submit. */
   const submit = async (e) => {
     e.preventDefault();
     const found = {};

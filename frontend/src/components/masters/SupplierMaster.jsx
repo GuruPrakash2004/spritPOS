@@ -13,6 +13,7 @@ const FALLBACK = [
   { key: 'name', label: 'Supplier Name', required: true },
 ];
 
+/** Renders the supplier master component. */
 export default function SupplierMaster() {
   const { company } = useCompanyProfile();
   const startNew = useMemo(() => new URLSearchParams(window.location.search).has('new'), []);

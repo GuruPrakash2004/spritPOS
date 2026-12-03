@@ -29,6 +29,7 @@ ADD, EDIT, DELETE, PRINT, VIEW = 1, 2, 3, 4, 5
 
 
 def _flag(rights: str, pos: int) -> bool:
+    """Flag."""
     return len(rights) >= pos and rights[pos - 1] == "1"
 
 

@@ -9,6 +9,7 @@
 // the rest (Sl No, Item, QOH, Total Item Amt: no designer row) stay where the web put them. With no definition (offline, no
 // designer rows) the columns are exactly `base`.
 
+/** Apply grid definition. */
 export function applyGridDefinition(base, screen, keep = new Set()) {
   const detail = new Map((screen?.fields ?? [])
     .filter(f => String(f.section).toLowerCase() === 'detail')

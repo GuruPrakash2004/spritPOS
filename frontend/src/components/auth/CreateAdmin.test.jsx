@@ -8,6 +8,7 @@ import CreateAdmin from './CreateAdmin'
 
 vi.mock('../../lib/secureField', () => ({ encryptSecret: async (p, f) => `enc:${f}:${p}` }))
 
+/** Json. */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 let fetchMock
 

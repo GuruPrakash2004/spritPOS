@@ -2,6 +2,7 @@
 
 import DefinedExtras from '../masters/DefinedExtras';
 
+/** Renders the bill extras component. */
 export default function BillExtras({ bill, idPrefix, title = 'Additional details' }) {
   if (!bill.fields.length && !bill.changed) return null;
   return (

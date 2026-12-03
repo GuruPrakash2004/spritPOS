@@ -29,6 +29,7 @@ def usable_file(defn: dict) -> str:
 
 
 def _text(v) -> str:
+    """Text."""
     if v is None:
         return ""
     if isinstance(v, float):
@@ -70,10 +71,12 @@ def render(name: str, from_date: date, to_date: date, flt: dict, user: dict, pri
         raise HTTPException(409, "This report's name can't be used as a print selection.")
 
     def insert(cur, row: dict, table: str) -> None:
+        """Insert."""
         cols = list(row)
         cur.execute(f"INSERT INTO dbo.{table} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", tuple(row.values()))
 
     def clear(cur) -> None:
+        """Clear."""
         cur.execute("DELETE FROM dbo.RptUDR WHERE RptName = ? AND UserName = ?", (name[:150], tag))
         cur.execute("DELETE FROM dbo.RptUDRHeading WHERE RptName = ? AND UserName = ?", (name[:150], tag))
 

@@ -14,11 +14,16 @@ import { useLayoutEffect, useRef } from 'react';
 export const GRID_OUTLINE = 'border-collapse [&_th]:border [&_th]:border-line [&_td]:border [&_td]:border-line-soft';
 
 const MIN = 40, MAX = 700;
+/** Store key. */
 const storeKey = (key) => `vlqms_grid_${key}`;
+/** Read. */
 const read = (key) => { try { return JSON.parse(localStorage.getItem(storeKey(key)) || '{}') || {}; } catch { return {}; } };
+/** Write. */
 const write = (key, value) => { try { localStorage.setItem(storeKey(key), JSON.stringify(value)); } catch { /* not remembered */ } };
+/** Id of. */
 const idOf = (th) => (th.getAttribute('data-col') || th.textContent || '').trim();
 
+/** Use resizable table. */
 export function useResizableTable(key) {
   const ref = useRef(null);
 
@@ -47,6 +52,7 @@ export function useResizableTable(key) {
     }
   });
 
+  /** On mouse down. */
   const onMouseDown = (e) => {
     const grip = e.target instanceof Element ? e.target.closest('[data-grip]') : null;
     const table = ref.current;
@@ -60,13 +66,16 @@ export function useResizableTable(key) {
     table.style.tableLayout = 'fixed';
     table.style.minWidth = '0';
     const id = idOf(th), startX = e.clientX, startW = widths[id];
+    /** Total. */
     const total = () => Object.values(widths).reduce((n, w) => n + w, 0);
     table.style.width = `${total()}px`;
+    /** Move. */
     const move = (ev) => {
       widths[id] = Math.max(MIN, Math.min(MAX, Math.round(startW + ev.clientX - startX)));
       th.style.width = `${widths[id]}px`;
       table.style.width = `${total()}px`;
     };
+    /** Up. */
     const up = () => {
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
@@ -76,6 +85,7 @@ export function useResizableTable(key) {
     window.addEventListener('mouseup', up);
   };
 
+  /** On double click. */
   const onDoubleClick = (e) => {
     if (!(e.target instanceof Element) || !e.target.closest('[data-grip]')) return;
     const table = ref.current;

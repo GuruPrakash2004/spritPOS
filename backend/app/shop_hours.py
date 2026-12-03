@@ -16,6 +16,7 @@ DEFAULT_CLOSE = time(22, 30)
 
 
 def _time(name: str, default: time) -> time:
+    """Time."""
     raw = os.environ.get(name, "").strip()
     try:
         h, m = raw.split(":")
@@ -25,10 +26,12 @@ def _time(name: str, default: time) -> time:
 
 
 def hours() -> tuple[time, time]:
+    """Hours."""
     return _time("SHOP_OPEN_TIME", DEFAULT_OPEN), _time("SHOP_CLOSE_TIME", DEFAULT_CLOSE)
 
 
 def _label(t: time) -> str:
+    """Label."""
     return t.strftime("%I:%M %p").lstrip("0")
 
 

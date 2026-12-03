@@ -90,18 +90,21 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
     # ------------------------------------------------------------ helpers
 
     def secret() -> bytes:
+        """Secret."""
         try:
             return s.link_secret()
         except OSError:
             raise HTTPException(503, "The link secret is missing: run  uv run python -m app.cli new-link-secret")
 
     def current_user(request: Request) -> User | None:
+        """Current user."""
         try:
             return read_session(request.cookies.get(COOKIE), s.link_secret())
         except OSError:
             return None
 
     def need_user(request: Request) -> User:
+        """Need user."""
         user = current_user(request)
         if user is None:
             raise HTTPException(401, "Your session has ended. Open the page again from the application.")
@@ -109,10 +112,12 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     def need_post(request: Request) -> None:
         # a page of this module always sends this header; a form or link on another site cannot
+        """Need post."""
         if request.headers.get("x-md-request") != "1":
             raise HTTPException(403, "Request refused.")
 
     def can_transfer(user: User) -> bool:
+        """Can transfer."""
         return user.has_any(s.admin_roles | s.transfer_roles)
 
     def embedded(request: Request | None) -> bool:
@@ -120,6 +125,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
         return request is not None and request.query_params.get("embed") == "1"
 
     def page(name: str, title: str, user: User | None, extra: dict | None = None, embed: bool = False) -> HTMLResponse:
+        """Page."""
         theme = {"mode": s.theme, "palette": s.palette, "font": s.font, **(user.theme if user else {})}
         body = (WEB / name).read_text(encoding="utf-8")
         values = {"TITLE": title, "APP": s.name, "BASE": s.base_path, "BACK": (s.base_path + "/?embed=1") if embed else s.back_url,
@@ -132,12 +138,14 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
                                            "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin"})
 
     def signed_out(reason: str = "Open this page from the application's menu.") -> HTMLResponse:
+        """Signed out."""
         return page("signed-out.html", "Sign in from the application", None, {"REASON": reason})
 
     # ------------------------------------------------------------ sign-in
 
     @r.get("/auth")
     def auth(request: Request, t: str = "", next: str = ""):
+        """Auth."""
         try:
             user = read_link_token(t, secret(), s.token_minutes)
         except LinkError as e:
@@ -154,6 +162,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.get("/signout")
     def signout():
+        """Signout."""
         resp = RedirectResponse(s.back_url, status_code=303)
         resp.delete_cookie(COOKIE, path=s.base_path or "/")
         return resp
@@ -162,6 +171,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.get("/")
     def dashboard_page(request: Request):
+        """Dashboard page."""
         user = current_user(request)
         if user is None:
             return signed_out()
@@ -171,6 +181,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.get("/transfer")
     def transfer_page(request: Request):
+        """Transfer page."""
         user = current_user(request)
         if user is None:
             return signed_out()
@@ -178,6 +189,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.get("/settings")
     def settings_page(request: Request):
+        """Settings page."""
         user = current_user(request)
         if user is None:
             return signed_out()
@@ -187,6 +199,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.get("/static/{name}")
     def static(name: str):
+        """Static."""
         f = (WEB / name).resolve()
         if f.parent != WEB.resolve() or not f.is_file() or f.suffix not in STATIC_TYPES:
             raise HTTPException(404)
@@ -197,6 +210,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
     @r.get("/health")
     def health():
         # no secrets: when the sheet was last filled and when the insights model was last trained
+        """Health."""
         try:
             fresh = fresh_settings()
             return {"ok": True, "lastRun": store.last_run(), "model": store.model_info(fresh.instance),
@@ -208,6 +222,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/transfer/state", dependencies=[Depends(need_post)])
     def transfer_state(user: User = Depends(need_user)):
+        """Transfer state."""
         if not can_transfer(user):
             return {"Error_": NOT_ALLOWED}
         fresh = fresh_settings()         # picks up config changes without a restart
@@ -219,12 +234,14 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/transfer/progress", dependencies=[Depends(need_post)])
     def transfer_progress(user: User = Depends(need_user)):
+        """Transfer progress."""
         if not can_transfer(user):
             raise HTTPException(403, NOT_ALLOWED)
         return transfer.current()
 
     @r.post("/api/transfer/start", dependencies=[Depends(need_post)])
     def transfer_start(args: StartArgs, user: User = Depends(need_user)):
+        """Transfer start."""
         if not can_transfer(user):
             return {"Ok": False, "Message": NOT_ALLOWED}
         fresh = fresh_settings()
@@ -255,6 +272,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
         return fresh, cfg, datasets
 
     def build_screen(query: ScreenQuery, user: User, refresh: bool = False, reveal: str = ""):
+        """Build screen."""
         loaded = load_dashboard()
         if isinstance(loaded, dict):
             return loaded
@@ -274,6 +292,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
             by_tab = {d.tab.lower(): d for d in datasets}
 
             def decrypt(tab: str, column: str, row: list):
+                """Decrypt."""
                 d, t = by_tab.get(tab.lower()), snap.tabs.get(tab.lower())
                 if d is None or t is None or any(k not in t.index for k in d.key):
                     return None
@@ -287,6 +306,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/dashboard/screen", dependencies=[Depends(need_post)])
     def dashboard_screen(args: ScreenArgs, user: User = Depends(need_user)):
+        """Dashboard screen."""
         return build_screen(args.query, user, refresh=args.refresh)
 
     def warm():
@@ -308,16 +328,19 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/pin/status", dependencies=[Depends(need_post)])
     def pin_status(user: User = Depends(need_user)):
+        """Pin status."""
         return {"Ok": True, **pins.status(user.id)}
 
     @r.post("/api/pin/set", dependencies=[Depends(need_post)])
     def pin_set(args: PinArgs, user: User = Depends(need_user)):
+        """Pin set."""
         out = pins.set_pin(user.id, args.current, args.pin, args.confirm)
         store.audit(user.id, user.name, "PIN set" if out.ok else "PIN set refused", "" if out.ok else out.message)
         return {"Ok": out.ok, "Message": out.message}
 
     @r.post("/api/confidential/reveal", dependencies=[Depends(need_post)])
     def reveal(args: RevealArgs, user: User = Depends(need_user)):
+        """Reveal."""
         out = pins.check(user.id, args.pin)
         if not out.ok:
             store.audit(user.id, user.name, "PIN wrong", out.message)
@@ -334,10 +357,12 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
     # ------------------------------------------------------------ access requests
 
     def approver(user: User, cfg) -> bool:
+        """Approver."""
         return user.has_any(s.admin_roles) or user.has_any(cfg.access.approvers)
 
     @r.post("/api/requests/ask", dependencies=[Depends(need_post)])
     def ask(args: AskArgs, user: User = Depends(need_user)):
+        """Ask."""
         loaded = load_dashboard()
         if isinstance(loaded, dict):
             return {"Ok": False, "Message": loaded["Error_"]}
@@ -360,10 +385,12 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/requests/mine", dependencies=[Depends(need_post)])
     def mine(user: User = Depends(need_user)):
+        """Mine."""
         return {"Items": store.my_requests(user.id)}
 
     @r.post("/api/requests/pending", dependencies=[Depends(need_post)])
     def pending(user: User = Depends(need_user)):
+        """Pending."""
         loaded = load_dashboard()
         if isinstance(loaded, dict) or not approver(user, loaded[1]):
             return {"Items": [], "Error_": "Only approvers can see requests."}
@@ -372,6 +399,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/requests/decide", dependencies=[Depends(need_post)])
     def decide(args: DecideArgs, user: User = Depends(need_user)):
+        """Decide."""
         loaded = load_dashboard()
         if isinstance(loaded, dict) or not approver(user, loaded[1]):
             return {"Ok": False, "Message": "Only approvers can decide requests."}
@@ -389,11 +417,13 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
     # ------------------------------------------------------------ settings page (admin)
 
     def need_admin(user: User) -> None:
+        """Need admin."""
         if not user.has_any(s.admin_roles):
             raise HTTPException(403, "Only the administrator can change the settings.")
 
     @r.post("/api/settings/get", dependencies=[Depends(need_post)])
     def settings_get(user: User = Depends(need_user)):
+        """Settings get."""
         need_admin(user)
         fresh = fresh_settings()
         cache = fresh.cache_minutes
@@ -409,6 +439,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/settings/save", dependencies=[Depends(need_post)])
     def settings_save(args: SettingsArgs, user: User = Depends(need_user)):
+        """Settings save."""
         need_admin(user)
         sheet = parse_sheet(args.sheet) if args.sheet.strip() else ""
         if args.sheet.strip() and not sheet:
@@ -440,6 +471,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/settings/test", dependencies=[Depends(need_post)])
     def settings_test(args: SettingsArgs, user: User = Depends(need_user)):
+        """Settings test."""
         need_admin(user)
         fresh = fresh_settings()
         sheet = parse_sheet(args.sheet)
@@ -463,6 +495,7 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/settings/create-key", dependencies=[Depends(need_post)])
     def settings_create_key(user: User = Depends(need_user)):
+        """Settings create key."""
         need_admin(user)
         fresh = fresh_settings()
         if fresh.encryption_key.exists():
@@ -476,12 +509,14 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
 
     @r.post("/api/audit", dependencies=[Depends(need_post)])
     def audit_log(user: User = Depends(need_user)):
+        """Audit log."""
         if not user.has_any(s.admin_roles):
             raise HTTPException(403, "Only the administrator can see the audit log.")
         return {"Items": store.audit_recent()}
 
     @r.post("/api/me", dependencies=[Depends(need_post)])
     def me(user: User = Depends(need_user)):
+        """Me."""
         return {"Name": user.name, "CanTransfer": can_transfer(user), "IsAdmin": user.has_any(s.admin_roles)}
 
     app.include_router(r)
@@ -489,10 +524,12 @@ def create_app(settings: Settings | None = None, reload_settings=None) -> FastAP
     if s.base_path:
         @app.get(s.base_path, include_in_schema=False)
         def base_without_slash():
+            """Base without slash."""
             return RedirectResponse(s.base_path + "/", status_code=308)
 
     @app.exception_handler(HTTPException)
     def http_error(request: Request, exc: HTTPException):
+        """Http error."""
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
     return app

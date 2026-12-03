@@ -16,6 +16,7 @@ import { pageHeader, pageSub, pageTitle, panel } from '../../lib/styles';
 import DateInput from '../common/DateInput';
 
 // The button that opens a "Select [Multiple] ..." window: shows "All ..." when nothing is ticked, the one name, or "N selected".
+/** Renders the pick button component. */
 function PickButton({ id, text, onClick }) {
   return (
     <button type="button" id={id} onClick={onClick} aria-haspopup="dialog" className={`${field} flex items-center justify-between gap-2 text-left`}>
@@ -24,6 +25,7 @@ function PickButton({ id, text, onClick }) {
   );
 }
 // The exe's "Selected Item" / "Selected Package" boxes: what was picked, one per line, each removable.
+/** Renders the selected list component. */
 function SelectedList({ title, names, onRemove }) {
   return (
     <section aria-label={title} className={`${panel} max-h-40 overflow-auto`}>
@@ -38,10 +40,14 @@ function SelectedList({ title, names, onRemove }) {
     </section>
   );
 }
+/** Combo key. */
 const comboKey = (view, rate, opt) => `vlqms_sb_cols_${view}_${rate}_${opt.values ? 'V' : opt.litres ? 'L' : ''}`;
+/** Picked text. */
 const pickedText = (keys, nameOf) => (keys.length === 1 ? nameOf(keys[0]) : `${keys.length} selected`);
+/** Fmt date. */
 const fmtDate = (iso) => iso.split('-').reverse().join('/');
 
+/** Renders the stock balance report component. */
 export default function StockBalanceReport() {
   const [formats, setFormats] = useState([]);
   const day = todayIso();
@@ -61,6 +67,7 @@ export default function StockBalanceReport() {
   const [running, setRunning] = useState(false);
   const [resultOpen, setResultOpen] = useState(false);
   const [shown, setShown] = useState(null);   // what the open result window was loaded with: { view, rate, opt, from, to }
+  /** Flip. */
   const flip = k => e => setOpt(o => ({ ...o, [k]: e.target.checked }));
 
   // FIFO / Wt.Avg Rate appear when Show Value is ticked (the exe shows them for Closing Balance With Detailed; here Closing Balance Only values at them too),
@@ -69,6 +76,7 @@ export default function StockBalanceReport() {
   const fifoOk = warOk || view === 'group';
   const rateNow = (rate === 'war' && !warOk) || (rate === 'fifo' && !fifoOk) ? 'pur' : rate;
 
+  /** Run view. */
   const runView = () => {
     const sent = { view, rate: rateNow, opt, from, to, picks: { groups: groupSel.join(','), items: itemSel.join(',') } };
     setShown(sent);
@@ -108,14 +116,17 @@ export default function StockBalanceReport() {
   // Print Zero Stock Items (a button of the result window): the desktop's RptZBItem.rpt in the same print window as the other Stock Balance prints.
   const [zeroFormats, setZeroFormats] = useState(null);   // the .rpt names while that window is open
   const [zeroPrinter, setZeroPrinter] = useState('');   // the printer of its Print Settings entry (a UtlOption row for RptZBItem.rpt), if any
+  /** Print zero. */
   const printZero = () => {
     getZeroStockFormats().then(f => {
       if (f.formats.length) { setZeroPrinter(f.option?.printer || ''); setZeroFormats(f.formats); }
       else toast.error('RptZBItem.rpt is not in the report folder. Copy it from the desktop report folder into backend/Rpts.');
     }).catch(e => toast.error(errorText(e)));
   };
+  /** Item name. */
   const itemName = (code) => itemList.find(i => i.code === code)?.name || code;
   const groupText = !groupSel.length ? 'All groups' : groupSel.length === 1 ? groupLabel(groupSel[0]) : `${groupSel.length} selected`;
+  /** Radio. */
   const radio = (value, text) => (
     <label key={value} className="flex items-center gap-1.5 text-xs">
       <input type="radio" name="sb-rate" className="accent-accent" value={value} checked={rateNow === value} onChange={() => setRate(value)} />{text}

@@ -20,6 +20,7 @@ export const loadPasswordRules = () => {
 /** Use these rules now (Admin Master (Security) after saving Login Settings). */
 export const setPasswordRules = (r) => { rules = { ...DEFAULT, ...r }; loading = Promise.resolve(rules); };
 
+/** Password problem. */
 export const passwordProblem = (password, user) => {
   const n = Math.max(8, rules.min_length);
   if (password.length < n) return `Password must be at least ${n} characters`;

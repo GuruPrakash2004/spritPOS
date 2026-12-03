@@ -37,6 +37,7 @@ COMPANY_COLUMNS = {"compid", "compname", "address1", "address2", "address3", "te
 
 
 def load_company() -> None:
+    """Load company."""
     row = db.fetchone("SELECT TOP 1 * FROM MstComp WHERE CompID = 1") or db.fetchone("SELECT TOP 1 * FROM MstComp")
     if row:
         from . import schema_meta
@@ -79,6 +80,7 @@ def reload_items() -> None:
 
 
 def load_items() -> None:
+    """Load items."""
     _nonstk = _optional("MstITEM", ("NonStkable",), "i.")   # a client without the column reads NULL
     rows = db.fetchall(f"""
         SELECT
@@ -160,6 +162,7 @@ def load_packages() -> None:
 
 
 def load_customers() -> None:
+    """Load customers."""
     rows = db.fetchall("""
         SELECT c.CUSTID, c.CUSTCODE, c.CUSTNAME, c.MOBNO, c.CARDNO, c.SENDSMS, c.InActive, c.GSTNO, u.CURCODE
         FROM MstCUST c LEFT JOIN MstCUR u ON u.CURID = c.CURID
@@ -185,6 +188,7 @@ def load_customers() -> None:
 
 
 def load_suppliers() -> None:
+    """Load suppliers."""
     rows = db.fetchall("""
         SELECT SUPPID, SUPPCODE, SUPPNAME, GSTNO, City, InActive
         FROM MstSUPP
@@ -204,6 +208,7 @@ def load_suppliers() -> None:
 
 
 def load_item_groups() -> None:
+    """Load item groups."""
     rows = db.fetchall(f"""
         SELECT ITEMGROUPID, ITEMGROUPCODE, ITEMGROUPNAME, LOYALTY, LiqItem, InActive{_optional("MstITEMGROUP", ("Authorised", "GroupOrderBy"))}
         FROM MstITEMGROUP
@@ -227,6 +232,7 @@ def load_item_groups() -> None:
 
 
 def load_brands() -> None:
+    """Load brands."""
     rows = db.fetchall("""
         SELECT BRANDID, BRANDCODE, BRANDNAME, InActive
         FROM MstBrand
@@ -262,6 +268,7 @@ def load_simple_masters() -> None:
 
 
 def load_uoms() -> None:
+    """Load uoms."""
     rows = db.fetchall(f"""
         SELECT UOMID, UOMCODE, UOMNAME, InActive{_optional("MstUOM", ("Decimals",))}
         FROM MstUOM
@@ -289,6 +296,7 @@ def load_fin_year() -> None:
 
 
 def load_ledger_groups() -> None:
+    """Load ledger groups."""
     rows = db.fetchall("""
         SELECT LEDGROUPID, LEDGROUPCODE, LEDGROUPNAME
         FROM MstLedgroup
@@ -302,6 +310,7 @@ def load_ledger_groups() -> None:
 
 
 def load_ledgers() -> None:
+    """Load ledgers."""
     rows = db.fetchall("""
         SELECT l.LEDID, l.LEDCODE, l.LEDNAME, g.LEDGROUPCODE, g.LEDGROUPNAME
         FROM MstLed l
@@ -373,6 +382,7 @@ def _role_for(user_code: str, role_code: str, role_name: str) -> str:
 
 
 def load_users() -> None:
+    """Load users."""
     rows = db.fetchall("""
         SELECT u.UserID, u.UserCode, u.LoginPwd, u.UserName, u.Inactive, u.Authorised, r.ROLECODE, r.ROLENAME
         FROM MstUser u
@@ -797,6 +807,7 @@ def _doc_line(item_by_id: dict, item_id, qty: float, rate: float, amount: float 
 
 
 def _totals(lines: list[dict], net: float | None = None) -> dict:
+    """Totals."""
     basic = round(sum(l["amount"] for l in lines), 2)
     return {"qty": sum(l["qty"] for l in lines), "basic": basic, "cgst": 0, "sgst": 0, "net": basic if net is None else net,
             "litres": round(sum(l["litres"] for l in lines), 3)}
@@ -820,12 +831,14 @@ def load_desktop_documents(limit: int = 5000) -> None:
     rate_of = lambda code: store.ITEMS.get(code, {}).get("purchase_rate", 0.0)   # noqa: E731
 
     def run(name: str, fn) -> None:
+        """Run."""
         try:
             fn()
         except Exception as e:  # noqa: BLE001 - this client's database lacks the table, or has it differently
             logger.warning("%s not loaded: %s", name, str(e)[:160])
 
     def sales_returns():
+        """Sales returns."""
         rows = db.fetchall(f"""
             WITH R AS (SELECT TOP {int(limit)} SRID, SRNO, PrintSRNO, SRDate, Cancelled, AddedBy, TOTAMT FROM TrnHdrSR WITH (NOLOCK) ORDER BY SRID DESC)
             SELECT h.SRID, h.SRNO, h.PrintSRNO, h.SRDate, h.Cancelled, h.AddedBy, h.TOTAMT, d.ITEMID, d.SRQty, d.SRRate, d.SRAmt, d.SRQTYINLTRS
@@ -843,6 +856,7 @@ def load_desktop_documents(limit: int = 5000) -> None:
         logger.info("Loaded %d desktop sales returns", len(docs))
 
     def stock_deductions():
+        """Stock deductions."""
         rows = db.fetchall(f"""
             WITH R AS (SELECT TOP {int(limit)} STKDEDID, STKDEDNO, PrintSTKDEDNO, STKDEDDate, Cancelled, AddedBy FROM TrnHdrSTKDED WITH (NOLOCK) ORDER BY STKDEDID DESC)
             SELECT h.STKDEDID, h.STKDEDNO, h.PrintSTKDEDNO, h.STKDEDDate, h.Cancelled, h.AddedBy, d.ITEMID, d.STKDEDQty, d.STKDEDQTYINLTRS
@@ -860,6 +874,7 @@ def load_desktop_documents(limit: int = 5000) -> None:
         logger.info("Loaded %d desktop stock deductions", len(docs))
 
     def purchase_indents():
+        """Purchase indents."""
         rows = db.fetchall(f"""
             WITH R AS (SELECT TOP {int(limit)} PIID, PINO, PrintPINO, PIDate, SUPPID, PartyName, Cancelled, AddedBy, RMKS, GRNDTOT FROM TrnHdrPI WITH (NOLOCK) ORDER BY PIID DESC)
             SELECT h.PIID, h.PINO, h.PrintPINO, h.PIDate, h.PartyName, su.SUPPCODE, h.Cancelled, h.AddedBy, h.RMKS, h.GRNDTOT, d.ITEMID, d.PIQty, d.PIRate, d.PIAmt
@@ -877,6 +892,7 @@ def load_desktop_documents(limit: int = 5000) -> None:
         logger.info("Loaded %d desktop purchase indents", len(docs))
 
     def closing_stock():
+        """Closing stock."""
         rows = db.fetchall(f"""
             WITH R AS (SELECT TOP {int(limit)} CSEID, CSENO, PrintCSENO, CSEDate, ASONDT, INVNO FROM TrnHdrCSE WITH (NOLOCK) ORDER BY CSEID DESC)
             SELECT h.CSEID, h.CSENO, h.PrintCSENO, h.CSEDate, h.ASONDT, h.INVNO, d.ITEMID, d.OPQTY, d.CLQTY, d.INVQTY
@@ -896,6 +912,7 @@ def load_desktop_documents(limit: int = 5000) -> None:
         logger.info("Loaded %d desktop closing stock entries", len(docs))
 
     def physical_stock():
+        """Physical stock."""
         rows = db.fetchall(f"""
             WITH R AS (SELECT TOP {int(limit)} PSEID, PSEDATE, SYSNAME, USERNAME FROM TrnHdrPSE WITH (NOLOCK) ORDER BY PSEID DESC)
             SELECT h.PSEID, h.PSEDATE, h.SYSNAME, h.USERNAME, d.ItemID, d.PRate, d.MRate, d.ClQty, d.QOH, d.DiffQty, d.PBNO, d.StkDedNo

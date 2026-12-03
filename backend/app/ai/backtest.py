@@ -33,6 +33,7 @@ Method = Callable[[list[list[float]], list[bool]], list[list[float]]]
 
 
 def current_formula(histories, _acc):
+    """Current formula."""
     out = []
     for h in histories:
         w = fc.demand(h)[-CURRENT_WINDOW:]
@@ -41,23 +42,28 @@ def current_formula(histories, _acc):
 
 
 def dow_method(histories, _acc):
+    """Dow method."""
     return [fc.dow_wma(h, date.today()) for h in histories]
 
 
 def tsb_method(histories, _acc):
+    """Tsb method."""
     return [[fc.tsb(h)] * HORIZON for h in histories]
 
 
 def croston_method(histories, _acc):
+    """Croston method."""
     return [[fc.croston(h)] * HORIZON for h in histories]
 
 
 def chronos_method(histories, _acc):
+    """Chronos method."""
     from . import model_forecast
     return model_forecast._predict(histories, HORIZON)
 
 
 def default_methods(use_model: bool = True) -> dict[str, Method]:
+    """Default methods."""
     m = {"current": current_formula, "dow_wma": dow_method, "tsb": tsb_method, "croston": croston_method}
     if use_model:
         m["chronos"] = chronos_method
@@ -65,6 +71,7 @@ def default_methods(use_model: bool = True) -> dict[str, Method]:
 
 
 def cover_days(cfg: reorder.ReorderConfig) -> int:
+    """Cover days."""
     return math.ceil(cfg.lead_time_days + cfg.cover_days)
 
 
@@ -115,6 +122,7 @@ def run(series: dict[str, list[float]], accessory: dict[str, bool], end: date, m
 
 
 def aggregate(rows: list[dict]) -> list[dict]:
+    """Aggregate."""
     groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for r in rows:
         groups[(r["class"], r["method"])].append(r)
@@ -148,6 +156,7 @@ def winners(agg: list[dict]) -> dict[str, dict]:
 
 
 def summary(agg: list[dict], end: date, days: int, step: int) -> str:
+    """Summary."""
     lines = [f"Backtest to {end.isoformat()}: origins every {step} days over the last {days} days, 14-day forecasts.", ""]
     for cls, w in winners(agg).items():
         lines.append(f"{cls}: most accurate = {w['most_accurate']}; fewest missed stockouts = {w['fewest_stockouts']}")

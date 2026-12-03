@@ -16,6 +16,7 @@ import { primaryButton, secondaryButton } from '../../lib/styles';
 
 // forced: the password has expired (Login Settings / Password reset date), so it must be changed before anything
 // else; there is no Cancel.
+/** Renders the change password dialog component. */
 export default function ChangePasswordDialog({ user, onClose, forced = false }) {
   useEffect(() => { loadPasswordRules(); }, []);
   const [current, setCurrent] = useState('');
@@ -24,6 +25,7 @@ export default function ChangePasswordDialog({ user, onClose, forced = false }) 
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
+  /** Submit. */
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
@@ -59,6 +61,7 @@ export default function ChangePasswordDialog({ user, onClose, forced = false }) 
       .finally(() => setSaving(false));
   };
 
+  /** Clear. */
   const clear = (key) => setErrors(prev => ({ ...prev, [key]: undefined }));
 
   return (

@@ -35,11 +35,14 @@ export async function detectAgent(force = false) {
 /** What is known about the agent right now, with no waiting (null until it has been found); `warmAgent()` looks again in the background.
  *  A save or a print uses these, so the probe of 127.0.0.1 can never hold up billing. */
 export const agentNow = () => seen.agent;
+/** Warm agent. */
 export const warmAgent = () => { void detectAgent(); };
 // Found as soon as the page loads, so the first print after sign-in already knows whether this PC has the agent.
 if (typeof window !== 'undefined' && import.meta.env?.MODE !== 'test') warmAgent();
 
+/** Saved printer. */
 export const savedPrinter = () => { try { return localStorage.getItem(PRINTER_KEY) || ''; } catch { return ''; } };
+/** Remember printer. */
 export const rememberPrinter = (value) => { try { localStorage.setItem(PRINTER_KEY, value); } catch { /* not remembered */ } };
 
 /** The printer of this PC a direct print should use: the one picked last on this PC, else its default printer; '' when no agent / no printer. */

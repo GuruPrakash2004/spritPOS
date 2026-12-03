@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { hiddenModules } from './menuAliases'
 
+/** Row. */
 const row = (caption, show) => ({ caption, show })
 
 describe('hiddenModules', () => {

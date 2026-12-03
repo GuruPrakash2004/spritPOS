@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getDesignerSnapshot, loadMenu, subscribeDesigner } from '../lib/designerStore';
 import { hiddenModules } from '../lib/menuAliases';
 
+/** Use menu hidden. */
 export function useMenuHidden() {
   const { changes } = useSyncExternalStore(subscribeDesigner, getDesignerSnapshot);
   const [hidden, setHidden] = useState(() => new Set());

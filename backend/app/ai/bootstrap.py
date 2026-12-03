@@ -31,6 +31,7 @@ def ensure_schema() -> None:
 
 
 def run_once() -> None:
+    """Run once."""
     ensure_schema()
     result = sales_history.refresh()
     logger.info("AI sales history: %s", result)
@@ -38,6 +39,7 @@ def run_once() -> None:
 
 
 def _loop() -> None:
+    """Loop."""
     while True:
         try:
             if not db.is_db_available():     # the data is still loading, or the database is not set up yet

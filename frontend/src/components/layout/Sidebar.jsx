@@ -39,19 +39,25 @@ const BRANCH_ICONS = {
   'Supplier Related': Truck, 'Others': FolderTree, 'Transactions': ArrowLeftRight, 'Reports': BarChart2, 'Tools': Wrench,
   'Utilities': SlidersHorizontal, 'More': FolderTree,
 };
+/** Icon for. */
 const iconFor = (name) => ICONS[name] ?? (name.includes('Litres') ? Droplets : name.startsWith('Stock') ? Boxes : /Report|Sales|Purchase|Loyalty|Excise|Profit|Ageing|Reports/.test(name) ? BarChart2 : FolderTree);
 
 const STORE = 'vlqms_nav_open';
 const DEFAULT_OPEN = ['Inventory', 'Inventory/Masters', 'Inventory/Transactions'];
+/** Read open. */
 const readOpen = () => {
   try { const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null'); if (Array.isArray(saved)) return new Set(saved); } catch { /* use the default */ }
   return new Set(DEFAULT_OPEN);
 };
+/** Write open. */
 const writeOpen = (set) => { try { localStorage.setItem(STORE, JSON.stringify([...set])); } catch { /* just not remembered */ } };
 
+/** Leaf name. */
 const leafName = (n) => (typeof n === 'string' ? n : n.name);
+/** Is branch. */
 const isBranch = (n) => typeof n !== 'string' && Array.isArray(n.children);
 // The branch keys ("Inventory", "Inventory/Masters", ...) that lead to a module.
+/** Branches of. */
 function branchesOf(nodes, name, parent = '') {
   for (const n of nodes) {
     if (isBranch(n)) {
@@ -62,9 +68,11 @@ function branchesOf(nodes, name, parent = '') {
   }
   return null;
 }
+/** Names in. */
 const namesIn = (nodes) => nodes.flatMap(n => (isBranch(n) ? namesIn(n.children) : [leafName(n)]));
 
 // A real link: a plain click switches screen in this tab; middle-click or Ctrl/Cmd-click opens it in a new tab.
+/** Renders the sidebar item component. */
 const SidebarItem = ({ icon, label, module, href, onClick, active, collapsed, depth = 0 }) => (
   <a
     href={href}
@@ -86,9 +94,11 @@ const SidebarItem = ({ icon, label, module, href, onClick, active, collapsed, de
   </a>
 );
 
+/** Renders the sidebar component. */
 export default function Sidebar({ isOpen, activeTab, onClose, onOpenModule, canOpen: mayOpen, collapsed = false, onToggleCollapse }) {
   // The desktop's menu (MstMenu) decides which screens are listed; the screen that is open always is.
   const menuHidden = useMenuHidden();
+  /** Can open. */
   const canOpen = (name) => mayOpen(name) && (name === activeTab || !menuHidden.has(String(name).toLowerCase()));
   const [open, setOpenState] = useState(() => {
     const s = readOpen();
@@ -103,12 +113,14 @@ export default function Sidebar({ isOpen, activeTab, onClose, onOpenModule, canO
     if (trail?.some(k => !open.has(k))) setOpenState(new Set([...open, ...trail]));
   }
 
+  /** Tree. */
   const tree = (() => {
     const placed = new Set(namesIn(NAV_TREE));
     const more = MODULE_GROUPS.flatMap(g => g.modules).filter(n => !placed.has(n) && n !== ADMIN_MASTER);
     return more.length ? [...NAV_TREE, { label: 'More', children: more }] : NAV_TREE;
   })();
 
+  /** Toggle. */
   const toggle = (key, to) => {
     const next = new Set(open);
     if (to ?? !next.has(key)) next.add(key); else next.delete(key);
@@ -116,6 +128,7 @@ export default function Sidebar({ isOpen, activeTab, onClose, onOpenModule, canO
     setOpenState(next);
   };
 
+  /** Leaf. */
   const leaf = (n, depth) => {
     const name = leafName(n);
     if (!canOpen(name)) return null;
@@ -124,6 +137,7 @@ export default function Sidebar({ isOpen, activeTab, onClose, onOpenModule, canO
       onClick={() => onOpenModule(name)} active={activeTab === name} collapsed={collapsed} depth={depth} />;
   };
 
+  /** Branch. */
   const branch = (n, depth, parent) => {
     const key = parent ? `${parent}/${n.label}` : n.label;
     const kids = n.children.map(c => (isBranch(c) ? branch(c, depth + 1, key) : leaf(c, depth + 1))).filter(Boolean);
@@ -151,6 +165,7 @@ export default function Sidebar({ isOpen, activeTab, onClose, onOpenModule, canO
   // A section's icon opens the full menu on that section; a single screen (Dashboard, About, Admin) opens as usual.
   const SECTION_ICONS = { Masters: Database, Transactions: FileText, Reports: BarChart2, Tools: SquareTerminal, Utilities: SlidersHorizontal, More: FolderTree };
   const sections = tree.flatMap(n => (isBranch(n) && n.label === 'Inventory' ? n.children.map(c => ({ node: c, key: `Inventory/${c.label}` })) : [{ node: n, key: isBranch(n) ? n.label : '' }]));
+  /** Flat. */
   const flat = () => sections.map(({ node, key }) => {
     if (!isBranch(node)) return leaf(node, 0);
     if (!namesIn(node.children).some(canOpen)) return null;
@@ -165,6 +180,7 @@ export default function Sidebar({ isOpen, activeTab, onClose, onOpenModule, canO
   });
 
   // ↑/↓ move between the visible links and branch buttons.
+  /** Nav keys. */
   const navKeys = (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const all = [...e.currentTarget.querySelectorAll('[data-nav]')];

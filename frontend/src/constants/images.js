@@ -60,6 +60,7 @@ export const IMAGES = {
 // A photo plus the CSS object-position that keeps its subject in view when the card crops it
 // (the "Timeless Craft" and "Pure Class" posters have headline text at the top, so show the bottom).
  
+/** Photo. */
 const photo = (src, position = 'center') => ({ src, position });
 
 
@@ -110,6 +111,7 @@ const ALL_PHOTOS = [
 
 // Which drink category an item belongs to, from its group and name (e.g. group "SCOTCH", "BEER",
 // "SOFT DRINKS"). Order matters: "soft drinks" must not fall into a liquor bucket.
+/** Category of. */
 function categoryOf(text) {
   if (/soft drink|soda|cola|thums|pepsi|sprite|water|juice|energy/.test(text)) return 'soft';
   if (/lighter|cigar|tobacco|accessor|opener|non[- ]?liquor/.test(text)) return 'accessory';
@@ -125,13 +127,16 @@ function categoryOf(text) {
 }
 
 // Small stable string hash, so the same item always starts at the same point in its pool.
+/** Hash. */
 const hash = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+/** Rotate. */
 const rotate = (list, by) => list.map((_, i) => list[(i + by) % list.length]);
 
 
 
 // Best photos for one item, best first: its brand photo, Softvent's featured photos for its category,
 // then its category pool (rotated per item), then every other photo.
+/** Product photo candidates. */
 export function productPhotoCandidates(item) {
   const text = `${item.group ?? ''} ${item.name} ${item.code ?? ''}`.toLowerCase();
   const category = categoryOf(text);
@@ -142,6 +147,7 @@ export function productPhotoCandidates(item) {
 
 // One photo per item with no repeats among `items` (e.g. the 4 restock cards). Items earlier in the
 // list get first pick; later ones fall back to the next-best unused photo.
+/** Distinct product photos. */
 export function distinctProductPhotos(items) {
   const used = new Set();
   return items.map(item => {
@@ -153,6 +159,7 @@ export function distinctProductPhotos(items) {
 }
 
 // Single best photo URL for an item (repeats are possible; use distinctProductPhotos for a set).
+/** Product image. */
 export function productImage(groupOrName, nameOrCode) {
   return productPhotoCandidates({ name: `${groupOrName} ${nameOrCode ?? ''}` })[0].src;
 }

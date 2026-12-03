@@ -20,12 +20,14 @@ MIN_LENGTH = 8
 
 
 def hash_password(password: str) -> str:
+    """Hash password."""
     salt = secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, ITERATIONS)
     return f"{ALGORITHM}${ITERATIONS}${_b64(salt)}${_b64(digest)}"
 
 
 def verify_password(password: str, stored: str | None) -> bool:
+    """Verify password."""
     if not stored:
         return False
     try:
@@ -51,4 +53,5 @@ def password_problem(password: str, user: str) -> str | None:
 
 
 def _b64(raw: bytes) -> str:
+    """B64."""
     return base64.b64encode(raw).decode()

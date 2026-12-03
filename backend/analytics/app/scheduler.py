@@ -18,10 +18,12 @@ CHECK_SECONDS = 30
 
 
 def valid_time(value: str) -> bool:
+    """Valid time."""
     return bool(HHMM.match(value or ""))
 
 
 def due(overrides: dict[str, str], now: dt.datetime) -> bool:
+    """Due."""
     at = overrides.get("daily_at", "")
     return valid_time(at) and now.strftime("%H:%M") >= at and overrides.get("auto_last_day", "") != now.strftime("%Y-%m-%d")
 
@@ -43,7 +45,9 @@ def tick(fresh_settings, now: dt.datetime | None = None) -> str:
 
 
 def start(fresh_settings) -> threading.Thread:
+    """Start."""
     def loop():
+        """Loop."""
         while True:
             try:
                 tick(fresh_settings)

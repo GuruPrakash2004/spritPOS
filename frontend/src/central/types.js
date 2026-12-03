@@ -35,5 +35,7 @@
 
 /** A shop that hasn't sent anything for this long is shown as not syncing. */
 export const STALE_MINUTES = 30;
+/** Is stale. */
 export const isStale = (iso) => !iso || Date.now() - new Date(iso).getTime() > STALE_MINUTES * 60_000;
+/** When. */
 export const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'Never');

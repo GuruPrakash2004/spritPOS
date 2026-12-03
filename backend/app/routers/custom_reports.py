@@ -25,6 +25,7 @@ _filters: ContextVar[dict[str, set[str]]] = ContextVar("filters", default={})
 
 
 def _col(key: str, label: str, align: str = L) -> dict:
+    """Col."""
     return {"key": key, "label": label, "align": align}
 
 
@@ -59,10 +60,12 @@ def _docs(kind: str, f: date, t: date, statuses: tuple[str, ...] | None = None) 
 
 
 def _lines(kind: str, f: date, t: date) -> list[tuple[dict, dict]]:
+    """Lines."""
     return [(d, ln) for d in _docs(kind, f, t) for ln in d["lines"]]
 
 
 def _item(code: str) -> dict:
+    """Item."""
     return store.ITEMS.get(code, {})
 
 
@@ -81,11 +84,13 @@ QTY = [_col("qty", "Qty (Btl)", R), _col("litres", "Litres", R), _col("amount", 
 
 
 def _month(d: dict) -> str:
+    """Month."""
     return d["date"][:7]
 
 
 # ---------- Expense ----------
 def expense_ledger(f, t):
+    """Expense ledger."""
     rows = [{"date": d["date"], "doc_no": d["doc_no"], "ledger": store.LEDGERS.get(l["ledger"], {}).get("name", l["ledger"]),
              "narration": l.get("narration", ""), "paid_from": d.get("paid_from", ""), "amount": l["amount"]}
             for d in _docs("expense", f, t) for l in d["lines"]]
@@ -94,6 +99,7 @@ def expense_ledger(f, t):
 
 
 def expense_summary(f, t):
+    """Expense summary."""
     tot = defaultdict(float)
     for d in _docs("expense", f, t):
         for l in d["lines"]:
@@ -103,6 +109,7 @@ def expense_summary(f, t):
 
 # ---------- Purchase ----------
 def grn_wise(f, t):
+    """Grn wise."""
     rows = [{"date": d["date"], "doc_no": d["doc_no"], "supplier": d["supplier"], "inv_no": d.get("supplier_inv_no", ""),
              "type": d.get("purchase_type", "Purchase"), "qty": d["totals"]["qty"],
              "litres": d["totals"].get("litres", round(sum(l.get("litres", 0) for l in d["lines"]), 3)),
@@ -113,11 +120,13 @@ def grn_wise(f, t):
 
 
 def purchase_day_group(f, t):
+    """Purchase day group."""
     rows = _group(_lines("purchase_bill", f, t), lambda d, l: {"date": d["date"], "group": _item(l["item_code"]).get("group", "")})
     return [_col("date", "Date"), _col("group", "Item Group"), *QTY], rows
 
 
 def supplier_bill_wise(f, t):
+    """Supplier bill wise."""
     rows = [{"supplier": d["supplier"], "inv_no": d.get("supplier_inv_no", ""), "inv_date": d.get("supplier_inv_date", ""), "doc_no": d["doc_no"],
              "inv_value": d.get("supplier_inv_value", 0), "amount": d["totals"]["net"]} for d in _docs("purchase_bill", f, t)]
     rows.sort(key=lambda r: r["supplier"])
@@ -126,11 +135,14 @@ def supplier_bill_wise(f, t):
 
 
 def _item_cols(*first):
+    """Item cols."""
     return [*first, _col("item_code", "Item Code"), _col("item_name", "Item Name"), *QTY]
 
 
 def _by_item(kind, extra=lambda d: {}):
+    """By item."""
     def run(f, t):
+        """Run."""
         rows = _group(_lines(kind, f, t), lambda d, l: {**extra(d), "item_code": l["item_code"], "item_name": l["item_name"]})
         firsts = [_col(k, {"date": "Date", "doc_no": "Doc No", "month": "Month"}[k]) for k in extra({"date": "", "doc_no": ""})]
         return _item_cols(*firsts), rows
@@ -138,6 +150,7 @@ def _by_item(kind, extra=lambda d: {}):
 
 
 def mrp_rates(f, t):
+    """Mrp rates."""
     rows = [{"item_code": i["code"], "item_name": i["name"], "group": i["group"], "package": i["package"],
              "purchase_rate": i["purchase_rate"], "mrp": i["mrp"]} for i in store.ITEMS.values()
             if not _filters.get().get("group") or i["group"] in _filters.get()["group"]]
@@ -146,7 +159,9 @@ def mrp_rates(f, t):
 
 
 def _month_summary(kind):
+    """Month summary."""
     def run(f, t):
+        """Run."""
         tot: dict[str, dict] = {}
         for d in _docs(kind, f, t):
             r = tot.setdefault(_month(d), {"month": _month(d), "bills": 0, "qty": 0, "litres": 0.0, "amount": 0.0})
@@ -160,6 +175,7 @@ def _month_summary(kind):
 
 # ---------- Sales ----------
 def _bill_row(d):
+    """Bill row."""
     return {"date": d["date"], "time": d.get("time", ""), "doc_no": d["doc_no"], "counter": d["counter"], "customer": d["customer"],
             "payment": d["payment_type"], "qty": d["totals"]["qty"], "litres": d["totals"]["litres"], "amount": d["totals"]["net"]}
 
@@ -169,10 +185,12 @@ BILL_COLS = [_col("date", "Date"), _col("time", "Time"), _col("doc_no", "Invoice
 
 
 def sales_bill_wise(f, t):
+    """Sales bill wise."""
     return BILL_COLS, [_bill_row(d) for d in _docs("sales_invoice", f, t)]
 
 
 def cancelled_invoices(f, t):
+    """Cancelled invoices."""
     rows = [_bill_row(d) | {"remarks": d.get("cancel_remarks", "")} for d in _docs("sales_invoice", f, t, ("CANCELLED",))]
     return [*BILL_COLS, _col("remarks", "Cancel Remarks")], rows
 
@@ -180,6 +198,7 @@ def cancelled_invoices(f, t):
 def _sales_by(label: str, key):
     """Bill-level roll-up (counter, day, month, salesperson, hour)."""
     def run(f, t):
+        """Run."""
         tot: dict[str, dict] = {}
         for d in _docs("sales_invoice", f, t):
             k = key(d) or "-"
@@ -193,17 +212,20 @@ def _sales_by(label: str, key):
 
 
 def sales_group_wise(f, t):
+    """Sales group wise."""
     rows = _group(_lines("sales_invoice", f, t), lambda d, l: {"group": _item(l["item_code"]).get("group", "")})
     return [_col("group", "Item Group"), *QTY], rows
 
 
 def sales_package_wise(f, t):
+    """Sales package wise."""
     rows = _group(_lines("sales_invoice", f, t), lambda d, l: {"package": _item(l["item_code"]).get("package", ""),
                                                                "item_code": l["item_code"], "item_name": l["item_name"]})
     return [_col("package", "Package"), *_item_cols()], rows
 
 
 def sales_other_payment(f, t):
+    """Sales other payment."""
     rows = [{"date": d["date"], "doc_no": d["doc_no"], **{k: d["payment"].get(k, 0) for k in ("cash", "card", "upi", "credit")},
              "amount": d["totals"]["net"]} for d in _docs("sales_invoice", f, t)]
     return [_col("date", "Date"), _col("doc_no", "Invoice No"), _col("cash", "Cash", R), _col("card", "Card", R),
@@ -211,6 +233,7 @@ def sales_other_payment(f, t):
 
 
 def sales_return_day(f, t):
+    """Sales return day."""
     tot: dict[str, dict] = {}
     for d in _docs("sales_return", f, t):
         r = tot.setdefault(d["date"], {"date": d["date"], "returns": 0, "qty": 0, "litres": 0.0, "amount": 0.0})
@@ -222,6 +245,7 @@ def sales_return_day(f, t):
 
 
 def sales_return_list(f, t):
+    """Sales return list."""
     rows = [{"date": d["date"], "doc_no": d["doc_no"], "against": d.get("against_invoice") or "", "customer": d["customer"],
              "qty": d["totals"]["qty"], "litres": d["totals"]["litres"], "amount": d["totals"]["net"]} for d in _docs("sales_return", f, t)]
     return [_col("date", "Date"), _col("doc_no", "Return No"), _col("against", "Against Invoice"), _col("customer", "Customer"),
@@ -271,6 +295,7 @@ def allowed_reports(current_user: dict = Depends(get_current_user)):
 
 
 def _check_report_right(user: dict, name: str) -> None:
+    """Check report right."""
     if not security.can_run_report(user, name):
         raise HTTPException(403, f"You are not allowed to view '{name}' (Admin Master (Security) → Report Rights)")
 
@@ -279,6 +304,7 @@ def _check_report_right(user: dict, name: str) -> None:
 def run_report(name: str, from_date: date, to_date: date, ledger: list[str] = Query([]),
                supplier: list[str] = Query([]), group: list[str] = Query([]), ff: list[str] = Query([]),
                current_user: dict = Depends(get_current_user)):
+    """Run report."""
     _check_report_right(current_user, name)
     if from_date > to_date:
         raise HTTPException(422, "From Date cannot be after To Date")
@@ -314,6 +340,7 @@ def report_filters(name: str, current_user: dict = Depends(get_current_user)):
 
 @router.get("/filter-values")
 def report_filter_values(name: str, field: str, current_user: dict = Depends(get_current_user)):
+    """Report filter values."""
     _check_report_right(current_user, name)
     defn = custom_engine.definition(name)
     if not defn:
@@ -357,6 +384,7 @@ _email_log: dict[str, list[float]] = defaultdict(list)
 
 
 def _check_email_rate(user: str) -> None:
+    """Check email rate."""
     now = time.monotonic()
     _email_log[user] = [t for t in _email_log[user] if now - t < EMAIL_WINDOW]
     if len(_email_log[user]) >= EMAIL_LIMIT:

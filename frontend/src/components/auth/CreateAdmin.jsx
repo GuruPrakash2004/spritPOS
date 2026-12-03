@@ -13,14 +13,17 @@ import { InlineError } from '../common/FormErrorSummary';
 
 const ORDER = ['user', 'password', 'confirm'];
 
+/** Renders the create admin component. */
 export default function CreateAdmin({ inputClass, labelClass, onDone }) {
   const [f, setF] = useState({ user: '', password: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  /** Set. */
   const set = (k, v) => { setF(x => ({ ...x, [k]: v })); setErrors(e => ({ ...e, [k]: undefined })); setError(''); };
 
+  /** Submit. */
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
@@ -46,6 +49,7 @@ export default function CreateAdmin({ inputClass, labelClass, onDone }) {
     }
   };
 
+  /** Input. */
   const input = (k, label, props = {}) => (
     <div>
       <label htmlFor={`adm-${k}`} className={labelClass}>{label}</label>

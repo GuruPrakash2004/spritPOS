@@ -23,10 +23,12 @@ def fresh_write_lock():
 
 
 def bill(item, qty=1, **extra):
+    """Bill."""
     return {"date": TODAY, "counter": "counter10", "salesperson": "GURU", "lines": [{"item_code": item, "bottles": qty}], **extra}
 
 
 async def qoh(client, code):
+    """Qoh."""
     return (await client.get(f"/masters/items/{code}")).json()["qoh"]
 
 
@@ -44,6 +46,7 @@ async def test_concurrent_sales_never_oversell(client):
 
 
 async def test_concurrent_bills_get_unique_numbers_and_exact_stock(client):
+    """Test concurrent bills get unique numbers and exact stock."""
     before = int(await qoh(client, "VIN-750"))
     n = min(N, before)
 
@@ -56,6 +59,7 @@ async def test_concurrent_bills_get_unique_numbers_and_exact_stock(client):
 
 
 async def test_same_idempotency_key_sent_many_times_saves_once(client):
+    """Test same idempotency key sent many times saves once."""
     before = int(await qoh(client, "RC-750"))
     headers = {"Idempotency-Key": "stress-key-1"}
 
@@ -68,6 +72,7 @@ async def test_same_idempotency_key_sent_many_times_saves_once(client):
 
 
 async def test_cancel_and_sell_race_keeps_stock_consistent(client):
+    """Test cancel and sell race keeps stock consistent."""
     start = int(await qoh(client, "VIN-750"))
     made = [(await client.post("/transactions/sales-invoice", json=bill("VIN-750", 2))).json() for _ in range(10)]
     assert await qoh(client, "VIN-750") == start - 20
@@ -82,6 +87,7 @@ async def test_cancel_and_sell_race_keeps_stock_consistent(client):
 
 
 async def test_double_cancel_returns_stock_once(client):
+    """Test double cancel returns stock once."""
     start = int(await qoh(client, "RC-750"))
     inv = (await client.post("/transactions/sales-invoice", json=bill("RC-750", 3))).json()
 
@@ -92,6 +98,7 @@ async def test_double_cancel_returns_stock_once(client):
 
 
 async def test_stock_ledger_matches_item_qoh_after_a_burst(client):
+    """Test stock ledger matches item qoh after a burst."""
     code = "RC-750"
     before = int(await qoh(client, code))
     n = min(60, before)
@@ -105,6 +112,7 @@ async def test_stock_ledger_matches_item_qoh_after_a_burst(client):
 
 @pytest.mark.parametrize("path", ["/masters/items", "/masters/customers", "/transactions/sales-invoice", "/reports/dsr?on=" + TODAY])
 async def test_read_endpoints_hold_up_under_parallel_load(client, path):
+    """Test read endpoints hold up under parallel load."""
     t = time.perf_counter()
     res = await asyncio.gather(*[client.get(path) for _ in range(N)])
     secs = time.perf_counter() - t
@@ -135,6 +143,7 @@ async def test_mixed_traffic_for_a_busy_counter(client):
 
 
 async def test_bad_input_flood_is_refused_not_crashed(client):
+    """Test bad input flood is refused not crashed."""
     junk = [
         {}, {"lines": None}, {"lines": [{}]}, {"lines": [{"item_code": "X" * 5000, "bottles": 1}]},
         {"date": "not-a-date", "lines": [{"item_code": "VIN-750", "bottles": 1}]},
@@ -148,6 +157,7 @@ async def test_bad_input_flood_is_refused_not_crashed(client):
 
 
 async def test_login_flood_locks_out_and_does_not_hang(client):
+    """Test login flood locks out and does not hang."""
     from conftest import enc
     res = await asyncio.gather(*[client.post("/auth/login", json={"user": "RAVI", "password": enc("wrong-pass-1")}) for _ in range(40)])
 

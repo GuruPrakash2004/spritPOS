@@ -13,11 +13,13 @@ import { SkeletonTableRows } from '../../common/Skeleton';
 const IDS = ['ai-cases', 'ai-loose', 'ai-rate', 'ai-selling', 'ai-aroed'];
 const box = 'rounded-md border border-line bg-surface/60 p-3';
 const rowLabel = 'w-28 shrink-0 text-xs font-medium text-stone-700 dark:text-stone-200';
+/** Focus id. */
 const focusId = (id) => setTimeout(() => { const el = document.getElementById(id); el?.focus(); el?.select?.(); }, 0);
 
 // "Add Item Into Purchase Bill" (legacy frmTrnPBAddItem): search the liquor items, pick one, then enter the cases and loose
 // bottles; Total Bottles and Amount follow. F12 or OK adds the row, Esc closes. `items` are the liquor items (with their
 // STOCK_ITEMS index as `stock`); `minMarginPct` is Global Settings PurSellVarPer (the selling price must be that % above cost).
+/** Renders the item lookup modal component. */
 export function ItemLookupModal({ items, minMarginPct = 0, onAdd, onClose }) {
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
@@ -45,11 +47,13 @@ export function ItemLookupModal({ items, minMarginPct = 0, onAdd, onClose }) {
   const lowMargin = minMarginPct > 0 && variation < minMarginPct;
 
   // Typing the Total Bottles works out the cases (by the item's bottles per case) and the loose bottles.
+  /** Set total bottles. */
   const setTotalBottles = (v) => {
     const t = Math.max(0, Math.floor(Number(v)) || 0);
     setCases(t ? String(Math.floor(t / perCase)) : ''); setLoose(t ? String(t % perCase) : ''); setError('');
   };
 
+  /** Choose. */
   const choose = (item) => {
     if (!item) return;
     setPicked(item);
@@ -58,7 +62,9 @@ export function ItemLookupModal({ items, minMarginPct = 0, onAdd, onClose }) {
     setCases(''); setLoose(''); setAroed(''); setError('');
     focusId('ai-cases');
   };
+  /** Clear. */
   const clear = () => { setText(''); setPicked(null); setAt(0); setError(''); focusId('ai-search'); };
+  /** Add. */
   const add = () => {
     if (!picked) return choose(matches[current]);
     if (total <= 0) { setError('Enter the cases or loose bottles.'); focusId('ai-cases'); return; }
@@ -67,15 +73,18 @@ export function ItemLookupModal({ items, minMarginPct = 0, onAdd, onClose }) {
   };
 
   // F12 adds from any field; Enter in the fields moves on (it must not reach the screen's own Enter-to-next-field behind).
+  /** Dialog keys. */
   const dialogKeys = (e) => {
     if (e.key === 'F12') { e.preventDefault(); e.stopPropagation(); add(); }
     else if (e.key === 'Enter') e.stopPropagation();
   };
+  /** Field keys. */
   const fieldKeys = (i) => (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     if (i < IDS.length - 1) focusId(IDS[i + 1]); else add();
   };
+  /** Number input. */
   const numberInput = (i, id, value, set, extra = '') => (
     <input id={id} type="number" min={0} step="any" value={value} onChange={e => { set(e.target.value); setError(''); }}
       onFocus={e => e.target.select()} onKeyDown={fieldKeys(i)} className={`${field} w-28 py-1 text-right tabular-nums ${extra}`} />
@@ -150,6 +159,7 @@ export function ItemLookupModal({ items, minMarginPct = 0, onAdd, onClose }) {
 // next item, "Add & close" (F12) adds and closes, Esc closes. F4 still opens the older one-window "Add Item Into Purchase Bill" (ItemLookupModal).
 const LINE_IDS = ['al-cases', 'al-loose', 'al-total', 'al-rate', 'al-selling'];
 
+/** Renders the add line item modal component. */
 export function AddLineItemModal({ items, minMarginPct = 0, onAdd, onClose }) {
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
@@ -176,11 +186,13 @@ export function AddLineItemModal({ items, minMarginPct = 0, onAdd, onClose }) {
   const amount = Math.round(total * (Number(rate) || 0) * 100) / 100;
   const variation = Number(rate) > 0 ? ((Number(selling) || 0) - Number(rate)) / Number(rate) * 100 : 0;
   const lowMargin = minMarginPct > 0 && variation < minMarginPct;
+  /** Set total bottles. */
   const setTotalBottles = (v) => {
     const t = Math.max(0, Math.floor(Number(v)) || 0);
     setCases(t ? String(Math.floor(t / perCase)) : ''); setLoose(t ? String(t % perCase) : ''); setError('');
   };
 
+  /** Choose. */
   const choose = (item) => {
     if (!item) return;
     setPicked(item);
@@ -189,6 +201,7 @@ export function AddLineItemModal({ items, minMarginPct = 0, onAdd, onClose }) {
     setCases(''); setLoose(''); setError('');
     focusId('al-cases');
   };
+  /** Submit. */
   const submit = (keepOpen) => {
     if (!picked) { choose(matches[current]); return; }
     if (total <= 0) { setError('Enter the cases or loose bottles.'); focusId('al-cases'); return; }
@@ -196,15 +209,18 @@ export function AddLineItemModal({ items, minMarginPct = 0, onAdd, onClose }) {
     onAdd({ stock: picked.stock, qty: total, rate: Number(rate) }, keepOpen);
     if (keepOpen) { setAdded(n => n + 1); setPicked(null); setText(''); setAt(0); setCases(''); setLoose(''); setError(''); focusId('al-search'); }
   };
+  /** Dialog keys. */
   const dialogKeys = (e) => {
     if (e.key === 'F12') { e.preventDefault(); e.stopPropagation(); submit(false); }
     else if (e.key === 'Enter') e.stopPropagation();   // must not reach the screen's own Enter-to-next-field behind
   };
+  /** Field keys. */
   const fieldKeys = (i) => (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     if (i < LINE_IDS.length - 1) focusId(LINE_IDS[i + 1]); else submit(true);
   };
+  /** Input box. */
   const inputBox = (i, id, label, value, onChange, { prefix, required } = {}) => (
     <div>
       <label htmlFor={id} className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">{label}{required && <span className="ml-0.5 text-red-600" aria-hidden="true"> *</span>}</label>
@@ -307,6 +323,7 @@ export function AddLineItemModal({ items, minMarginPct = 0, onAdd, onClose }) {
   );
 }
 
+/** Renders the copy from modal component. */
 export function CopyFromModal({ indents, onCopy, onClose }
 
 ) {
@@ -335,12 +352,14 @@ export function CopyFromModal({ indents, onCopy, onClose }
   );
 }
 
+/** Renders the add supplier modal component. */
 export function AddSupplierModal({ saving, onSave, onClose }
 
 ) {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const ready = name.trim() !== '' && !saving;
+  /** Submit. */
   const submit = () => { if (ready) onSave(name.trim().toUpperCase(), address.trim()); };
   return (
     <Modal

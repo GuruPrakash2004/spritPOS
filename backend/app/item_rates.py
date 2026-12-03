@@ -16,6 +16,7 @@ logger = logging.getLogger("vlqms.item_rates")
 
 
 def _num(v) -> float:
+    """Num."""
     try:
         return float(v or 0)
     except (TypeError, ValueError):

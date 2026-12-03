@@ -24,11 +24,13 @@ _IDENT = re.compile(r"^[A-Za-z0-9_ ]{1,128}$")   # a table name asked for the co
 
 
 def _need_db() -> None:
+    """Need db."""
     if not sqlstore.db_usable():
         raise HTTPException(503, f"Delete Linkage Updation needs the shop's database. {sqlstore.db_problem()}")
 
 
 def _s(v) -> str:
+    """S."""
     return "" if v is None else str(v).strip()
 
 

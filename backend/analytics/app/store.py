@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS audit (
 
 @contextmanager
 def connect():
+    """Connect."""
     DB_FILE.parent.mkdir(exist_ok=True)
     with _lock:
         conn = sqlite3.connect(DB_FILE)
@@ -86,21 +87,25 @@ def connect():
 
 
 def now_text() -> str:
+    """Now text."""
     return time.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def add_run(instance: str, started_by: str) -> int:
+    """Add run."""
     with connect() as c:
         return c.execute("INSERT INTO runs (instance, started_on, started_by) VALUES (?, ?, ?)",
                          (instance, now_text(), started_by)).lastrowid
 
 
 def end_run(run_id: int, status: str, summary: str) -> None:
+    """End run."""
     with connect() as c:
         c.execute("UPDATE runs SET finished_on = ?, status = ?, summary = ? WHERE id = ?", (now_text(), status, summary, run_id))
 
 
 def last_run_text(instance: str) -> str:
+    """Last run text."""
     with connect() as c:
         # a run left "running" by a restart is shown as interrupted
         row = c.execute("SELECT started_on, status FROM runs WHERE instance = ? ORDER BY id DESC LIMIT 1", (instance,)).fetchone()
@@ -125,6 +130,7 @@ def audit(user_id: str, user_name: str, action: str, detail: str = "") -> None:
 
 
 def audit_recent(limit: int = 200) -> list[dict]:
+    """Audit recent."""
     with connect() as c:
         rows = c.execute("SELECT at, user_id, user_name, action, detail FROM audit ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return [{"At": r[0], "UserId": r[1], "User": r[2], "Action": r[3], "Detail": r[4]} for r in rows]
@@ -144,6 +150,7 @@ def setting_overrides() -> dict[str, str]:
 
 
 def save_settings(values: dict[str, str], by: str) -> None:
+    """Save settings."""
     with connect() as c:
         for k, v in values.items():
             if k in EDITABLE:
@@ -155,24 +162,28 @@ def save_settings(values: dict[str, str], by: str) -> None:
 # ------------------------------------------------------------ access requests
 
 def add_request(user_id: str, user_name: str, permission: str, reason: str, hours: int) -> int:
+    """Add request."""
     with connect() as c:
         return c.execute("INSERT INTO requests (user_id, user_name, permission, reason, hours, requested_on) VALUES (?, ?, ?, ?, ?, ?)",
                          (user_id, user_name, permission, reason, hours, now_text())).lastrowid
 
 
 def has_open_request(user_id: str, permission: str) -> bool:
+    """Has open request."""
     with connect() as c:
         return c.execute("SELECT COUNT(*) FROM requests WHERE user_id = ? AND permission = ? AND (status = 'PENDING' OR "
                          "(status = 'APPROVED' AND expires > ?))", (user_id, permission, int(time.time()))).fetchone()[0] > 0
 
 
 def permission_name(permission: str) -> str:
+    """Permission name."""
     if permission == "confidential":
         return "Confidential details"
     return f"Names and details in {permission[6:]}" if permission.startswith("named:") else permission
 
 
 def _request_row(r) -> dict:
+    """Request row."""
     return {"RequestID": r[0], "UserId": r[1], "Requester": r[2], "Permission": r[3], "PermissionName": permission_name(r[3]),
             "Reason": r[4], "Hours": r[5],
             "Status": r[6], "RequestedOn": r[7][:16], "DecidedBy": r[8] or "", "Note": r[9] or ""}
@@ -182,18 +193,21 @@ _REQUEST_COLUMNS = "id, user_id, user_name, permission, reason, hours, status, r
 
 
 def my_requests(user_id: str, limit: int = 20) -> list[dict]:
+    """My requests."""
     with connect() as c:
         rows = c.execute(f"SELECT {_REQUEST_COLUMNS} FROM requests WHERE user_id = ? ORDER BY id DESC LIMIT ?", (user_id, limit)).fetchall()
     return [_request_row(r) for r in rows]
 
 
 def pending_requests() -> list[dict]:
+    """Pending requests."""
     with connect() as c:
         rows = c.execute(f"SELECT {_REQUEST_COLUMNS} FROM requests WHERE status = 'PENDING' ORDER BY id").fetchall()
     return [_request_row(r) for r in rows]
 
 
 def get_request(request_id: int) -> dict | None:
+    """Get request."""
     with connect() as c:
         r = c.execute(f"SELECT {_REQUEST_COLUMNS} FROM requests WHERE id = ?", (request_id,)).fetchone()
     return _request_row(r) if r else None
@@ -233,6 +247,7 @@ def use_token_once(jti: str, expires: int) -> bool:
 # ------------------------------------------------------------ management insights (trained model)
 
 def get_model(instance: str) -> dict | None:
+    """Get model."""
     import json
     with connect() as c:
         row = c.execute("SELECT body FROM insights_model WHERE instance = ?", (instance,)).fetchone()
@@ -243,6 +258,7 @@ def get_model(instance: str) -> dict | None:
 
 
 def save_model(instance: str, model: dict) -> None:
+    """Save model."""
     import json
     with connect() as c:
         c.execute("INSERT INTO insights_model (instance, as_of, trained_on, body) VALUES (?, ?, ?, ?) "
@@ -258,6 +274,7 @@ def model_info(instance: str) -> dict:
 
 
 def last_run() -> dict:
+    """Last run."""
     with connect() as c:
         row = c.execute("SELECT started_on, finished_on, status FROM runs ORDER BY id DESC LIMIT 1").fetchone()
     return {} if not row else {"started_on": row[0], "finished_on": row[1], "status": row[2]}

@@ -17,9 +17,11 @@ import DateInput from '../common/DateInput';
 
 
 
+/** Month start. */
 const monthStart = () => `${todayIso().slice(0, 8)}01`;
 
 // Shared frame for the API reports: filter row → Run → table with totals, Print and Export Excel.
+/** Renders the report shell component. */
 export default function ReportShell({ title, subtitle, endpoint, filters, columns }
 
 ) {
@@ -65,6 +67,7 @@ export default function ReportShell({ title, subtitle, endpoint, filters, column
     }
   }, [filters]);
 
+  /** Run. */
   const run = () => {
     const params = {};
     if (filters.includes('on')) params[endpoint.includes('ageing') ? 'as_on' : 'on'] = on;
@@ -83,11 +86,13 @@ export default function ReportShell({ title, subtitle, endpoint, filters, column
       .finally(() => setRunning(false));
   };
 
+  /** Format. */
   const format = (c, v) =>
     v === undefined || v === '' ? '—' : c.kind === 'money' ? money(Number(v)) : c.kind === 'number' ? String(Number(Number(v).toFixed(3))) : c.key === 'group' ? groupLabel(v) : String(v);
 
   const pager = usePage(rows ?? []);
 
+  /** Export csv. */
   const exportCsv = () => {
     if (!rows) return;
     downloadXls(title.replace(/\s+/g, '_'), title, '', shown.map(c => ({ key: c.key, label: c.label })), rows);
@@ -104,6 +109,7 @@ export default function ReportShell({ title, subtitle, endpoint, filters, column
     return true;
   });
   const totals = shown.map(c => (c.total && rows && !filters.includes('brandwise') ? rows.reduce((acc, r) => acc + (Number(r[c.key]) || 0), 0) : null));
+  /** Num. */
   const num = (c) => c.kind && c.kind !== 'text';
 
   return (

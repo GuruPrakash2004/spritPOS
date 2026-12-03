@@ -5,6 +5,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePdfPreview } from './usePdfPreview';
 
+/** Reply. */
 const reply = (text) => ({ blob: async () => new Blob([text]), headers: new Headers({ 'X-Page-Size': '100,50' }) });
 
 describe('usePdfPreview', () => {

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { downloadXls, downloadXlsRows, setExportCompany } from './xlsExport';
 
+/** Capture. */
 async function capture(run) {
   let blob, name;
   URL.createObjectURL = vi.fn(b => { blob = b; return 'blob:x'; });
@@ -10,6 +11,7 @@ async function capture(run) {
   await run();
   return { blob, name };
 }
+/** Sheet rows. */
 const sheetRows = async (blob) => {
   const XLSX = await import('@e965/xlsx');
   const book = XLSX.read(new Uint8Array(await blob.arrayBuffer()), { type: 'array' });

@@ -36,6 +36,7 @@ def _master_paths() -> dict[str, str]:
 
 @router.get("/designer/docs")
 async def docs(user: dict = Depends(get_current_user)):
+    """Docs."""
     paths = _master_paths()
     return [{"doc_id": int(d["DocID"]), "name": str(d.get("DocName") or ""), "type": str(d.get("DocType") or ""),
              "short_form": str(d.get("DocShForm") or ""), "header_table": str(d.get("HdrTblName") or ""),
@@ -46,6 +47,7 @@ async def docs(user: dict = Depends(get_current_user)):
 
 @router.get("/designer/screen/{doc_id}")
 async def screen(doc_id: int, user: dict = Depends(get_current_user)):
+    """Screen."""
     result = await run_in_threadpool(schema_meta.screen, doc_id)
     if result is None:
         raise HTTPException(404, "No such screen in the Doc Designer.")
@@ -192,6 +194,7 @@ async def events(request: Request, user: dict = Depends(get_current_user)):
     GET /designer/version when the stream is not available. Needs the Bearer token, so the browser reads it with fetch
     rather than EventSource."""
     async def stream():
+        """Stream."""
         sent, quiet = None, 0.0
         yield "retry: 5000\n\n"
         while not await request.is_disconnected():

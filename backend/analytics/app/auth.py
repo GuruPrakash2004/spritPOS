@@ -22,10 +22,12 @@ _THEME_MODES = {"light", "dark"}
 
 
 def _b64(data: bytes) -> str:
+    """B64."""
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
 def _unb64(text: str) -> bytes:
+    """Unb64."""
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
@@ -50,10 +52,12 @@ class User:
     expires: int = 0
 
     def has_any(self, roles: set[str]) -> bool:
+        """Has any."""
         return bool(self.roles & roles)
 
 
 def _clean_theme(raw) -> dict:
+    """Clean theme."""
     if not isinstance(raw, dict):
         return {}
     out = {}
@@ -67,6 +71,7 @@ def _clean_theme(raw) -> dict:
 
 
 def read_link_token(token: str, secret: bytes, max_minutes: int) -> User:
+    """Read link token."""
     try:
         head, body, sig = token.split(".")
         expected = _b64(hmac.new(secret, f"{head}.{body}".encode("ascii"), hashlib.sha256).digest())
@@ -99,10 +104,12 @@ def read_link_token(token: str, secret: bytes, max_minutes: int) -> User:
 # ------------------------------------------------------------ session cookie
 
 def _session_key(secret: bytes) -> bytes:
+    """Session key."""
     return hmac.new(secret, b"md-session-cookie", hashlib.sha256).digest()
 
 
 def make_session(user: User, secret: bytes, hours: int) -> str:
+    """Make session."""
     data = {"id": user.id, "name": user.name, "roles": sorted(user.roles), "theme": user.theme,
             "exp": int(time.time()) + hours * 3600}
     body = _b64(json.dumps(data, separators=(",", ":")).encode())
@@ -110,6 +117,7 @@ def make_session(user: User, secret: bytes, hours: int) -> str:
 
 
 def read_session(cookie: str | None, secret: bytes) -> User | None:
+    """Read session."""
     if not cookie or "." not in cookie:
         return None
     body, sig = cookie.rsplit(".", 1)

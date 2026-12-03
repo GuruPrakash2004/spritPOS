@@ -25,10 +25,12 @@ MAX_BYTES = 20 * 1024 * 1024
 
 
 def _slug(stem: str) -> str:
+    """Slug."""
     return re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")
 
 
 def _manuals() -> dict[str, Path]:
+    """Manuals."""
     if not MANUAL_DIR.is_dir():
         return {}
     return {_slug(p.stem): p for p in sorted(MANUAL_DIR.glob("*.pdf")) if p.is_file()}
@@ -36,11 +38,13 @@ def _manuals() -> dict[str, Path]:
 
 @router.get("")
 def list_manuals(user: dict = Depends(get_current_user)):
+    """List manuals."""
     return [{"id": mid, "title": p.stem, "file_name": p.name, "size": p.stat().st_size, "updated": int(p.stat().st_mtime)} for mid, p in _manuals().items()]
 
 
 @router.get("/{manual_id}/file")
 def get_manual(manual_id: str, download: bool = False, user: dict = Depends(get_current_user)):
+    """Get manual."""
     path = _manuals().get(manual_id)
     if not path:
         raise HTTPException(404, "Manual not found")

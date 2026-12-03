@@ -23,14 +23,17 @@ NOT_LIQUOR = {"", "OTHERS"}
 
 
 def _items_of(group: str) -> list[dict]:
+    """Items of."""
     return [i for i in store.ITEMS.values() if i.get("group") == group]
 
 
 def _marks(n: int) -> str:
+    """Marks."""
     return ",".join("?" * n)
 
 
 def _ids(group: str) -> list[int]:
+    """Ids."""
     rows = db.fetchall("SELECT i.ItemID FROM MstItem i JOIN MstItemGroup g ON g.ItemGroupID = i.ItemGroupID WHERE g.ItemGroupCode = ?", (group,))
     return [int(r["ItemID"]) for r in rows]
 
@@ -50,6 +53,7 @@ def _web_activity(codes: set[str]) -> list[str]:
 
 
 def _counts(ids: list[int]) -> dict:
+    """Counts."""
     if not ids:
         return {"sales_bills": 0, "sales_lines": 0, "purchase_bills": 0, "purchase_lines": 0, "stock_rows": 0, "first_sale": None}
     m = _marks(len(ids))
@@ -64,6 +68,7 @@ def _counts(ids: list[int]) -> dict:
 
 
 def preview(group: str) -> dict:
+    """Preview."""
     if not sqlstore.enabled():
         raise HTTPException(503, "The database is offline")
     if group not in store.ITEM_GROUPS:
@@ -85,6 +90,7 @@ def preview(group: str) -> dict:
 
 
 def delete(group: str, confirm: str, user: dict) -> dict:
+    """Delete."""
     if confirm.strip() != group:
         raise HTTPException(422, f"Type the item group code ({group}) to confirm")
     info = preview(group)
@@ -125,11 +131,13 @@ def delete(group: str, confirm: str, user: dict) -> dict:
 # ─── Carry Over (the form's second tab: "Carry Over" of the chosen item groups) ───────────────────────────────
 
 def _group_ids(codes: list[str]) -> list[int]:
+    """Group ids."""
     rows = db.fetchall(f"SELECT ItemGroupID FROM MstItemGroup WHERE ItemGroupID > 0 AND ItemGroupCode IN ({_marks(len(codes))})", tuple(codes)) if codes else []
     return [int(r["ItemGroupID"]) for r in rows]
 
 
 def _item_ids_of_groups(group_ids: list[int]) -> list[int]:
+    """Item ids of groups."""
     if not group_ids:
         return []
     return [int(r["ItemID"]) for r in db.fetchall(f"SELECT ItemID FROM MstItem WHERE ItemGroupID IN ({_marks(len(group_ids))})", tuple(group_ids))]
@@ -153,6 +161,7 @@ def carry_groups() -> list[dict]:
 
 
 def carry_preview(codes: list[str]) -> dict:
+    """Carry preview."""
     if not sqlstore.enabled():
         raise HTTPException(503, "The database is offline")
     codes = list({c.strip().upper(): c.strip() for c in codes if c and c.strip()}.values())   # a code once, whatever its letter case

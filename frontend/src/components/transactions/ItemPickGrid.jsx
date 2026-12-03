@@ -13,6 +13,7 @@ import { groupLabel } from '../../lib/formatters';
 
 const cell = 'truncate px-2 py-1.5';
 
+/** Renders the head component. */
 function Head({ k, label, sort, onSort, right }) {
   if (!onSort) return <span className={`${cell} ${right ? 'text-right' : ''}`}>{label}</span>;
   const on = sort?.key === k;
@@ -24,6 +25,7 @@ function Head({ k, label, sort, onSort, right }) {
   );
 }
 
+/** Renders the item pick grid component. */
 export default function ItemPickGrid({ id, items, at, onPick, showStock = false, showRate = false, windowsOrder = false, sort, onSort, className = 'max-h-72', empty = 'No items match.' }) {
   const box = useRef(null);
   useEffect(() => {
@@ -65,6 +67,7 @@ export default function ItemPickGrid({ id, items, at, onPick, showStock = false,
 // The desktop's own column order. A phone drops the ItemGroupName and ItemCode columns. An automatic-width table: every column is as wide as its
 // longest value (full names, never cut short or running into the next column), and the list scrolls sideways if it is wider than the window.
 const full = 'whitespace-nowrap px-3 py-1.5';
+/** Renders the windows grid component. */
 function WindowsGrid({ id, items, at, onPick, className, empty, box, narrow, sort, onSort }) {
   return (
     <div id={id} role="listbox" aria-label="Items" ref={box} className={`overflow-auto border border-line bg-surface text-xs ${className}`}>

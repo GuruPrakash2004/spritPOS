@@ -7,6 +7,7 @@ import { Search } from 'lucide-react';
 
 const SHOWN = 8;
 
+/** Renders the record search component. */
 export default function RecordSearch({ rows, onPick, disabled = false, placeholder = 'Search item to load…' }) {
   const listId = useId();
   const box = useRef(null);
@@ -26,11 +27,13 @@ export default function RecordSearch({ rows, onPick, disabled = false, placehold
     return hits.sort((a, b) => a.rank - b.rank).slice(0, SHOWN).map(h => h.r);
   }, [rows, text]);
 
+  /** Pick. */
   const pick = (row) => {
     if (!row) return;
     onPick(row);
     setText(''); setOpen(false); setAt(0);
   };
+  /** On key down. */
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setAt(i => Math.min(matches.length - 1, i + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setAt(i => Math.max(0, i - 1)); }

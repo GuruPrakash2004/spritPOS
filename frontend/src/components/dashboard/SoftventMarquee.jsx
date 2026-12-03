@@ -7,6 +7,7 @@ import DevelopedBy from '../layout/DevelopedBy';
 
 const PHRASE = ['Designed & developed by', 'SOFTVENT', 'Software that powers your business'];
 
+/** Renders the strip component. */
 function Strip({ hidden = false }) {
   return (
     <ul className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
@@ -22,6 +23,7 @@ function Strip({ hidden = false }) {
 
 const SPARKS = ['left-[8%] top-[18%]', 'left-[28%] bottom-[16%]', 'right-[26%] top-[14%]', 'right-[9%] bottom-[22%]', 'left-[48%] top-[10%]'];
 
+/** Renders the softvent marquee component. */
 export default function SoftventMarquee() {
   return (
     <a

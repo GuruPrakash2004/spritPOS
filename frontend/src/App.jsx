@@ -102,15 +102,21 @@ const NAV_COLLAPSED_KEY = 'vlqms_nav_collapsed';
 const BILLING_SCREENS = ['Sales Invoice', 'Purchase Bill'];
 // Screens that open with no transition: the user starts typing at once (billing and the other entry screens).
 const QUIET_SCREENS = [...BILLING_SCREENS, 'Payment Voucher', 'Receipt Voucher', 'Credit Note', 'Debit Note', 'Contra Voucher', 'Journal Voucher', 'Quotation', 'Expense Entry', 'Stock Deduction', 'Purchase Indent', 'Sales Return', 'Closing Stock Entry', 'Physical Stock Entry'];
+/** Read nav collapsed. */
 const readNavCollapsed = () => { try { return localStorage.getItem(NAV_COLLAPSED_KEY) === '1'; } catch { return false; } };
+/** Write nav collapsed. */
 const writeNavCollapsed = (on) => { try { localStorage.setItem(NAV_COLLAPSED_KEY, on ? '1' : '0'); } catch { /* storage blocked */ } };
+/** Read saved. */
 const readSaved = (key) => { try { return sessionStorage.getItem(key) || ''; } catch { return ''; } };
+/** Write saved. */
 const writeSaved = (key, value) => { try { sessionStorage.setItem(key, value); } catch { /* storage blocked */ } };
 
+/** Renders the app component. */
 export default function App() {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(() => readNavCollapsed() || BILLING_SCREENS.includes(moduleForPath(window.location.pathname)));
   // The rail widens / narrows through a view transition (the sidebar morphs on the GPU instead of animating its width).
+  /** Toggle nav. */
   const toggleNav = () => withViewTransition(() => setNavCollapsed(c => { writeNavCollapsed(!c); return !c; }));
   const [activeTab, setActiveTab] = useState(() => moduleForPath(window.location.pathname));
   const [darkMode, setDarkMode] = useState(false);
@@ -168,6 +174,7 @@ export default function App() {
   // and role changes made in Admin Master reach the sidebar and buttons without logging out.
   useEffect(() => {
     if (!session) return;
+    /** Check. */
     const check = () => {
       getMe()
         .then(me => {
@@ -181,6 +188,7 @@ export default function App() {
         .catch(() => undefined);   // offline: try again next time; a 401 is handled by the session handler
     };
     const timer = setInterval(check, SESSION_CHECK_MS);
+    /** On focus. */
     const onFocus = () => check();
     window.addEventListener('focus', onFocus);
     return () => { clearInterval(timer); window.removeEventListener('focus', onFocus); };
@@ -190,6 +198,7 @@ export default function App() {
   // screen changes. The DSR needs a login token, so nothing is fetched on the sign-in page.
   useEffect(() => {
     if (!session) return;
+    /** Load. */
     const load = () => {
       getDsr(todayIso()).then(setDsr).catch(() => setDsr(null));
       getTodayTotals().then(setTotals).catch(() => setTotals(null));
@@ -210,6 +219,7 @@ export default function App() {
   }, [darkMode]);
 
   useEffect(() => {
+    /** On pop. */
     const onPop = () => {
       const target = moduleForPath(window.location.pathname);
       withViewTransition(() => { setActiveTab(target); setBillOpen(false); }, !QUIET_SCREENS.includes(target));
@@ -222,6 +232,7 @@ export default function App() {
   const signedIn = !!session;
   useEffect(() => (signedIn && import.meta.env.MODE !== 'test' ? prefetchAllWhenIdle() : undefined), [signedIn]);
 
+  /** Open module. */
   const openModule = (moduleName) => {
     const path = pathForModule(moduleName);
     if (window.location.pathname !== path) window.history.pushState(null, '', path);
@@ -235,6 +246,7 @@ export default function App() {
   };
   // Screens (the action bar's Close, ...) ask to open another screen through lib/nav.js.
   useEffect(() => {
+    /** On open. */
     const onOpen = (e) => openModule(String(e.detail));
     window.addEventListener(OPEN_MODULE, onOpen);
     return () => window.removeEventListener(OPEN_MODULE, onOpen);
@@ -258,6 +270,7 @@ export default function App() {
   }, !!session);
 
   // Sales Invoice is two steps: the setup form collects counter + invoice details, then the bill screen opens.
+  /** Open invoice setup. */
   const openInvoiceSetup = (counter) => {
     setInvoiceDraft(draft => ({ ...draft, counter, invoiceNo: '' }));
     setBillOpen(false);
@@ -265,6 +278,7 @@ export default function App() {
     setActiveTab('Sales Invoice');
   };
 
+  /** Render content. */
   const renderContent = () => {
     if (session && !canOpen(session.user.modules, session.user.role, activeTab)) return (
       <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-[#D4C8BA] bg-[#FFFCF7] p-8 text-center dark:border-line-strong dark:bg-surface">

@@ -9,8 +9,10 @@ import { useConfirm } from '../common/ConfirmDialog';
 import { toastStore } from '../common/toastStore';
 import { dangerButton, pageSub, panel, primaryButton, secondaryButton } from '../../lib/styles';
 
+/** Mb. */
 const mb = (bytes) => `${((bytes || 0) / (1024 * 1024)).toFixed(1)} MB`;
 const MAX_MB = 20;
+/** To base64. */
 const toBase64 = (file) => new Promise((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
@@ -18,6 +20,7 @@ const toBase64 = (file) => new Promise((resolve, reject) => {
   reader.readAsDataURL(file);
 });
 
+/** Renders the user manual component. */
 export default function UserManual() {
   const [manuals, setManuals] = useState(null);   // null while loading
   const [problem, setProblem] = useState('');
@@ -32,6 +35,7 @@ export default function UserManual() {
     return () => { alive = false; };
   }, []);
 
+  /** Open. */
   const open = async (m, save) => {
     setBusy(`${m.id}:${save ? 'd' : 'v'}`);
     try {
@@ -52,6 +56,7 @@ export default function UserManual() {
     }
   };
 
+  /** Remove. */
   const remove = async (m) => {
     if (!(await confirm(`Delete "${m.title}" from the server? This cannot be undone. You can add it again by uploading its PDF.`, 'Delete user manual'))) return;
     setBusy(`${m.id}:x`);
@@ -66,6 +71,7 @@ export default function UserManual() {
     }
   };
 
+  /** Upload. */
   const upload = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';   // the same file can be chosen again

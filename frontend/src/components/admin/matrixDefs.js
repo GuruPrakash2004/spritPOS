@@ -114,6 +114,7 @@ export const GROUPS = ['GENERAL', 'MASTERS', 'TRANSACTIONS', 'REPORTS', 'TOOLS',
 
 
 
+/** Parse role to draft. */
 export function parseRoleToDraft(r) {
   const isAll = r.modules.includes('*');
   const rights = r.rights ?? {};
@@ -134,6 +135,7 @@ export function parseRoleToDraft(r) {
 
 // The draft's ticks as the backend's `rights` (only for opened screens; actions a screen doesn't
 // have count as allowed).
+/** Draft rights. */
 export function draftRights(draft) {
   const out = {};
   MATRIX_SCREENS.forEach(s => {
@@ -149,6 +151,7 @@ export function draftRights(draft) {
 
 // Tick changes on a role draft (Admin Master (Security) → Roles & rights).
 // Ticking Open gives the screen's actions (Cashiers don't get Delete by default); unticking it removes them.
+/** Toggle open draft. */
 export function toggleOpenDraft(draft, screenId) {
   const modules = new Set(draft.modules);
   const actions = new Set(draft.actions);
@@ -165,6 +168,7 @@ export function toggleOpenDraft(draft, screenId) {
   return { ...draft, modules, actions };
 }
 
+/** Toggle action draft. */
 export function toggleActionDraft(draft, screenId, action) {
   const key = `${screenId}:${action}`;
   const modules = new Set(draft.modules);
@@ -174,6 +178,7 @@ export function toggleActionDraft(draft, screenId, action) {
   return { ...draft, modules, actions };
 }
 
+/** Toggle group draft. */
 export function toggleGroupDraft(draft, group, col) {
   const screens = MATRIX_SCREENS.filter(s => s.group === group);
   const modules = new Set(draft.modules);

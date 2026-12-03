@@ -94,20 +94,24 @@ def enabled() -> bool:
 
 
 def _now() -> str:
+    """Now."""
     return datetime.now().isoformat(timespec="seconds")
 
 
 def _json(v) -> str:
+    """Json."""
     return json.dumps(v, default=str, sort_keys=True)
 
 
 def _hash(text: str) -> str:
+    """Hash."""
     return hashlib.sha256(text.encode()).hexdigest()
 
 
 # ─── Column metadata and generic writers ─────────────────────────────────────
 
 def _meta(table: str) -> dict:
+    """Meta."""
     if table not in _cols:
         rows = db.fetchall(
             """SELECT c.name, TYPE_NAME(c.system_type_id) AS type, c.max_length, c.is_nullable, c.is_identity, c.is_computed,
@@ -135,6 +139,7 @@ def _fit(table: str, values: dict) -> dict:
 
 
 def _blank(m: dict):
+    """Blank."""
     t = m["type"]
     if t in ("varchar", "char", "nvarchar", "nchar", "text", "ntext"):
         return ""
@@ -144,6 +149,7 @@ def _blank(m: dict):
 
 
 def _insert(cur, table: str, values: dict, identity_out: str | None = None):
+    """Insert."""
     values = _fit(table, values)
     for m in _meta(table).values():   # NOT NULL columns without a default the caller didn't give
         if not m["is_nullable"] and not m["has_default"] and not m["is_identity"] and not m["is_computed"] and m["name"] not in values:
@@ -158,6 +164,7 @@ def _insert(cur, table: str, values: dict, identity_out: str | None = None):
 
 
 def _update(cur, table: str, values: dict, where: str, args: tuple) -> int:
+    """Update."""
     values = _fit(table, values)
     if not values:
         return 0
@@ -166,16 +173,19 @@ def _update(cur, table: str, values: dict, where: str, args: tuple) -> int:
 
 
 def _one(cur, sql: str, args: tuple):
+    """One."""
     cur.execute(sql, args)
     r = cur.fetchone()
     return r[0] if r else None
 
 
 def _yn(flag) -> str:
+    """Yn."""
     return "Y" if flag else "N"
 
 
 def _num(v) -> float:
+    """Num."""
     try:
         return float(v or 0)
     except (TypeError, ValueError):
@@ -193,6 +203,7 @@ def _lookup(cur, table: str, id_col: str, value, *cols: str):
 
 
 def _item_values(cur, r: dict) -> dict:
+    """Item values."""
     return {
         "ITEMNAME": r.get("name", ""), "ShortName": r.get("short_name") or "", "HSNCode": r.get("hsn_code") or "",
         "ITEMGroupID": _lookup(cur, "MstITEMGROUP", "ITEMGROUPID", r.get("group"), "ITEMGROUPCODE", "ITEMGROUPNAME"),
@@ -214,10 +225,12 @@ def _only(r: dict, spec: dict) -> dict:
 
 
 def _text(v) -> str:
+    """Text."""
     return "" if v is None else str(v)
 
 
 def _customer_values(cur, r: dict) -> dict:
+    """Customer values."""
     vals = _customer_plain(r)
     if "currency" in r:   # MstCUR code -> CURID (blank leaves the column alone)
         cid = _lookup(cur, "MstCUR", "CURID", r["currency"], "CURCODE", "CURNAME")
@@ -227,12 +240,14 @@ def _customer_values(cur, r: dict) -> dict:
 
 
 def _customer_plain(r: dict) -> dict:
+    """Customer plain."""
     return _only(r, {"CUSTNAME": ("name", _text), "MOBNO": ("mobile", _text), "CARDNO": ("loyalty_card_no", _text),
                      "SENDSMS": ("send_sms", _yn), "InActive": ("active", lambda v: _yn(v is False)),
                      "GSTNO": ("gstin", _text), "City": ("city", _text)})
 
 
 def _supplier_values(cur, r: dict) -> dict:
+    """Supplier values."""
     return _only(r, {"SUPPNAME": ("name", _text), "SUPPAliasName": ("alias", _text), "BAdd1": ("address", _text),
                      "City": ("city", _text), "PinCode": ("pin", _text), "State": ("state", _text),
                      "Country": ("country", _text), "PHNO": ("phone", _text), "GSTNO": ("gstin", _text),
@@ -240,6 +255,7 @@ def _supplier_values(cur, r: dict) -> dict:
 
 
 def user_row_exists(cur, code: str) -> bool:
+    """User row exists."""
     return _one(cur, "SELECT TOP 1 UserID FROM dbo.MstUser WHERE UserCode = ?", (code,)) is not None
 
 
@@ -260,6 +276,7 @@ def _role_id(cur, name: str):
 def _user_values(cur, r: dict) -> dict:
     # The desktop's LoginPwd is never touched: the desktop app still signs this user in with it. The web keeps
     # its own password only as a hash (Web_AppRow).
+    """User values."""
     v = _only(r, {"UserName": ("full_name", _text), "EmailID": ("email", _text), "Mobileno": ("mobile", _text),
                   "Department": ("department", _text), "InactiveRmks": ("inactive_reason", _text),
                   "Inactive": ("active", lambda x: _yn(not x)), "PwdResetDt": ("password_reset_on", lambda x: x or None)})
@@ -300,6 +317,7 @@ LEGACY_MASTERS = {
 def _simple_values(sp: dict):
     """Column values of a simple master (master_specs.py) from its row."""
     def values(cur, r: dict) -> dict:
+        """Values."""
         v = {sp["name"]: r.get("name", "")}
         for f, col, kind in sp["extras"]:
             v[col] = _num(r.get(f)) if kind == "num" else _text(r.get(f))
@@ -363,12 +381,15 @@ def _check_unused(cur, table: str, id_col: str, web_table: str, code_col: str, k
 class _Probe(dict):
     """A row that has every key, to learn which desktop columns a master's value function writes."""
     def __contains__(self, key):
+        """Contains."""
         return True
 
     def __getitem__(self, key):
+        """Getitem."""
         return ""
 
     def get(self, key, default=None):
+        """Get."""
         return ""
 
 
@@ -465,6 +486,7 @@ def _write_company(cur, user: str | None) -> None:
 
 
 def _write_master(cur, table: str, key: str, row: dict | None, user: str | None) -> None:
+    """Write master."""
     web_table, id_col, code_col, values = LEGACY_MASTERS[table]
     if row is None:
         if any(t == table and old == key for (t, _new), old in store.RENAMED.items()):
@@ -564,6 +586,7 @@ def _print_no(doc_no: str, hdr_table: str = "") -> str:
 
 
 def _prefix(doc_no: str) -> str:
+    """Prefix."""
     exe = re.fullmatch(r"\d{2}([A-Za-z]*)\d{5}", doc_no or "")   # the exe's shape: year digits + prefix + five digits ("26CSE00001")
     if exe:
         return exe.group(1)
@@ -629,6 +652,7 @@ def _finyear_and_running_no(doc_no: str, inv_cno: int | None = None) -> dict:
 
 
 def _sales_header_values(cur, doc: dict, user: str | None) -> dict:
+    """Sales header values."""
     tot, pay = doc.get("totals", {}), doc.get("payment", {})
     cust = store.CUSTOMERS.get(doc.get("customer")) or {}
     when = f"{doc['date']} {doc.get('time') or '00:00:00'}"
@@ -650,6 +674,7 @@ def _sales_header_values(cur, doc: dict, user: str | None) -> dict:
 
 
 def _write_invoice_lines(cur, doc: dict, sinv_id: int) -> None:
+    """Write invoice lines."""
     _write_invoice_sidecars(cur, doc, sinv_id)
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
@@ -675,6 +700,7 @@ def _rate_to_item(cur, sinv_id: int) -> None:
 
 
 def _write_sales_invoice(cur, doc: dict, user: str | None) -> None:
+    """Write sales invoice."""
     no, status = doc["doc_no"], doc.get("status", "SAVED")
     sinv_id = _one(cur, "SELECT SINVID FROM dbo.TrnHdrSINV WHERE SINVNO = CAST(? AS VARCHAR(30))", (no,))
     flags = {"Cancelled": _yn(status in ("CANCELLED", "DELETED")), "IsDelete": _yn(status == "DELETED"),
@@ -732,6 +758,7 @@ def _write_invoice_sidecars(cur, doc: dict, sinv_id: int) -> None:
 
 
 def _purchase_header_values(cur, doc: dict, user: str | None, calc: dict) -> dict:
+    """Purchase header values."""
     tot = doc.get("totals", {})
     supp = store.find(store.SUPPLIERS, doc.get("supplier") or "") or {}
     no = doc["doc_no"]
@@ -748,6 +775,7 @@ def _purchase_header_values(cur, doc: dict, user: str | None, calc: dict) -> dic
 
 
 def _write_purchase_lines(cur, doc: dict, pb_id: int, calc: dict) -> None:
+    """Write purchase lines."""
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
         _insert(cur, "TrnDtlPB", _with(calc["rows"][n - 1] if n - 1 < len(calc["rows"]) else {}, {
@@ -795,6 +823,7 @@ def _rate_from_pb(cur, pb_id: int, doc: dict) -> None:
 
 
 def _write_purchase_bill(cur, doc: dict, user: str | None) -> None:
+    """Write purchase bill."""
     no = doc["doc_no"]
     calc = _calc("purchase_bill", doc)
     existing = _one(cur, "SELECT PBID FROM dbo.TrnHdrPB WHERE PBNO = CAST(? AS VARCHAR(30))", (_short_no(no),))
@@ -822,6 +851,7 @@ def _rewrite_purchase_bill(cur, doc: dict, user: str | None) -> None:
 
 
 def _closing_header(cur, doc: dict, user: str | None) -> dict:
+    """Closing header."""
     no = doc["doc_no"]
     return {"CSENO": _short_no(no), "Prefix": _prefix(no), "PrintCSENO": _print_no(no, "TrnHdrCSE"), "CSEDate": doc["date"], "ASONDT": doc["date"],
             "TOTINTQTY": sum(_num(l.get("sales_qty")) for l in doc.get("lines", [])), "INVNO": doc.get("invoice_no") or ""}
@@ -839,6 +869,7 @@ def _closing_lines(cur, doc: dict, cse_id: int) -> None:
 
 
 def _need_closing_tables() -> None:
+    """Need closing tables."""
     if not _meta("TrnHdrCSE") or not _meta("TrnDtlCSE"):
         raise _NoDesktopTable("closing stock entry can't be saved yet: the desktop database has no table for it")
 
@@ -903,6 +934,7 @@ def _calc(kind: str, doc: dict) -> dict:
 
 
 def _indent_header(cur, doc: dict, user: str | None, calc: dict) -> dict:
+    """Indent header."""
     tot = doc.get("totals", {})
     supp = store.find(store.SUPPLIERS, doc.get("supplier") or "") or {}
     no = doc["doc_no"]
@@ -916,6 +948,7 @@ def _indent_header(cur, doc: dict, user: str | None, calc: dict) -> dict:
 
 
 def _indent_lines(cur, doc: dict, pi_id: int, calc: dict) -> None:
+    """Indent lines."""
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
         _insert(cur, "TrnDtlPI", _with(calc["rows"][n - 1] if n - 1 < len(calc["rows"]) else {}, {
@@ -926,6 +959,7 @@ def _indent_lines(cur, doc: dict, pi_id: int, calc: dict) -> None:
 
 
 def _return_header(cur, doc: dict, user: str | None, calc: dict) -> dict:
+    """Return header."""
     tot = doc.get("totals", {})
     no = doc["doc_no"]
     return _with(calc["header"], {
@@ -948,6 +982,7 @@ def _return_counter_and_person(cur, doc: dict) -> dict:
 
 
 def _return_lines(cur, doc: dict, sr_id: int, calc: dict) -> None:
+    """Return lines."""
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
         _insert(cur, "TrnDtlSR", _with(calc["rows"][n - 1] if n - 1 < len(calc["rows"]) else {}, {
@@ -957,6 +992,7 @@ def _return_lines(cur, doc: dict, sr_id: int, calc: dict) -> None:
 
 
 def _deduction_header(cur, doc: dict, user: str | None, calc: dict) -> dict:
+    """Deduction header."""
     tot = doc.get("totals", {})
     no = doc["doc_no"]
     return _with(calc["header"], {
@@ -967,6 +1003,7 @@ def _deduction_header(cur, doc: dict, user: str | None, calc: dict) -> dict:
 
 
 def _deduction_lines(cur, doc: dict, sd_id: int, calc: dict) -> None:
+    """Deduction lines."""
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
         _insert(cur, "TrnDtlSTKDED", _with(calc["rows"][n - 1] if n - 1 < len(calc["rows"]) else {}, {
@@ -984,9 +1021,11 @@ _STOCK_DOCS = {
 
 
 def _write_stock_doc(kind: str):
+    """Write stock doc."""
     hdr, id_col, no_col, _dtl, header_fn, lines_fn, _skip = _STOCK_DOCS[kind]
 
     def write(cur, doc: dict, user: str | None) -> None:
+        """Write."""
         calc = _calc(kind, doc)
         existing = _one(cur, f"SELECT {id_col} FROM dbo.{hdr} WHERE {no_col} = ?", (_short_no(doc["doc_no"]),))
         if existing is not None:
@@ -999,6 +1038,7 @@ def _write_stock_doc(kind: str):
 
 
 def _rewrite_stock_doc(kind: str):
+    """Rewrite stock doc."""
     hdr, id_col, no_col, dtl, header_fn, lines_fn, skip = _STOCK_DOCS[kind]
     insert = _write_stock_doc(kind)
 
@@ -1032,6 +1072,7 @@ _REVERSE_ROWS = {"purchase": ("TrnHdrPB", "PBID", "PBNO", "PB"), "sales-return":
 
 
 def _write_move(cur, seq: int, m: dict) -> None:
+    """Write move."""
     extra = {k: v for k, v in m.items() if k not in ("item", "qty", "kind", "doc_no", "date", "rate")}
     if db.use_web_tables():
         cur.execute("INSERT INTO dbo.Web_AppMove (Seq, ItemCode, Qty, Kind, DocNo, MoveDate, Rate, Extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1076,6 +1117,7 @@ def merged(src: str, dst: str) -> None:
 
 
 def _write_merge(cur, src: str, dst: str) -> None:
+    """Write merge."""
     src_id = _one(cur, "SELECT TOP 1 ITEMID FROM dbo.MstITEM WHERE ITEMCODE = ?", (src,))
     dst_id = _one(cur, "SELECT TOP 1 ITEMID FROM dbo.MstITEM WHERE ITEMCODE = ?", (dst,))
     if db.use_web_tables():
@@ -1112,6 +1154,7 @@ def _write_merge(cur, src: str, dst: str) -> None:
 
 
 def _unique_keys(table: str) -> list[list[str]]:
+    """Unique keys."""
     rows = db.fetchall("""SELECT i.index_id, c.name FROM sys.indexes i
                           JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.is_included_column = 0
                           JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
@@ -1156,6 +1199,7 @@ def writes_blocked() -> str | None:
 # ─── Save ────────────────────────────────────────────────────────────────────
 
 def _row_value(row) -> str | None:
+    """Row value."""
     if row is None:
         return None
     if isinstance(row, dict):
@@ -1164,6 +1208,7 @@ def _row_value(row) -> str | None:
 
 
 def _sections() -> dict:
+    """Sections."""
     return {"settings": store.SETTINGS, "gsettings": store.GSETTINGS, "denominations": store.DENOMINATIONS, "exp_opening": store.EXP_OPENING,
             "seq": {k: s.value for k, s in store._seq.items()}, "security": store.SECURITY,
             "field_rights": store.FIELD_RIGHTS, "master_approval": store.MASTER_APPROVAL, "report_rights": store.REPORT_RIGHTS,
@@ -1173,6 +1218,7 @@ def _sections() -> dict:
 
 
 def _upsert(cur, table: str, keys: dict, values: dict) -> None:
+    """Upsert."""
     where = " AND ".join(f"[{k}] = ?" for k in keys)
     if not _update(cur, table, values, where, tuple(keys.values())):
         _insert(cur, table, {**keys, **values})
@@ -1512,6 +1558,7 @@ def remember_defaults() -> None:
 
 
 def _restore_defaults() -> None:
+    """Restore defaults."""
     if _defaults is None:
         return
     for name, saved in copy.deepcopy(_defaults["tables"]).items():
@@ -1622,6 +1669,7 @@ def apply(data: dict) -> None:
 # ─── ADMIN Audit Log (UtlAdmAudit / UtlAdmAuditItem) ─────────────────
 
 def _write_audit(cur, e: dict) -> None:
+    """Write audit."""
     at = datetime.fromisoformat(e["at"]) if e.get("at") else datetime.now()
     doc_id = _insert(cur, "UtlAdmAudit", {
         "ScreenName": e["screen"], "DAction": e["action"], "DocDate": at.date(), "DocDateTime": at, "DocSysName": "WEB",
@@ -1676,6 +1724,7 @@ def audit_rows(screen: str | None, from_at: str, to_at: str, limit: int = 5000) 
 
 
 def audit_screens() -> list[str]:
+    """Audit screens."""
     if not enabled():
         return sorted({e["screen"] for e in _memory_audit})
     return [r["ScreenName"] for r in db.fetchall("SELECT DISTINCT ScreenName FROM dbo.UtlAdmAudit ORDER BY ScreenName")]

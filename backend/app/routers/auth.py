@@ -139,6 +139,7 @@ def can_use(user: dict, *modules: str) -> bool:
 def require_module(*modules: str):
     """Dependency factory: the caller's role must include one of `modules`, else 403."""
     def check(current_user: dict = Depends(get_current_user)) -> dict:
+        """Check."""
         if not can_use(current_user, *modules):
             raise HTTPException(403, f"Your role ({current_user.get('role')}) is not allowed to use {' / '.join(modules)}")
         return current_user
@@ -161,6 +162,7 @@ def has_right(user: dict, action: str, *modules: str) -> bool:
 def require_right(action: str, *modules: str):
     """Dependency factory: like require_module, plus the role's Add/Edit/Delete tick for `action`."""
     def check(current_user: dict = Depends(get_current_user)) -> dict:
+        """Check."""
         if not can_use(current_user, *modules):
             raise HTTPException(403, f"Your role ({current_user.get('role')}) is not allowed to use {' / '.join(modules)}")
         if not has_right(current_user, action, *modules):
@@ -175,6 +177,7 @@ COST_MODULES = ("Purchase Bill", "Purchase Indent", "Profit Margin", "Price List
 
 
 def can_see_cost(user: dict) -> bool:
+    """Can see cost."""
     return can_use(user, *COST_MODULES)
 
 
@@ -193,6 +196,7 @@ USER_FIELDS = ("full_name", "email", "mobile", "department", "dob", "password_re
 
 
 def _public(u: dict) -> dict:
+    """Public."""
     return {"user": u["user"], "role": u["role"], "active": u.get("active", True),
             **{k: u.get(k) or ("" if k not in ("dob", "password_reset_on") else None) for k in USER_FIELDS},
             "password_expired": security.password_expired(u)}
@@ -254,6 +258,7 @@ _failures_lock = threading.Lock()
 
 
 def _recent(key: str, now: float) -> deque:
+    """Recent."""
     q = _failures[key]
     while q and now - q[0] > LOCK_WINDOW_SECONDS:
         q.popleft()
@@ -261,6 +266,7 @@ def _recent(key: str, now: float) -> deque:
 
 
 def _check_not_locked(keys: list[tuple[str, int]]) -> None:
+    """Check not locked."""
     now = time.monotonic()
     with _failures_lock:
         for key, limit in keys:
@@ -271,6 +277,7 @@ def _check_not_locked(keys: list[tuple[str, int]]) -> None:
 
 
 def _record_failure(keys: list[str]) -> None:
+    """Record failure."""
     now = time.monotonic()
     with _failures_lock:
         for key in keys:
@@ -278,6 +285,7 @@ def _record_failure(keys: list[str]) -> None:
 
 
 def reset_login_failures() -> None:
+    """Reset login failures."""
     with _failures_lock:
         _failures.clear()
 
@@ -387,6 +395,7 @@ def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
 
 
 def _admins_left(excluding: str) -> int:
+    """Admins left."""
     return sum(
         1 for u in store.USERS.values()
         if u["user"] != excluding and u.get("role") == store.ADMIN_ROLE and u.get("active", True)
@@ -394,6 +403,7 @@ def _admins_left(excluding: str) -> int:
 
 
 def _check_new_password(password: str, user: str) -> None:
+    """Check new password."""
     problem = security.password_problem(password, user)   # Login Settings rules
     if problem:
         raise HTTPException(422, problem)
@@ -401,6 +411,7 @@ def _check_new_password(password: str, user: str) -> None:
 
 @admin.get("/users")
 def list_users(current_admin: dict = Depends(require_admin)):
+    """List users."""
     return [_public(u) for u in store.USERS.values()]
 
 
@@ -425,6 +436,7 @@ def _user_details(body: UserIn) -> dict:
 
 @admin.post("/users", status_code=201)
 def create_user(body: UserIn, current_admin: dict = Depends(require_admin)):
+    """Create user."""
     name = body.user.strip().upper()
     if name in store.USERS:
         raise HTTPException(409, f"User '{name}' already exists")
@@ -446,6 +458,7 @@ def create_user(body: UserIn, current_admin: dict = Depends(require_admin)):
 
 @admin.put("/users/{name}")
 def update_user(name: str, body: UserIn, current_admin: dict = Depends(require_admin)):
+    """Update user."""
     u = store.USERS.get(name.upper())
     if not u:
         raise HTTPException(404, f"User '{name}' not found")
@@ -476,6 +489,7 @@ def update_user(name: str, body: UserIn, current_admin: dict = Depends(require_a
 
 @admin.delete("/users/{name}", status_code=204)
 def delete_user(name: str, current_admin: dict = Depends(require_admin)):
+    """Delete user."""
     u = store.USERS.get(name.upper())
     if not u:
         raise HTTPException(404, f"User '{name}' not found")
@@ -493,6 +507,7 @@ def delete_user(name: str, current_admin: dict = Depends(require_admin)):
 
 @admin.get("/roles")
 def list_roles(current_admin: dict = Depends(require_admin)):
+    """List roles."""
     return [
         {"name": k, "modules": v, "rights": rights_for(k),
          "users": sum(1 for u in store.USERS.values() if u.get("role") == k)}
@@ -542,6 +557,7 @@ def save_role(name: str, body: RoleIn, current_admin: dict = Depends(require_adm
 
 @admin.delete("/roles/{name}", status_code=204)
 def delete_role(name: str, current_admin: dict = Depends(require_admin)):
+    """Delete role."""
     if name == store.ADMIN_ROLE:
         raise HTTPException(409, "The Administrator role cannot be deleted")
     if name not in store.ROLES:
@@ -584,11 +600,13 @@ class DesktopLoginIn(BaseModel):
 
 @admin.get("/login-settings")
 def get_login_settings(current_admin: dict = Depends(require_admin)):
+    """Get login settings."""
     return security.login_settings()
 
 
 @admin.put("/login-settings")
 def save_login_settings(body: LoginSettingsIn, current_admin: dict = Depends(require_admin)):
+    """Save login settings."""
     before = security.login_settings()
     store.SECURITY["login"] = body.model_dump()
     earlier, changed = admin_audit.diff(before, store.SECURITY["login"])
@@ -630,11 +648,13 @@ def save_desktop_login_settings(body: DesktopLoginIn, current_admin: dict = Depe
 
 @admin.get("/field-rights")
 def get_field_rights(current_admin: dict = Depends(require_admin)):
+    """Get field rights."""
     return {"masters": security.master_fields(), "roles": store.FIELD_RIGHTS, "captions": {security.DASHBOARD: security.DASHBOARD_PANELS}}
 
 
 @admin.put("/field-rights/{role}")
 def save_field_rights(role: str, body: FieldRightsIn, current_admin: dict = Depends(require_admin)):
+    """Save field rights."""
     if role not in store.ROLES:
         raise HTTPException(404, f"Role '{role}' not found")
     if role == store.ADMIN_ROLE:
@@ -676,6 +696,7 @@ def get_master_approval(current_admin: dict = Depends(require_admin)):
 
 @admin.put("/master-approval")
 def save_master_approval(body: MasterApprovalIn, current_admin: dict = Depends(require_admin)):
+    """Save master approval."""
     bad = [m for m in body.masters if m not in security.APPROVABLE]
     if bad:
         raise HTTPException(422, f"Unknown master(s): {', '.join(bad)}")
@@ -689,6 +710,7 @@ def save_master_approval(body: MasterApprovalIn, current_admin: dict = Depends(r
 
 @admin.post("/master-approval/{path}/{code}")
 def approve_master_row(path: str, code: str, current_admin: dict = Depends(require_admin)):
+    """Approve master row."""
     code = codeseg.dec(code)   # codes with "/" or "~" travel escaped (app/codeseg.py)
     if path not in security.APPROVABLE:
         raise HTTPException(404, f"Unknown master '{path}'")
@@ -704,6 +726,7 @@ def approve_master_row(path: str, code: str, current_admin: dict = Depends(requi
 
 @admin.get("/report-rights")
 def get_report_rights(current_admin: dict = Depends(require_admin)):
+    """Get report rights."""
     from .custom_reports import REPORTS
     return {"reports": sorted(REPORTS), "rights": store.REPORT_RIGHTS,
             "users": [u["user"] for u in store.USERS.values() if u.get("role") != store.ADMIN_ROLE]}
@@ -711,6 +734,7 @@ def get_report_rights(current_admin: dict = Depends(require_admin)):
 
 @admin.put("/report-rights/{name}")
 def save_report_rights(name: str, body: ReportRightsIn, current_admin: dict = Depends(require_admin)):
+    """Save report rights."""
     from .custom_reports import REPORTS
     if name not in REPORTS:
         raise HTTPException(404, f"Report '{name}' not found")
@@ -730,6 +754,7 @@ def save_report_rights(name: str, body: ReportRightsIn, current_admin: dict = De
 
 @admin.get("/security")
 def security_state(current_admin: dict = Depends(require_admin)):
+    """Security state."""
     return {"adnl_admin_set": security.adnl_admin_set()}
 
 

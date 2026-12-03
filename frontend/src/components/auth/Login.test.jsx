@@ -4,10 +4,12 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Login from './Login'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 const COMPANY = { name: 'MY SHOP', address: '', fy_start: '2027-04-01', fy_end: '2028-03-31',
   fin_years: [{ start: '2027-04-01', end: '2028-03-31', active: true }, { start: '2026-04-01', end: '2027-03-31', active: false }] }
 
+/** Serve. */
 const serve = (status) => vi.stubGlobal('fetch', vi.fn(async (url) => {
   if (url.endsWith('/setup/status')) return json({ configured: true, connected: true, needs_setup: false, needs_admin: false, ...status })
   if (url.includes('/masters/company')) return json(COMPANY)

@@ -31,20 +31,24 @@ _failures_lock = threading.Lock()
 
 
 def key_hash(key: str) -> str:
+    """Key hash."""
     return hashlib.sha256(key.encode()).hexdigest()
 
 
 def new_sync_key() -> str:
+    """New sync key."""
     return "vlqms_" + secrets.token_urlsafe(32)
 
 
 def new_temporary_password() -> str:
+    """New temporary password."""
     return secrets.token_urlsafe(9) + "7"   # letters and digits, so it passes password_problem
 
 
 # ─── Lockouts ────────────────────────────────────────────────────────────────
 
 def _recent(key: str, now: float) -> deque:
+    """Recent."""
     q = _failures[key]
     while q and now - q[0] > LOCK_WINDOW_SECONDS:
         q.popleft()
@@ -52,6 +56,7 @@ def _recent(key: str, now: float) -> deque:
 
 
 def check_not_locked(keys: list[tuple[str, int]], what: str = "failed sign-ins") -> None:
+    """Check not locked."""
     now = time.monotonic()
     with _failures_lock:
         for key, limit in keys:
@@ -62,6 +67,7 @@ def check_not_locked(keys: list[tuple[str, int]], what: str = "failed sign-ins")
 
 
 def record_failure(keys: list[str]) -> None:
+    """Record failure."""
     now = time.monotonic()
     with _failures_lock:
         for key in keys:
@@ -69,6 +75,7 @@ def record_failure(keys: list[str]) -> None:
 
 
 def clear_failures(key: str | None = None) -> None:
+    """Clear failures."""
     with _failures_lock:
         if key is None:
             _failures.clear()
@@ -77,12 +84,14 @@ def clear_failures(key: str | None = None) -> None:
 
 
 def address(request: Request) -> str:
+    """Address."""
     return request.client.host if request.client else "unknown"
 
 
 # ─── Tokens ──────────────────────────────────────────────────────────────────
 
 def token_for(user: dict) -> str:
+    """Token for."""
     now = datetime.now(timezone.utc)
     claims = {"sub": user["user"], "role": user["role"], "pwv": user["pwv"], "iat": now,
               "exp": now + timedelta(hours=TOKEN_HOURS), "aud": "vlqms-central"}
@@ -90,6 +99,7 @@ def token_for(user: dict) -> str:
 
 
 def session(user: dict) -> dict:
+    """Session."""
     token = token_for(user)
     return {"user": user["user"], "role": user["role"], "must_change": user["must_change"],
             "access_token": token, "token_type": "bearer"}
@@ -119,6 +129,7 @@ def current_user(user: dict = Depends(signed_in_user)) -> dict:
 
 
 def require_admin(user: dict = Depends(current_user)) -> dict:
+    """Require admin."""
     if user["role"] != ADMIN:
         raise HTTPException(403, "Only the central administrator can do this")
     return user

@@ -10,8 +10,10 @@ import { downloadPrintAgent, errorText } from '../../lib/api';
 import { detectAgent, PC_PREFIX, rememberPrinter, savedPrinter } from '../../lib/localPrint';
 import { field as fieldClass, label as labelClass } from '../../lib/styles';
 
+/** Saved name. */
 const savedName = () => { const s = savedPrinter(); return s.startsWith(PC_PREFIX) ? s.slice(PC_PREFIX.length) : ''; };
 
+/** Renders the local printer setting component. */
 export default function LocalPrinterSetting({ inputClass = fieldClass, captionClass = labelClass, plain = false }) {
   const [agent, setAgent] = useState(null);
   const [looked, setLooked] = useState(false);
@@ -28,6 +30,7 @@ export default function LocalPrinterSetting({ inputClass = fieldClass, captionCl
   }, [agent]);
 
   const printers = agent?.printers ?? [];
+  /** Save. */
   const save = async (e) => {
     e.preventDefault();
     const text = value ? `Direct prints from this PC will go to ${value} when this closes.` : "This PC's default printer will be used when this closes.";
@@ -37,6 +40,7 @@ export default function LocalPrinterSetting({ inputClass = fieldClass, captionCl
     toastStore.add('ok', value ? `Direct prints from this PC now go to ${value}.` : 'Direct prints from this PC use its default printer.');
   };
 
+  /** Get agent file. */
   const getAgentFile = async () => {
     setError('');
     try {

@@ -17,11 +17,13 @@ AFTER_SAVE = {"DNP": "Do not print", "P": "Ask first", "PP": "Print at once"}
 
 
 def _after(code: str) -> str:
+    """After."""
     c = (code or "").strip().upper()
     return c if c in AFTER_SAVE else ("DNP" if not c else c)
 
 
 def _option(o: dict) -> dict:
+    """Option."""
     return {
         "doc_id": int(o["DocID"]), "order": int(o.get("OptionOrder") or 0),
         "name": str(o.get("OptionName") or ""), "rpt": str(o.get("CrptFileName") or ""),
@@ -70,6 +72,7 @@ def listing() -> dict:
 
 
 def _find(doc_id: int, order: int) -> dict:
+    """Find."""
     row = next((o for o in store.UTL_OPTIONS if int(o["DocID"]) == doc_id and int(o.get("OptionOrder") or 0) == order), None)
     if row is None:
         raise HTTPException(404, "That print option does not exist.")
@@ -115,6 +118,7 @@ def _kinds(new: dict) -> tuple[bool, bool]:
 
 
 def _write_emails(cur, doc_id: int, order: int, rows: list[dict]) -> None:
+    """Write emails."""
     cur.execute("DELETE FROM dbo.UtlOptionEmailDtls WHERE DocID = ? AND OptionOrder = ?", (doc_id, order))
     n = 0
     for r in rows:
@@ -130,6 +134,7 @@ def _write_emails(cur, doc_id: int, order: int, rows: list[dict]) -> None:
 
 
 def _values(new: dict) -> list:
+    """Values."""
     has_email, has_multi = _kinds(new)
     one = lambda c: (c or " ")[:1]   # noqa: E731 - CHAR(1) columns hold a space for "nothing"
     return [str(new["name"]).strip(), str(new["rpt"]).strip(), str(new["selection"]).strip(), int(new["copies"]),

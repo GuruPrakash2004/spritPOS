@@ -7,6 +7,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { getDesignerSnapshot, subscribeDesigner } from '../../lib/designerStore';
 
+/** Renders the designer notice component. */
 export default function DesignerNotice() {
   const { changes, buildChanged } = useSyncExternalStore(subscribeDesigner, getDesignerSnapshot);
   const [shownFor, setShownFor] = useState(0);

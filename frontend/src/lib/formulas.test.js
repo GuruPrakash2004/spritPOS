@@ -19,6 +19,7 @@ describe('formulas (shared vectors with the backend)', () => {
       else expect(got).toBe(v);
     }
     res.rows.forEach((r, i) => Object.entries(want.rows[i]).forEach(([c, v]) => expect(r[c]).toBeCloseTo(Number(v), 2)));
+    /** Codes. */
     const codes = (list) => new Set(list.map(p => p.split(':')[0]));
     expect(codes(res.problems)).toEqual(codes(want.problems));
   });

@@ -7,10 +7,14 @@
 import { useCallback, useRef, useState } from 'react';
 
 const MIN = 44, MAX = 600;
+/** Store key. */
 const storeKey = (key) => `vlqms_grid_${key}`;
+/** Read. */
 const read = (key) => { try { return JSON.parse(localStorage.getItem(storeKey(key)) || '{}') || {}; } catch { return {}; } };
+/** Write. */
 const write = (key, value) => { try { localStorage.setItem(storeKey(key), JSON.stringify(value)); } catch { /* storage blocked: not remembered */ } };
 
+/** Use grid widths. */
 export function useGridWidths(key, defaults) {
   const [saved, setSaved] = useState(() => read(key));
   const live = useRef(saved);
@@ -21,12 +25,14 @@ export function useGridWidths(key, defaults) {
     e.stopPropagation();
     const startX = e.touches ? e.touches[0].clientX : e.clientX;
     const startW = Number(live.current[id]) || defaults[id];
+    /** Move. */
     const move = (ev) => {
       const x = ev.touches ? ev.touches[0].clientX : ev.clientX;
       const next = { ...live.current, [id]: Math.max(MIN, Math.min(MAX, Math.round(startW + x - startX))) };
       live.current = next;
       setSaved(next);
     };
+    /** Up. */
     const up = () => {
       window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up);
       window.removeEventListener('touchmove', move); window.removeEventListener('touchend', up);

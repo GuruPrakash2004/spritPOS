@@ -23,6 +23,7 @@ const COLUMNS = [
 const WIDTHS_KEY = 'vlqms_item_picker_widths';
 const MIN_WIDTH = 40;
 
+/** Read widths. */
 function readWidths() {
   try {
     const saved = JSON.parse(localStorage.getItem(WIDTHS_KEY) || '{}');
@@ -30,6 +31,7 @@ function readWidths() {
   } catch { return Object.fromEntries(COLUMNS.map(c => [c.key, c.width])); }
 }
 
+/** Renders the item picker modal component. */
 export default function ItemPickerModal({ onPick, onClose }) {
   useStockItems();
   const version = stockVersion();
@@ -49,16 +51,20 @@ export default function ItemPickerModal({ onPick, onClose }) {
   }, [row, items]);
   useEffect(() => { try { localStorage.setItem(WIDTHS_KEY, JSON.stringify(widths)); } catch { /* not kept */ } }, [widths]);
 
+  /** Start drag. */
   const startDrag = (key) => (e) => {
     e.preventDefault();
     e.stopPropagation();
     const x0 = e.clientX, w0 = widths[key];
+    /** Move. */
     const move = (ev) => setWidths(w => ({ ...w, [key]: Math.max(MIN_WIDTH, w0 + ev.clientX - x0) }));
+    /** Up. */
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); document.getElementById('pick-search')?.focus(); };   // typing and Enter keep working after a drag
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
   };
 
+  /** Key down. */
   const keyDown = (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();

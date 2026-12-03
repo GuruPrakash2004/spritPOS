@@ -39,10 +39,14 @@ const PRIORITY = {
   High: 'bg-[#B08A45] text-white dark:bg-amber-500 dark:text-black',
 };
 
+/** Num. */
 const num = (n) => String(Math.round(n * 100) / 100);
+/** Clean. */
 const clean = (s) => s.replace(/^\d+[.\s_-]*/, '').trim();
+/** Short date. */
 const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
+/** Badge text. */
 function badgeText(r) {
   if (r.status === 'OUT_OF_STOCK') return 'Out of stock';
   if (r.status === 'CRITICAL') return r.days_left !== null && r.days_left < 1 ? '< 1 day left' : `~${Math.round(r.days_left ?? 0)} days left`;
@@ -57,6 +61,7 @@ function badgeText(r) {
 
 
 
+/** Renders the restock carousel component. */
 export default function RestockCarousel({ rows, days, badge }) {
   const cards = (rows ?? []).filter(r => r.avg_daily > 0).slice(0, MAX_CARDS);
   const healthy = rows !== null && !cards.some(r => r.needs_restock);
@@ -76,6 +81,7 @@ export default function RestockCarousel({ rows, days, badge }) {
   const touchResume = useRef(undefined);
 
   // Width of one card plus the gap, from the rendered layout.
+  /** Step. */
   const step = () => {
     const el = trackRef.current;
     const first = el?.children[0] ;
@@ -108,6 +114,7 @@ export default function RestockCarousel({ rows, days, badge }) {
     goTo(Math.round(el.scrollLeft / step()) + 1);
   }, [goTo]);
 
+  /** Prev. */
   const prev = () => {
     const el = trackRef.current;
     if (el) goTo(Math.max(0, Math.round(el.scrollLeft / step()) - 1));

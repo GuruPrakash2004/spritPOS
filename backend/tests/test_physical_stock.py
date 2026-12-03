@@ -2,16 +2,19 @@
 
 
 async def _items(client, n=2):
+    """Items."""
     res = await client.get("/masters/items")
     items = [i for i in res.json() if i["active"] and i["qoh"] >= 5]
     return items[:n]
 
 
 async def test_needs_a_filter_to_load(client):
+    """Test needs a filter to load."""
     assert (await client.get("/transactions/physical-stock/load")).status_code == 422
 
 
 async def test_excess_and_shortage_post_documents_and_move_stock(client):
+    """Test excess and shortage post documents and move stock."""
     up, down = await _items(client)
     rows = (await client.get("/transactions/physical-stock/load", params={"items": f"{up['code']},{down['code']}"})).json()
     assert {r["item_code"] for r in rows} == {up["code"], down["code"]}
@@ -31,6 +34,7 @@ async def test_excess_and_shortage_post_documents_and_move_stock(client):
 
 
 async def test_unchanged_rows_are_refused_and_rate_change_alone_is_saved(client):
+    """Test unchanged rows are refused and rate change alone is saved."""
     (it,) = await _items(client, 1)
     same = {"item_code": it["code"], "physical_qty": it["qoh"], "pur_rate": it["purchase_rate"], "mrp": it["mrp"]}
     assert (await client.post("/transactions/physical-stock", json={"lines": [same]})).status_code == 422
@@ -43,12 +47,14 @@ async def test_unchanged_rows_are_refused_and_rate_change_alone_is_saved(client)
 
 
 async def test_reduced_quantity_as_sales_needs_a_counter(client):
+    """Test reduced quantity as sales needs a counter."""
     (it,) = await _items(client, 1)
     line = {"item_code": it["code"], "physical_qty": it["qoh"] - 1, "pur_rate": it["purchase_rate"], "mrp": it["mrp"]}
     assert (await client.post("/transactions/physical-stock", json={"lines": [line], "reduced_as_sales": True})).status_code == 422
 
 
 async def test_update_item_stock_validates_then_posts_one_purchase_bill(client):
+    """Test update item stock validates then posts one purchase bill."""
     (it,) = await _items(client, 1)
     rows = [{"item_code": it["code"], "stock": "4", "rate": ""}, {"item_code": "NOPE", "stock": "1"}, {"item_code": it["code"], "stock": "-2"}]
     check = (await client.post("/utilities/update-item-stock", json={"rows": rows, "dry_run": True})).json()
@@ -63,6 +69,7 @@ async def test_update_item_stock_validates_then_posts_one_purchase_bill(client):
 
 
 async def test_item_vs_brand_links_and_unlinks(client):
+    """Test item vs brand links and unlinks."""
     (it,) = await _items(client, 1)
     brands = (await client.get("/masters/brands")).json()
     assert brands
@@ -87,6 +94,7 @@ async def test_tools_audit_stays_in_memory_when_the_database_is_read_only(client
 
 
 async def test_shared_documents_are_read_from_the_database(client, monkeypatch):
+    """Test shared documents are read from the database."""
     from app import db, sqlstore
     monkeypatch.setattr(sqlstore, "_active", True)
     monkeypatch.setattr(db, "is_db_available", lambda: True)
@@ -96,6 +104,7 @@ async def test_shared_documents_are_read_from_the_database(client, monkeypatch):
 
 
 async def test_update_item_stock_marks_the_wrong_cells(client):
+    """Test update item stock marks the wrong cells."""
     (it,) = await _items(client, 1)
     rows = [{"item_code": it["code"], "stock": "4"}, {"item_code": "NOPE", "stock": "1"}, {"item_code": it["code"], "stock": "-2"}]
     check = (await client.post("/utilities/update-item-stock", json={"rows": rows, "dry_run": True})).json()

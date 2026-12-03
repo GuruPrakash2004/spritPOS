@@ -31,6 +31,7 @@ router = APIRouter(prefix="/masters")
 
 
 def _docs_lines():
+    """Docs lines."""
     for kind, docs in store.DOCS.items():
         for d in docs.values():
             for ln in d.get("lines", []):
@@ -38,6 +39,7 @@ def _docs_lines():
 
 
 def _item_in_use(code: str) -> bool:
+    """Item in use."""
     return any(m["item"] == code for m in store.MOVEMENTS if m["kind"] != "opening") or any(
         ln.get("item_code") == code for _, _, ln in _docs_lines())
 
@@ -67,6 +69,7 @@ IN_USE: dict[str, Callable[[str], str | None]] = {
 
 
 def _check_code(code: str) -> str:
+    """Check code."""
     code = code.strip()
     if not code:
         raise HTTPException(422, "Code cannot be blank")
@@ -139,6 +142,7 @@ def _check_item_names(body: Item, original: str | None) -> None:
 
 
 def _check_item(body: Item, original: str | None = None) -> None:
+    """Check item."""
     if body.rol < 0 or body.roq < 0:
         raise HTTPException(422, "ROL and ROQ cannot be negative")
     if not (0 <= body.cgst_per <= 100 and 0 <= body.sgst_per <= 100):
@@ -210,6 +214,7 @@ def _item_formula_context():
 
 
 def _apply_item_formulas_with(row: dict, fields: list, have: dict) -> None:
+    """Apply item formulas with."""
     from .. import formulas
     extras = dict(row.get("extras") or {})
     typed = {col.lower(): key for key, col in _RATE_TYPED.items()}
@@ -278,6 +283,7 @@ _BACKQUOTE = {"item-groups", "brands", "packages", "uoms", "holidays", "customer
 
 
 def _backquote(path: str, body: BaseModel) -> None:
+    """Backquote."""
     if path not in _BACKQUOTE:
         return
     for key, value in list(body.__dict__.items()):
@@ -295,6 +301,7 @@ def _within_financial_year(day: date) -> bool:
 
 
 def _is_numeric(text: str) -> bool:
+    """Is numeric."""
     try:
         float(text.replace(",", ""))
         return True
@@ -435,12 +442,14 @@ def _group_slnos() -> dict[str, int]:
 
 
 def crud(path: str, table: dict, model: type[BaseModel], tag: str, modules: tuple[str, ...], store_name: str) -> None:
+    """Crud."""
     can_add = [Depends(require_right("add", *modules))]
     can_edit = [Depends(require_right("edit", *modules))]
     can_delete = [Depends(require_right("delete", *modules))]
 
     @router.get(f"/{path}", response_model=list[model], tags=[tag], name=f"List {tag}")
     def list_all(q: str | None = None, current_user: dict = Depends(get_current_user)):
+        """List all."""
         rows = table.values()
         if path == "item-groups":   # Arrange Group Slno order, read from the database on every request so a change made in the Windows vLQMS shows at once
             order = _group_slnos()
@@ -448,6 +457,7 @@ def crud(path: str, table: dict, model: type[BaseModel], tag: str, modules: tupl
         if q:
             ql = q.lower()
             def hit(r):   # the item find box (frmMstItem.txtSearch_KeyUp) also looks in ShortName and HotKey
+                """Hit."""
                 names = [r["code"], r.get("name", "")]
                 if path == "items":
                     names += [r.get("short_name", ""), _extra(r.get("extras"), "hotkey"), *r.get("aliases", [])]
@@ -457,6 +467,7 @@ def crud(path: str, table: dict, model: type[BaseModel], tag: str, modules: tupl
 
     @router.get(f"/{path}/{{code}}", response_model=model, tags=[tag], name=f"Get {tag}")
     def get_one(code: str, current_user: dict = Depends(get_current_user)):
+        """Get one."""
         code = codeseg.dec(code)   # codes with "/" or "~" travel escaped (app/codeseg.py)
         if code not in table:
             raise HTTPException(404, f"{tag} '{code}' not found")
@@ -464,6 +475,7 @@ def crud(path: str, table: dict, model: type[BaseModel], tag: str, modules: tupl
 
     @router.post(f"/{path}", response_model=model, status_code=201, tags=[tag], name=f"Create {tag}", dependencies=can_add)
     def create(body: model, current_user: dict = Depends(get_current_user)):
+        """Create."""
         body = _clean(path, body, table)
         if body.code in table:
             raise HTTPException(409, f"{tag} '{body.code}' already exists")
@@ -487,6 +499,7 @@ def crud(path: str, table: dict, model: type[BaseModel], tag: str, modules: tupl
 
     @router.put(f"/{path}/{{code}}", response_model=model, tags=[tag], name=f"Update {tag}", dependencies=can_edit)
     def update(code: str, body: model, current_user: dict = Depends(get_current_user)):
+        """Update."""
         code = codeseg.dec(code)   # codes with "/" or "~" travel escaped (app/codeseg.py)
         if code not in table:
             raise HTTPException(404, f"{tag} '{code}' not found")
@@ -534,6 +547,7 @@ def crud(path: str, table: dict, model: type[BaseModel], tag: str, modules: tupl
 
     @router.delete(f"/{path}/{{code}}", status_code=204, tags=[tag], name=f"Delete {tag}", dependencies=can_delete)
     def delete(code: str, current_user: dict = Depends(get_current_user)):
+        """Delete."""
         code = codeseg.dec(code)   # codes with "/" or "~" travel escaped (app/codeseg.py)
         if path == "items" and current_user.get("role") == "Cashier":
             raise HTTPException(403, "Cashiers are not permitted to delete items. Manager or Administrator approval required.")
@@ -556,11 +570,13 @@ def crud(path: str, table: dict, model: type[BaseModel], tag: str, modules: tupl
 
 
 def _company() -> dict:
+    """Company."""
     return {**store.COMPANY, "fin_years": store.FIN_YEARS}
 
 
 @router.get("/company", response_model=CompanyOut, tags=["Company Master"])
 def get_company():
+    """Get company."""
     return _company()
 
 
@@ -572,6 +588,7 @@ COMPANY_FREE_TEXT = frozenset(COMPANY_FREE_TEXT_COLUMNS)
 def update_company(body: Company, admin: dict = Depends(require_admin)):
     # Tel / mobile / excise phone are free text here (several numbers may be entered, as the desktop allows); only their length is held
     # to the column's, so nothing is silently cut when it is saved.
+    """Update company."""
     for key, value in validation.check(body.model_dump(), skip=COMPANY_FREE_TEXT).items():
         setattr(body, key, value)
     if sqlstore.enabled():
@@ -634,6 +651,7 @@ def next_fin_year():
         last = years[-1]
         s0, e0 = date.fromisoformat(last["start"]), date.fromisoformat(last["end"])
         def a_year_on(d):
+            """A year on."""
             try:
                 return date(d.year + 1, d.month, d.day)
             except ValueError:   # 29 February
@@ -774,6 +792,7 @@ def _rate_columns(user: dict) -> list[dict]:
 
 @router.get("/items/rate-columns", tags=["Item Price List Maintenance"])
 def rate_columns(current_user: dict = Depends(get_current_user)):
+    """Rate columns."""
     return _rate_columns(current_user)
 
 
@@ -1011,6 +1030,7 @@ class OrderSave(BaseModel):
 
 
 def _order_rows(path: str, sort: str = "") -> list[dict]:
+    """Order rows."""
     table, id_col, order_col, code_col, extra = _ORDERS[path]
     by = {"asc": "LtrPerBot", "dsc": "LtrPerBot DESC"}.get(sort) if path == "packages" else None
     if not db.is_db_available():
@@ -1052,6 +1072,7 @@ _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def _rows_json(rows: list[dict]) -> list[dict]:
+    """Rows json."""
     out = []
     for r in rows:
         out.append({k: (v.isoformat() if hasattr(v, "isoformat") else (float(v) if hasattr(v, "as_tuple") else v)) for k, v in r.items()})
@@ -1119,6 +1140,7 @@ def _bulk_field_defs() -> list[dict]:
 
 @router.get("/items/bulk-fields", tags=["Item Master"])
 def bulk_fields(current_user: dict = Depends(get_current_user)):
+    """Bulk fields."""
     return _bulk_field_defs()
 
 

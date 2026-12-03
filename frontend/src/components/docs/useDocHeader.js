@@ -24,6 +24,7 @@ const SECTION_RANK = { header: 0, footer: 1, total: 2 };
 /** The value a detail column takes from a line: a key of the line, or `item.<key>` of the item's master row. */
 const lineSource = (source, line, itemOf) => (source.startsWith('item.') ? itemOf?.(line.item_code)?.[source.slice(5)] : line[source]);
 
+/** Use doc header. */
 export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 'doc' } = {}) {
   const live = useScreenFields(table ? `table:${table}` : 'table:');
   const [taken, setTaken] = useState(null);   // the definition this document opened with
@@ -56,12 +57,14 @@ export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 
     return { ...base, key: f.code, designerSection: f.section, lockedAlways: computed || base.lockedAlways, computed, decimals: f.decimals };
   }), [headerFields, screen]);
 
+  /** Shown. */
   const shown = (f) => {
     if (!f.computed) return values[f.key] ?? f.default ?? (f.type === 'bool' ? false : '');
     const v = worked.values[f.key];
     return typeof v === 'number' ? v.toFixed(f.decimals ?? 2) : (v ?? '');
   };
   const form = { extras: Object.fromEntries(fields.map(f => [f.key, shown(f)])) };
+  /** Set form. */
   const setForm = (next) => {
     setValues(prev => {
       const out = { ...prev };
@@ -73,6 +76,7 @@ export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 
 
   const changed = !!taken && !!live.screen && JSON.stringify(live.screen.fields) !== JSON.stringify(taken.fields);
 
+  /** Check. */
   const check = () => {
     const out = {};
     for (const f of fields) {
@@ -99,6 +103,7 @@ export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 
     return out;
   };
 
+  /** Refresh. */
   const refresh = () => { setTaken(live.screen ?? taken); setValues({}); setErrors({}); };
 
   return { ready: !!screen, fields, form, setForm, errors, computed: worked.values, rowsComputed: worked.rows, problems: worked.problems,

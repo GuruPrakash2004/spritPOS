@@ -33,6 +33,7 @@ CLICK_ACTIONS = {"P": "preview", "D": "direct", "E": "email", "M": "multi", "": 
 
 
 def _rows(table: str) -> list[dict]:
+    """Rows."""
     return db.fetchall(f"SELECT * FROM dbo.[{table}]")
 
 
@@ -139,6 +140,7 @@ def default_option(doc_id: int) -> dict | None:
 
 
 def option_named(doc_id: int, name: str) -> dict | None:
+    """Option named."""
     for o in options_for(doc_id):
         if str(o.get("OptionName") or "").strip().lower() == name.strip().lower():
             return o

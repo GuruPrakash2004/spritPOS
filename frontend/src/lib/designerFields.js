@@ -100,8 +100,10 @@ const rekey = (rule, colToKey) => {
   const key = rule && colToKey.get(String(rule.field).toLowerCase());
   return key ? { ...rule, field: key, compare: `#${key}#` } : rule;   // the rule reads the web's key for that column
 };
+/** Column keys. */
 const columnKeys = (screen) => new Map((screen?.fields ?? []).filter(d => d.web_key).map(d => [String(d.code).toLowerCase(), d.web_key]));
 
+/** Apply definition. */
 export function applyDefinition(typed, screen, { hideUnlisted = false } = {}) {
   if (!screen?.fields?.length) return typed;
   const byKey = new Map();
@@ -165,6 +167,7 @@ export function extraProblem(f, form) {
   return '';
 }
 
+/** Renders the fk component. */
 const FK = (f) => f.fk === true;
 
 /** The typed field of a master, drawn the way the designer describes the column it is stored in. `w` is the master's
@@ -175,8 +178,10 @@ const FK = (f) => f.fk === true;
 const STARTS_EMPTY = new Set(['bottles_per_case', 'liqtype', 'uom']);
 // The Item Master's stock is shown as QOH, a small read-only box: it is the item's current stock (changed only by transactions), not an entry field.
 const QOH_LOOK = { label: 'QOH', lockedAlways: true, small: true, newOnly: undefined };
+/** Look of. */
 const lookOf = (w) => (w.key === 'qoh' ? QOH_LOOK : {});
 
+/** Typed config. */
 function typedConfig(f, w, colToKey) {
   const empty = STARTS_EMPTY.has(w.key);
   const options = w.options?.length ? w.options : (f.options?.length ? f.options : undefined);
@@ -224,6 +229,7 @@ function webOnlyConfig(w) {
   };
 }
 
+/** Humanize. */
 const humanize = (key) => key.replace(/_/g, ' ').replace(/(^|\s)\w/g, c => c.toUpperCase());
 
 /**

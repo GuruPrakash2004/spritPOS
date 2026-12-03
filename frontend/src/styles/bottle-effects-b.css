@@ -1,0 +1,167 @@
+/* ────────────────────────────────────────────────
+   POURING BOTTLE (login hero, top right)
+   One 9 s cycle shared by every part so they stay in step: the bottle tips (the liquid inside stays level, so the
+   liquid group turns the opposite way and its level sinks as it pours), a tapering stream arcs from the mouth into the
+   liquor, it splashes where it lands, then the stream thins out, a last drip falls and the bottle tips back.
+   ──────────────────────────────────────────────── */
+
+@keyframes pourBottleTilt {
+  0%, 6%    { transform: rotate(-100deg); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  20%, 76%  { transform: rotate(-136deg); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  92%, 100% { transform: rotate(-100deg); }
+}
+/* The opposite turn, applied to the liquid inside the bottle so its surface stays level while the bottle tips. */
+@keyframes pourLiquidTurn {
+  0%, 6%    { transform: rotate(100deg); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  20%, 76%  { transform: rotate(136deg); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  92%, 100% { transform: rotate(100deg); }
+}
+/* Height of the liquid surface above the mouth (px, in the level frame): full at rest, sinking while it pours. */
+@keyframes pourLevel {
+  0%, 6%    { transform: translateY(-70px); animation-timing-function: ease-in-out; }
+  20%       { transform: translateY(-118px); }
+  76%       { transform: translateY(-76px); animation-timing-function: ease-in-out; }
+  92%, 100% { transform: translateY(-70px); }
+}
+
+@keyframes pourStream {
+  0%, 12% { transform: scale(1, 0); opacity: 1; animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1); }
+  24%, 74% { transform: scale(1, 1); opacity: 1; }
+  87%     { transform: scale(0.2, 1); opacity: 0.9; }
+  89%, 100% { transform: scale(0.2, 1); opacity: 0; }
+}
+/* The stream's slight surging as the bottle glugs. */
+@keyframes pourGlug {
+  0%, 100% { transform: scaleX(1); }
+  50%      { transform: scaleX(0.82); }
+}
+
+@keyframes pourSplashOn {
+  0%, 18% { opacity: 0; }
+  28%, 72% { opacity: 1; }
+  88%, 100% { opacity: 0; }
+}
+/* The little mound of liquor that heaves up where the stream lands. */
+@keyframes pourMound {
+  0%, 100% { transform: scale(1, 1); }
+  50%      { transform: scale(1.25, 1.6); }
+}
+/* One last drip after the stream stops. */
+@keyframes pourDrip {
+  0%, 88% { transform: translate(0, 0); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  89%     { transform: translate(0, 0); opacity: 1; }
+  97%     { transform: translate(-20px, var(--fall)); opacity: 1; }
+  98%, 100% { transform: translate(-20px, var(--fall)); opacity: 0; }
+}
+
+@keyframes pourRipple {
+  0%   { transform: scale(0.15); opacity: 0.9; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes pourBead {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  10%  { opacity: 1; }
+  25%  { transform: translate(calc(var(--dx) * 0.25), calc(var(--h) * -0.75)); }
+  50%  { transform: translate(calc(var(--dx) * 0.5), calc(var(--h) * -1)); }
+  75%  { transform: translate(calc(var(--dx) * 0.75), calc(var(--h) * -0.75)); opacity: 0.8; }
+  100% { transform: translate(var(--dx), 2px); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════════
+   ANIMATIONS & FORM VALIDATION UTILITIES
+   ═══════════════════════════════════════════════════ */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-shake {
+  animation: shake var(--dur-slow) var(--ease-in-out) both;
+}
+
+.animate-slideUp {
+  animation: slideUp var(--dur-base) var(--ease-out) forwards;
+}
+
+/* Dialogs (common/Modal.jsx): the backdrop fades in; on close a copy of the dialog fades out over the page. */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes slideDown { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(var(--rise)) scale(0.97); } }
+.modal-backdrop { animation: fadeIn var(--dur-fast) var(--ease-out) both; }
+.modal-ghost { pointer-events: none; animation: fadeOut var(--dur-fast) var(--ease-in) both; }
+.modal-ghost [role='dialog'] { animation: slideDown var(--dur-fast) var(--ease-in) both; }
+
+/* Pop-up menus (common/DropdownMenu.jsx): scale up from the button's edge. */
+@keyframes menuIn { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes menuInUp { from { opacity: 0; transform: translateY(4px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.menu-pop { animation: menuIn var(--dur-fast) var(--ease-out) both; transform-origin: top; }
+.menu-pop-up { animation: menuInUp var(--dur-fast) var(--ease-out) both; transform-origin: bottom; }
+
+/* Genie effect (footer sales summary): the box pours out of the footer button and sucks back into it.
+   Only transform and opacity move; the origin is set inline to the button's position. */
+@keyframes genieIn {
+  0% { opacity: 0; transform: translateY(18px) scale(0.12, 0.04) skewX(-14deg); }
+  55% { opacity: 1; transform: translateY(-4px) scale(0.9, 1.04) skewX(3deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) skewX(0); }
+}
+@keyframes genieOut {
+  0% { opacity: 1; transform: translateY(0) scale(1) skewX(0); }
+  100% { opacity: 0; transform: translateY(18px) scale(0.12, 0.04) skewX(-14deg); }
+}
+.genie-in { animation: genieIn var(--dur-slow) var(--ease-out) both; }
+.genie-out { animation: genieOut var(--dur-base) var(--ease-in) both; }
+
+/* Popups (common/Toast.jsx). Only transform and opacity animate, so the GPU does the work.
+   Large screens: quick. Below lg (1024 px): a longer, softer glide in and out.
+   The exit times match TOAST_EXIT_MS / TOAST_EXIT_SMALL_MS in toastStore.js. */
+@keyframes toastEnter {
+  from { opacity: 0; transform: translate3d(24px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes toastEnterSoft {
+  0%   { opacity: 0; transform: translate3d(40px, 0, 0); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes toastExit {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to   { opacity: 0; transform: translate3d(24px, 0, 0); }
+}
+.toast-card {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+.toast-enter {
+  animation: toastEnter 0.18s var(--ease-out) both;
+}
+.toast-card.animate-shake {
+  animation: shake var(--dur-slow) var(--ease-in-out) both;
+}
+.toast-card.toast-leaving {
+  animation: toastExit 0.16s var(--ease-in) both;
+  pointer-events: none;
+}
+@media (max-width: 1023.98px) {
+  .toast-enter {
+    animation: toastEnterSoft 0.24s var(--ease-out) both;
+  }
+  .toast-card.toast-leaving {
+    animation: toastExit 0.2s var(--ease-in-out) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter, .toast-card.toast-leaving, .toast-card.animate-shake { animation: none; }
+}

@@ -22,6 +22,7 @@ let version = 0;
 const listeners = new Set();
 let inFlight = null;
 
+/** To stock item. */
 const toStockItem = (i) => ({
   code: i.code, name: i.name, group: i.group, brand: i.brand, pkg: i.package, cat: i.liqtype,
   clQty: i.qoh, rate: i.mrp, purchaseRate: i.purchase_rate ?? 0, cgstPct: i.cgst_per ?? 0, sgstPct: i.sgst_per ?? 0,
@@ -30,6 +31,7 @@ const toStockItem = (i) => ({
 });
 
 // Merge a fresh item list into STOCK_ITEMS without moving existing entries.
+/** Merge stock items. */
 export function mergeStockItems(rows) {
   const at = new Map(STOCK_ITEMS.map((item, i) => [item.code, i]));
   for (const row of rows) {
@@ -42,6 +44,7 @@ export function mergeStockItems(rows) {
   listeners.forEach(l => l());
 }
 
+/** Load stock items. */
 export function loadStockItems() {
   inFlight ??= getItems()
     .then(rows => { mergeStockItems(rows); return STOCK_ITEMS; })
@@ -50,14 +53,18 @@ export function loadStockItems() {
 }
 
 // Changes whenever the catalogue is (re)loaded, so a cached search can tell it is stale.
+/** Stock version. */
 export const stockVersion = () => version;
 
 // Index of the item with this code, or -1.
+/** Stock index. */
 export const stockIndex = (code) => STOCK_ITEMS.findIndex(i => i.code === code);
 
 // Items a picker should offer, with their STOCK_ITEMS index.
+/** Sellable. */
 export const sellable = () => STOCK_ITEMS.map((item, stock) => ({ ...item, stock })).filter(i => i.active);
 
+/** Use stock items. */
 export function useStockItems() {
   useSyncExternalStore(
     cb => { listeners.add(cb); return () => listeners.delete(cb); },
@@ -70,6 +77,7 @@ export function useStockItems() {
 
 // An item's name for a bill line: the package is added only when the item's name doesn't already end with it
 // ("100 PIPERS DELUXE BLENDED WHISKY 180ML" is not shown as "... 180ML 180ML").
+/** Line name. */
 export const lineName = (item) => {
   const name = (item.name ?? '').trim();
   const pkg = (item.pkg ?? '').trim();
@@ -78,6 +86,7 @@ export const lineName = (item) => {
 
 // Litres in one bottle, from the package code: "750ml" → 0.75, "2 LTR" / "1L" → 2 / 1, a bare "650" → 0.65.
 // Display only; the backend works litres out from Package Master when a bill is saved.
+/** Litres per bottle. */
 export const litresPerBottle = (pkg) => {
   const n = Number.parseFloat(pkg) || 0;
   if (/ml/i.test(pkg)) return n / 1000;

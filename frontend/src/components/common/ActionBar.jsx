@@ -35,8 +35,9 @@ export function ScreenFrame({ children, bar }) {
       {bar}
     </div>
   );
-}   
+}
 
+/** Renders the action bar component. */
 export default function ActionBar({
   mode = 'View', onNew, onEdit, onDelete, onPrint, onList, onAttach, onImport, importLabel = 'Advance AI PDF Loader', canImport = true, onClose, onSave, onSavePrint, onCancel, canAttach = true, attachLabel = 'File Attachment',
   canNew = true, canEdit = true, canDelete = true, deleteLabel = 'Delete', newLabel = 'New', saveLabel = 'Save', listLabel = 'List',
@@ -45,6 +46,7 @@ export default function ActionBar({
   const [menu, setMenu] = useState(false);
   const optionsRef = useRef(null);
   const editing = mode !== 'View';
+  /** Run. */
   const run = (fn, allowed = true) => () => { if (fn && allowed) fn(); };
   const menuItems = options.filter(Boolean);
 

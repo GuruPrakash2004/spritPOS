@@ -4,7 +4,9 @@
 import { getCompany } from './api';
 
 // Characters XML 1.0 can't carry are dropped.
+/** Clean. */
 const clean = (t) => Array.from(t).filter(ch => { const n = ch.charCodeAt(0); return n >= 32 || n === 9 || n === 10 || n === 13; }).join('');
+/** Esc. */
 const esc = (v) =>
   clean(String(v ?? '')).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -12,23 +14,28 @@ const esc = (v) =>
 let companyName = '';
 const KEY = 'vlqms_export_company';
 // Kept in sessionStorage too, so a reloaded module (or a screen opened before the profile arrived) still knows the name.
+/** Set export company. */
 export const setExportCompany = (name) => {
   companyName = String(name || '').trim();
   if (companyName) { try { sessionStorage.setItem(KEY, companyName); } catch { /* storage blocked */ } }
 };
+/** Current company. */
 const currentCompany = () => {
   if (companyName) return companyName;
   try { return sessionStorage.getItem(KEY) || ''; } catch { return ''; }
 };
 
 // ---- the zip container (method 0 = stored) ----
+/** Renders the crc table component. */
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
   return t;
 })();
+/** Crc32. */
 const crc32 = (bytes) => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
 
+/** Zip store. */
 export function zipStore(files) {   // files: [[name, text]]
   const enc = new TextEncoder();
   const parts = [], central = [];
@@ -69,8 +76,10 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
+/** Col name. */
 const colName = (i) => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 
+/** Cell. */
 const cell = (v, r, c, style) => {
   const ref = `${colName(c)}${r}`, s = style ? ` s="${style}"` : '';
   if (v === null || v === undefined || v === '') return style ? `<c r="${ref}"${s}/>` : '';
@@ -79,6 +88,7 @@ const cell = (v, r, c, style) => {
 };
 
 // rows: [{ cells: [value], style?, cellStyles?: [style id per cell, 0 = the row's], height? }]; merges: ['A1:C1']; widths: characters per column; freezeRows: rows kept in view.
+/** Workbook. */
 function workbook({ sheetName, rows, merges = [], widths = [], hiddenCols = [], freezeRows = 0 }) {
   const data = rows.map((row, i) => {
     const r = i + 1, h = row.height ? ` ht="${row.height}" customHeight="1"` : '';
@@ -100,6 +110,7 @@ function workbook({ sheetName, rows, merges = [], widths = [], hiddenCols = [], 
   ]);
 }
 
+/** Save. */
 function save(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -118,6 +129,7 @@ export async function downloadXls(fileName, title, subtitle, columns, rows, mark
     companyName = currentCompany();
   }
   const across = Math.max(1, columns.length);
+  /** Span. */
   const span = (r) => (across > 1 ? [`A${r}:${colName(across - 1)}${r}`] : []);
   // A caller that already put the company in front of the title ("Shop - Report") keeps it in row 1 only.
   const plain = companyName && String(title).startsWith(`${companyName} - `) ? String(title).slice(companyName.length + 3) : String(title);
@@ -137,6 +149,7 @@ export async function downloadXls(fileName, title, subtitle, columns, rows, mark
 
 /** A plain workbook of rows (no title lines; the header row, the first unless `headerRow` says otherwise, is bold), e.g. an import template. */
 export function downloadXlsRows(fileName, rows, headerRow = 0) {
+  /** Widths. */
   const widths = (rows[0] || []).map((_, c) => Math.min(Math.max(...rows.slice(0, 200).map(r => String(r[c] ?? '').length), 8), 50) + 2);
   save(workbook({ sheetName: 'Sheet1', rows: rows.map((r, i) => ({ cells: r, style: i === headerRow ? 4 : 0 })), widths }), fileName);
 }

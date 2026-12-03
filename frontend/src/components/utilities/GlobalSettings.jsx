@@ -38,6 +38,7 @@ function settingProblem(kind, value) {
 
 const EMPTY_NEW = { code: '', group: '', caption: '', value: '', kind: 'text'  };
 
+/** Renders the settings grid component. */
 function SettingsGrid() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -66,12 +67,15 @@ function SettingsGrid() {
     return r && (d.caption !== r.caption || d.value !== r.value || d.hidden !== r.hidden);
   });
 
+  /** Draft of. */
   const draftOf = (r) => drafts[r.code] ?? { caption: r.caption, value: r.value, hidden: r.hidden };
+  /** Edit. */
   const edit = (r, patch) => {
     setDrafts(d => ({ ...d, [r.code]: { ...draftOf(r), ...patch } }));
     setErrors(e => { const n = { ...e }; delete n[r.code]; return n; });
   };
 
+  /** Save. */
   const save = async () => {
     const errs = {};
     for (const [code, d] of changed) {
@@ -107,12 +111,14 @@ function SettingsGrid() {
     }
   };
 
+  /** Refresh. */
   const refresh = async () => {
     if (!(await toastStore.defer('refresh', 'Settings will be reloaded when this closes.', 'Reload cancelled.'))) return;
     setLoading(true);
     if (await load(showHidden)) toastStore.add('refresh', 'Settings reloaded.');
   };
 
+  /** Add setting. */
   const addSetting = async () => {
     const errs = {};
     if (!/^[A-Za-z][A-Za-z0-9_]{1,39}$/.test(newRow.code.trim())) errs.code = 'Start with a letter; letters, digits and _ only (2–40)';
@@ -133,6 +139,7 @@ function SettingsGrid() {
       .catch(e => toastStore.add('error', errorText(e)));
   };
 
+  /** Value input. */
   const valueInput = (r) => {
     const d = draftOf(r);
     const cls = `${field} ${errors[r.code] ? fieldError : ''}`;
@@ -258,6 +265,7 @@ function SettingsGrid() {
 
 const PARTS = [['settings', 'Settings'], ['print', 'Print Settings'], ['other', 'Other Settings'], ['smtp', 'Email (SMTP)'], ['database', 'Database'], ['sheets', 'Google Sheets'], ['manual', 'User Manual']];
 
+/** Renders the global settings component. */
 export default function GlobalSettings() {
   const [part, setPart] = useState('settings');
   return (

@@ -46,6 +46,7 @@ SLOW_OPEN: dict[str, int] = {}   # report file (lower case) -> seconds the bridg
 
 
 def _env(key: str, default: str = "") -> str:
+    """Env."""
     return os.environ.get(key, default).strip()
 
 
@@ -81,10 +82,12 @@ def local_bridge() -> bool:
 
 
 def url() -> str:
+    """Url."""
     return (_env("RPT_BRIDGE_URL") or (DEFAULT_URL if local_bridge() and _env("RPT_BUILTIN_PRINT") != "1" else "")).rstrip("/")
 
 
 def key() -> str:
+    """Key."""
     return _env("RPT_BRIDGE_KEY") or _AUTO_KEY
 
 
@@ -95,6 +98,7 @@ def using_mock() -> bool:
 
 
 def _no_bridge() -> HTTPException:
+    """No bridge."""
     return HTTPException(503, "The Crystal Reports bridge is not available on this server, so nothing can be printed. "
                               "Build backend/tools/rptbridge (see its README) or set RPT_BRIDGE_URL / RPT_BRIDGE_KEY.")
 
@@ -117,10 +121,12 @@ def configured() -> bool:
 
 
 def folder() -> Path:
+    """Folder."""
     return Path(_env("RPT_FOLDER") or DEFAULT_FOLDER)
 
 
 def table_prefix() -> str:
+    """Table prefix."""
     return os.environ.get("RPT_TABLE_PREFIX", "").strip()
 
 
@@ -147,12 +153,14 @@ def safe_rpt_name(name: str) -> str:
 
 
 def _logon() -> dict:
+    """Logon."""
     s = db.settings()
     return {"server": s["host"] + (f",{s['port']}" if s.get("port") else ""), "database": s["database"],
             "user": s["user"], "password": db._password()}
 
 
 def _check_target() -> str:
+    """Check target."""
     base = url()
     host = urlparse(base).hostname or ""
     if host not in LOOPBACK and _env("RPT_BRIDGE_ALLOW_REMOTE") != "1":
@@ -213,11 +221,13 @@ _reports_since_start = 0
 
 
 def _is_memory_error(detail: str) -> bool:
+    """Is memory error."""
     low = (detail or "").lower()
     return any(m in low for m in MEMORY_ERRORS)
 
 
 def _restart_bridge(reason: str) -> bool:
+    """Restart bridge."""
     global _reports_since_start
     from . import bridge_launcher   # imported here: bridge_launcher imports this module
     ok = bridge_launcher.restart(reason)
@@ -227,6 +237,7 @@ def _restart_bridge(reason: str) -> bool:
 
 
 def _call(path: str, job: dict | None, method: str = "POST") -> httpx.Response:
+    """Call."""
     global _reports_since_start
     if using_mock():
         return _call_mock(path, job)
@@ -247,6 +258,7 @@ def _call(path: str, job: dict | None, method: str = "POST") -> httpx.Response:
 
 
 def _call_once(path: str, job: dict | None, method: str = "POST") -> httpx.Response:
+    """Call once."""
     base = _check_target()
     body = None
     if job is not None:
@@ -329,6 +341,7 @@ def address_lines() -> list[str]:
 # a name the report doesn't define, so every report gets the ones it asks for (fmtPB: CompName, Phone, Add1..Add3;
 # RptDSR: CompName, Add1..Add4, phno, gstin; ...) even when its print option maps none.
 def company_parameters() -> dict[str, str]:
+    """Company parameters."""
     c = store.COMPANY
     lines = address_lines()
     out = {n: str(c.get(k) or "").strip() for names, k in (
@@ -344,6 +357,7 @@ def company_parameters() -> dict[str, str]:
 
 
 def label_values() -> dict[str, str]:
+    """Label values."""
     c = store.COMPANY
     return {label: str(c.get(key) or "").strip() for label, key in LABEL_FIELDS.items() if str(c.get(key) or "").strip()}
 

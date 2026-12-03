@@ -8,6 +8,7 @@ import difflib
 import json
 import os
 import re
+import threading
 from pathlib import Path
 
 from . import db, store
@@ -20,11 +21,13 @@ NOISE = {"WHISKY", "WHISKEY", "BOTTLE", "BTL", "BTLS", "PET", "GLASS", "ML", "TH
 
 
 def _path() -> Path:
+    """Path."""
     base = Path(os.getenv("HELD_BILLS_DIR") or Path(__file__).resolve().parent.parent / "data")
     return base / f"invoice_item_map_{re.sub(r'[^A-Za-z0-9_.-]', '_', db.DB_NAME or 'shop')}.json"
 
 
 def _words(text: str) -> list[str]:
+    """Words."""
     t = (text or "").upper().replace("&", " AND ")
     t = re.sub(r"(\d+(?:\.\d+)?)\s*ML\s*X\s*\d+\s*BTLS?\s*(?:\(\s*\d+\s*\))?", r"\1ML ", t)   # KSBCL: "275MLx24Btls(0057)" is just 275ML
     t = re.sub(r"(\d+(?:\.\d+)?)\s*(ML|L|LTR|LTRS|LITRE|LITRES)\b", lambda m: _pack_word(m.group(1), m.group(2)), t)
@@ -33,15 +36,18 @@ def _words(text: str) -> list[str]:
 
 
 def _pack_word(n: str, unit: str) -> str:
+    """Pack word."""
     ml = float(n) * (1000 if unit != "ML" else 1)
     return f" {int(round(ml))}ML "
 
 
 def norm(text: str) -> str:
+    """Norm."""
     return " ".join(_words(text))
 
 
 def _item_pack_ml(item: dict) -> float:
+    """Item pack ml."""
     lit = item.get("litres_per_bottle") or 0
     if lit:
         return round(float(lit) * 1000)
@@ -53,7 +59,11 @@ def _item_pack_ml(item: dict) -> float:
 
 # ---------- remembered choices ----------
 
+_LOCK = threading.Lock()   # /mappings runs in the threadpool: serialise the read-modify-write of the JSON file
+
+
 def _load() -> dict:
+    """Load."""
     p = _path()
     try:
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
@@ -63,19 +73,20 @@ def _load() -> dict:
 
 def remember(rows: list[tuple[str, str, str]]) -> int:
     """Keep (supplier code, bill wording, item code) choices. Returns how many were stored."""
-    data, n = _load(), 0
-    for supplier, description, item_code in rows:
-        key = f"{supplier}|{norm(description)}"
-        if not norm(description) or item_code not in store.ITEMS:
-            continue
-        data[key] = item_code
-        n += 1
-    if n:
-        p = _path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8")
-        tmp.replace(p)   # atomic
+    with _LOCK:
+        data, n = _load(), 0
+        for supplier, description, item_code in rows:
+            key = f"{supplier}|{norm(description)}"
+            if not norm(description) or item_code not in store.ITEMS:
+                continue
+            data[key] = item_code
+            n += 1
+        if n:
+            p = _path()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8")
+            tmp.replace(p)   # atomic
     return n
 
 
@@ -110,6 +121,7 @@ def match_supplier(name: str, gstin: str) -> dict:
 # ---------- items ----------
 
 def _score(desc_words: list[str], pack: float, rate: float, item: dict) -> float:
+    """Score."""
     names = [item.get("name", ""), item.get("short_name", "")] + list(item.get("aliases") or [])
     brand = item.get("brand", "")
     dset, best = set(desc_words), 0.0
@@ -136,6 +148,7 @@ def _score(desc_words: list[str], pack: float, rate: float, item: dict) -> float
 
 
 def _cand(item: dict, score: float) -> dict:
+    """Cand."""
     return {"code": item["code"], "name": item.get("name", ""), "pack": item.get("package", ""), "score": round(score, 2),
             "bottles_per_case": item.get("bottles_per_case") or 0, "purchase_rate": item.get("purchase_rate") or 0}
 

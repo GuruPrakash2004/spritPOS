@@ -8,9 +8,11 @@ import { RefreshCw } from 'lucide-react';
 import { runDesignerRefresh } from './designerRefresh';
 import { iconButton } from '../../lib/styles';
 
+/** Renders the designer refresh button component. */
 export default function DesignerRefreshButton() {
   const [busy, setBusy] = useState(false);
 
+  /** Refresh. */
   const refresh = async () => {
     if (busy) return;
     setBusy(true);

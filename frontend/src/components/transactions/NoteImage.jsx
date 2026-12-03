@@ -12,6 +12,7 @@ const NOTES = {
   10: { bg: '#B98A62', fg: '#5E3A1C' },
 };
 
+/** Renders the note image component. */
 export default function NoteImage({ value, className = 'h-12 w-24' }) {
   if (value === 'coins') {
     return (

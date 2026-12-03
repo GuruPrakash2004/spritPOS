@@ -19,8 +19,10 @@ import { errorText, listDuplicateInvoices, removeDuplicateInvoices, } from '../.
 import { badge, dangerButton, field, fieldError, label, money, pageHeader, pageSub, pageTitle, panel, primaryButton, tableBody, tableHead, tableRow } from '../../lib/styles';
 import DateInput from '../common/DateInput';
 
+/** Today. */
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** Renders the remove duplicate invoice component. */
 export default function RemoveDuplicateInvoice() {
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
@@ -44,6 +46,7 @@ export default function RemoveDuplicateInvoice() {
 
   useEffect(() => { load(today(), today(), '', false); }, [load]);
 
+  /** Show. */
   const show = async () => {
     if (!from || !to || to < from) {
       setDateError(!from || !to ? 'Pick both dates' : 'To date is before From date');
@@ -56,10 +59,12 @@ export default function RemoveDuplicateInvoice() {
     if (await load(from, to, invoiceNo, onlyDup)) toastStore.add('refresh', 'Invoices loaded.');
   };
 
+  /** Toggle. */
   const toggle = (no) => setPicked(p => { const n = new Set(p); if (n.has(no)) n.delete(no); else n.add(no); return n; });
   const removable = rows.filter(r => r.removable);
   const allPicked = removable.length > 0 && removable.every(r => picked.has(r.doc_no));
 
+  /** Remove. */
   const remove = async () => {
     const doc_nos = [...picked];
     if (!doc_nos.length) return toastStore.add('error', 'Please select atleast one invoice...');

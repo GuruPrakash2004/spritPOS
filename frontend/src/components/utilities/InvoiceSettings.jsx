@@ -18,10 +18,12 @@ import { errorText, getInvoiceSettings, saveInvoiceSettings } from '../../lib/ap
 import { CHOICES, HEAD, MONTHS, SAMPLE_KEYS, STYLES, previewNumber } from '../../lib/invoiceFormat';
 import { field, label, panel, primaryButton, secondaryButton, tableHead } from '../../lib/styles';
 
+/** Check box. */
 const checkBox = (checked, on, caption) => (
   <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={checked} onChange={e => on(e.target.checked)} />{caption}</label>
 );
 
+/** Renders the invoice settings component. */
 export default function InvoiceSettings({ onClose }) {
   const [s, setS] = useState(null);
   const [problem, setProblem] = useState('');
@@ -38,11 +40,14 @@ export default function InvoiceSettings({ onClose }) {
     return () => { live = false; clearTimeout(timer); };
   }, [tries]);
   if (!s) return problem ? <div className="flex flex-wrap items-center gap-3"><InlineError message={`${problem} Trying again...`} /><button type="button" className={secondaryButton} onClick={() => setTries(n => n + 1)}>Try now</button></div> : null;
+  /** Set. */
   const set = (patch) => { setS({ ...s, ...patch }); setProblem(''); };
+  /** Set sms. */
   const setSms = (patch) => set({ sms: { ...s.sms, ...patch } });
   const wise = s.prefix === 'M' || s.prefix === 'D';
 
   // ValidFields, in the exe's order
+  /** Mistake. */
   const mistake = () => {
     if (wise) {
       const seen = new Set();
@@ -58,6 +63,7 @@ export default function InvoiceSettings({ onClose }) {
     return '';
   };
 
+  /** Save. */
   const save = async () => {
     const m = mistake();
     if (m) return setProblem(m);
@@ -75,10 +81,12 @@ export default function InvoiceSettings({ onClose }) {
   };
 
   const sms = s.sms;
+  /** Msg box. */
   const msgBox = (key, enabled, caption) => (
     <label className="block"><span className={label}>{caption}</span>
       <textarea rows={4} value={sms[key]} disabled={!enabled} onChange={e => setSms({ [key]: e.target.value.replaceAll("'", '') })} className={`${field} resize-none`} /></label>
   );
+  /** Print select. */
   const printSelect = (key, caption) => (
     <label className="grid grid-cols-[5rem_1fr] items-center gap-2 text-xs"><span className={key === 'f12' ? 'font-semibold text-red-600' : ''}>{caption}</span>
       <select value={s[key]} onChange={e => set({ [key]: e.target.value })} className={field}><option value="" />{CHOICES.map(c => <option key={c}>{c}</option>)}</select></label>

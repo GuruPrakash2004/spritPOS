@@ -16,10 +16,12 @@ const ITEM = {
 }
 const CASH = { code: 'CASH', name: 'CASH', mobile: '', loyalty_card_no: '', send_sms: false, points: 0 }
 
+/** Json. */
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 let fetchMock
+/** Posts. */
 const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
 
 beforeEach(() => {
@@ -42,6 +44,7 @@ afterEach(() => vi.unstubAllGlobals())
 const COUNTER = { code: 'C1', name: 'Front', systemName: 'PC1', prefix: 'c10', inactive: false }
 const setup = { counter: COUNTER, invoiceNo: '26/c10-0083718', paymentType: 'CASH' , customer: 'CASH' }
 
+/** Scan. */
 async function scan(user, code, qty = '1') {
   const qtyBox = screen.getByLabelText('Qty')
   await user.clear(qtyBox)
@@ -209,6 +212,7 @@ describe('SalesInvoice', () => {
 
   it('keeps the bill locked while it is being saved, so a quick scan is not lost', async () => {
     const user = userEvent.setup()
+    /** Answer. */
     let answer = () => {}
     render(<SalesInvoice setup={setup} onClose={() => {}} />)
     await waitFor(() => expect(STOCK_ITEMS).toHaveLength(1))
@@ -260,6 +264,7 @@ describe('SalesInvoice', () => {
   })
 
   describe('F12 keys (Invoice Settings → Invoice Print Settings)', () => {
+    /** With keys. */
     const withKeys = (keys) => fetchMock.mockImplementation(async (url, init) => {
       if (init?.method === 'POST') return json({ ...JSON.parse(String(init.body)), doc_no: '26/c10-0083718', status: 'SAVED', totals: { net: 1235, qty: 1 }, lines: [] }, 201)
       if (url.startsWith('/api/transactions/invoice-keys')) return json(keys)

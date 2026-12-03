@@ -8,6 +8,7 @@
 
 import { ADMIN_MASTER, ADMIN_PATH, MODULE_GROUPS } from './modules';
 
+/** Slug. */
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 // Names that open the same screen as another module (the sidebar shows "Customised Reports").

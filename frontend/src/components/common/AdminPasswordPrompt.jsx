@@ -8,6 +8,7 @@ import Modal from './Modal';
 import { InlineError } from './FormErrorSummary';
 import { field, fieldError, label, primaryButton, secondaryButton } from '../../lib/styles';
 
+/** Use admin password. */
 export function useAdminPassword() {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
@@ -21,12 +22,14 @@ export function useAdminPassword() {
     setOpen(true);
   }), []);
 
+  /** Close. */
   const close = (v) => {
     resolver.current?.(v);
     setOpen(false);
     setValue('');
   };
 
+  /** Submit. */
   const submit = (e) => {
     e?.preventDefault();
     if (!value) {

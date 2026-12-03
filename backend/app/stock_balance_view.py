@@ -17,6 +17,7 @@ DETAIL_TYPES = {"OP": "op", "PB": "pb", "ST": "pb", "INV": "inv", "STKDED": "sd"
 
 
 def _in(col: str, raw: str, args: list) -> str:
+    """In."""
     vals = [v.strip() for v in (raw or "").split(",") if v.strip()]
     if not vals:
         return ""
@@ -25,10 +26,12 @@ def _in(col: str, raw: str, args: list) -> str:
 
 
 def _filters(groups: str, items: str, packages: str, args: list) -> str:
+    """Filters."""
     return _in("g.ItemGroupCode", groups, args) + _in("i.ItemCode", items, args) + _in("i.PKGItem", packages, args)
 
 
 def brand_required() -> bool:
+    """Brand required."""
     try:
         rows = db.fetchall("SELECT SetValue FROM UtlGSettings WITH (NOLOCK) WHERE SetName = 'BRANDREQ'")
     except Exception:   # noqa: BLE001
@@ -64,6 +67,7 @@ def _item_rows(from_date: date, to_date: date, groups: str, items: str, packages
 
 
 def _per_item(rows: list[dict]) -> dict[int, dict]:
+    """Per item."""
     out: dict[int, dict] = {}
     for r in rows:
         it = out.setdefault(int(r["ItemID"]), {"r": r, "b": []})
@@ -72,6 +76,7 @@ def _per_item(rows: list[dict]) -> dict[int, dict]:
 
 
 def _order(it: dict) -> tuple:
+    """Order."""
     r = it["r"]
     return (int(r["GroupOrderBy"] or 0), str(r["PKGItem"] or ""), int(r["PkgOrderBy"] or 0))
 
@@ -84,6 +89,7 @@ def _totals(rows: list[dict], cols: list[dict], group_total: bool, group_key: st
     cur, gs = None, {k: 0.0 for k in sums}
 
     def flush():
+        """Flush."""
         if group_total and cur is not None:
             out.append({group_key: f"Total- {cur}", "subtotal": True, **{k: round(v, 3) for k, v in gs.items()}})
 
@@ -139,6 +145,7 @@ def _war_update(item_ids: set[int]) -> None:
 def build(view: str, from_date: date, to_date: date, groups: str = "", items: str = "", packages: str = "", litres: bool = False,
           values: bool = False, rate: str = "pur", with_tax: bool = False, act_sales: bool = False, zero_hide: bool = False,
           group_total: bool = False, hide_cost: bool = False, aroed: bool = False) -> dict:
+    """Build."""
     if to_date < from_date:
         raise HTTPException(422, "Invalid Date Range!")
     show_values = values and not hide_cost
@@ -156,6 +163,7 @@ def build(view: str, from_date: date, to_date: date, groups: str = "", items: st
 
 
 def _rate_of(rate: str, it: dict, pur: dict[int, float]) -> float:
+    """Rate of."""
     r = it["r"]
     if rate == "mrp":
         return float(r["MRP"] or 0)
@@ -179,6 +187,7 @@ def _closing(from_date, to_date, groups, items, packages, litres, values, rate, 
     # The exe: order by GroupOrderBy, ItemGroupName, PkgItem, PkgOrderBy, StkRate desc. Items equal on all of those (the same rate) come out in the
     # order the database stores them, which is ItemID, so that is the last key (Windows shows ABCD, 222, 132 ... the same way).
     def exe_order(x: dict) -> tuple:
+        """Exe order."""
         g, p, o = _order(x)
         return (g, str(x["r"]["ItemGroupName"] or "").strip(), p, o, -_rate_of(rate, x, pur), int(x["r"]["ItemID"]))
     for it in sorted(per.values(), key=exe_order):

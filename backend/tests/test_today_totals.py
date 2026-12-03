@@ -6,10 +6,12 @@ from app.routers import transactions
 
 
 def _fake_db(monkeypatch, calls, gate=None):
+    """Fake db."""
     monkeypatch.setattr(db, "is_db_available", lambda: True)
     monkeypatch.setattr(transactions, "_totals_cache", {})
 
     def query(day):
+        """Query."""
         calls.append(day)
         if gate:
             gate.wait(5)
@@ -18,6 +20,7 @@ def _fake_db(monkeypatch, calls, gate=None):
 
 
 async def test_an_answer_is_reused_within_its_time(client, monkeypatch):
+    """Test an answer is reused within its time."""
     calls = []
     _fake_db(monkeypatch, calls)
     first = (await client.get("/transactions/today-totals")).json()
@@ -26,6 +29,7 @@ async def test_an_answer_is_reused_within_its_time(client, monkeypatch):
 
 
 async def test_a_failed_read_gives_the_last_answer(client, monkeypatch):
+    """Test a failed read gives the last answer."""
     calls = []
     _fake_db(monkeypatch, calls)
     await client.get("/transactions/today-totals")
@@ -36,6 +40,7 @@ async def test_a_failed_read_gives_the_last_answer(client, monkeypatch):
 
 
 def test_a_poll_during_a_slow_read_is_answered_with_the_last_answer(monkeypatch):
+    """Test a poll during a slow read is answered with the last answer."""
     calls, gate = [], threading.Event()
     _fake_db(monkeypatch, calls, gate)
     gate.set()

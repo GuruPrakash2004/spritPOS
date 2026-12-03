@@ -7,9 +7,11 @@ import { getCompanyHours, } from '../lib/api';
 
 const CHECK_MS = 5 * 60_000;
 
+/** Use shop hours. */
 export function useShopHours() {
   const [hours, setHours] = useState(null);
   useEffect(() => {
+    /** Load. */
     const load = () => getCompanyHours().then(setHours).catch(() => setHours(null));
     load();
     const timer = setInterval(load, CHECK_MS);

@@ -14,6 +14,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 
 
 def test_a_fresh_store_has_no_data():
+    """Test a fresh store has no data."""
     code = ("import app.store as s; "
             "assert not (s.ITEMS or s.CUSTOMERS or s.SUPPLIERS or s.USERS or s.COUNTERS or s.LEDGERS or s.SALES_PERSONS), 'masters'; "
             "assert not s.MOVEMENTS and not any(s.DOCS.values()), 'documents'; "
@@ -24,6 +25,7 @@ def test_a_fresh_store_has_no_data():
 
 
 async def test_sign_in_needs_the_database(anon_client, monkeypatch):
+    """Test sign in needs the database."""
     monkeypatch.setattr(db, "configured", lambda: True)
     monkeypatch.setattr(sqlstore, "enabled", lambda: False)
     monkeypatch.setattr(sqlstore, "writes_blocked", lambda: None)
@@ -32,12 +34,15 @@ async def test_sign_in_needs_the_database(anon_client, monkeypatch):
 
 
 def _rows(monkeypatch, by_table: dict):
+    """Rows."""
     def fetchall(sql, *args):
+        """Fetchall."""
         return next((rows for table, rows in by_table.items() if table in sql), [])
     monkeypatch.setattr(db, "fetchall", fetchall)
 
 
 def test_ledgers_counters_and_sales_persons_come_from_sql(monkeypatch):
+    """Test ledgers counters and sales persons come from sql."""
     _rows(monkeypatch, {
         "FROM MstLed l": [{"LEDID": 7, "LEDCODE": "EB", "LEDNAME": "Electricity", "LEDGROUPCODE": "IE", "LEDGROUPNAME": "Indirect Exp"}],
         "FROM MstLedgroup": [{"LEDGROUPID": 3, "LEDGROUPCODE": "IE", "LEDGROUPNAME": "Indirect Exp"}],
@@ -56,6 +61,7 @@ def test_ledgers_counters_and_sales_persons_come_from_sql(monkeypatch):
 
 
 def test_the_financial_year_sets_the_number_prefix(monkeypatch):
+    """Test the financial year sets the number prefix."""
     _rows(monkeypatch, {"MstCompFinYear": [
         {"yrFdate": "2027-04-01 00:00:00", "yrTdate": "2028-03-31 00:00:00", "Active": "Y"},
         {"yrFdate": "2026-04-01 00:00:00", "yrTdate": "2027-03-31 00:00:00", "Active": "N"}]})
@@ -65,6 +71,7 @@ def test_the_financial_year_sets_the_number_prefix(monkeypatch):
 
 
 def test_empty_tables_stay_empty(monkeypatch):
+    """Test empty tables stay empty."""
     _rows(monkeypatch, {})
     db_store.load_items()
     db_store.load_packages()
@@ -72,6 +79,7 @@ def test_empty_tables_stay_empty(monkeypatch):
 
 
 def test_desktop_roles_decide_the_web_role(monkeypatch):
+    """Test desktop roles decide the web role."""
     _rows(monkeypatch, {"MstUser": [
         {"UserID": 1, "UserCode": "boss", "LoginPwd": "", "UserName": "Boss", "Inactive": "N", "ROLECODE": "ADM", "ROLENAME": "ADMINISTRATOR"},
         {"UserID": 2, "UserCode": "OFFICE", "LoginPwd": "", "UserName": "", "Inactive": "N", "ROLECODE": "", "ROLENAME": ""},
@@ -95,6 +103,7 @@ def no_admin(monkeypatch):
 
 
 async def test_setup_creates_the_first_administrator(anon_client, no_admin, strict_encryption):
+    """Test setup creates the first administrator."""
     assert (await anon_client.get("/setup/status")).json()["needs_admin"] is True
     body = {"user": "owner", "password": enc("Shop#2026", "new")}
     assert (await anon_client.post("/setup/admin", json={**body, "password": "Shop#2026"})).status_code in (400, 422)
@@ -110,6 +119,7 @@ async def test_setup_creates_the_first_administrator(anon_client, no_admin, stri
 
 
 async def test_setup_can_make_a_desktop_user_the_administrator(anon_client, no_admin):
+    """Test setup can make a desktop user the administrator."""
     res = await anon_client.post("/setup/admin", json={"user": "GURU",
                                                          "password": enc("Owner#2026", "new")})
     assert res.status_code == 201
@@ -118,6 +128,7 @@ async def test_setup_can_make_a_desktop_user_the_administrator(anon_client, no_a
 
 
 async def test_next_number_is_only_a_preview(client):
+    """Test next number is only a preview."""
     first = (await client.get("/transactions/next-number", params={"kind": "sales_invoice", "counter": "counter10"})).json()
     second = (await client.get("/transactions/next-number", params={"kind": "sales_invoice", "counter": "counter10"})).json()
     assert first == second and first["doc_no"].startswith(f"{store.FY_PREFIX}/c10-")
@@ -127,6 +138,7 @@ async def test_next_number_is_only_a_preview(client):
 
 
 async def test_sales_person_master(client):
+    """Test sales person master."""
     res = await client.post("/masters/sales-persons", json={"code": "S1", "name": "Mani"})
     assert res.status_code == 201, res.text
     assert "Mani" in (await client.get("/sales-persons")).json()
@@ -135,6 +147,7 @@ async def test_sales_person_master(client):
 
 
 async def test_company_is_served_blank_and_with_fin_years(anon_client):
+    """Test company is served blank and with fin years."""
     blank = {k: "" for k in store.COMPANY}
     saved = dict(store.COMPANY)
     store.COMPANY.update(blank)
@@ -146,12 +159,14 @@ async def test_company_is_served_blank_and_with_fin_years(anon_client):
 
 
 def test_role_names_match_whole_words():
+    """Test role names match whole words."""
     assert db_store._role_for("X", "", "NON ADMIN") == "Cashier"
     assert db_store._role_for("X", "ADMIN", "") == store.ADMIN_ROLE
     assert db_store._role_for("X", "", "Store Manager") == "Manager"
 
 
 async def test_the_user_code_is_never_an_administrators_password(anon_client):
+    """Test the user code is never an administrators password."""
     store.USERS["BOSS"] = {"user": "BOSS", "password_hash": None, "default_password": True, "legacy_password": "",
                            "role": store.ADMIN_ROLE, "active": True, "pwv": 1}
     store.USERS["KUMAR"] = {**store.USERS["BOSS"], "user": "KUMAR", "role": "Cashier"}
@@ -160,6 +175,7 @@ async def test_the_user_code_is_never_an_administrators_password(anon_client):
 
 
 def test_a_saved_row_keeps_the_desktop_role_unless_set_in_admin_master():
+    """Test a saved row keeps the desktop role unless set in admin master."""
     store.USERS["KUMAR"] = {"user": "KUMAR", "role": "Manager", "active": True, "pwv": 1}
     store.USERS["MANI"] = {"user": "MANI", "role": "Cashier", "active": True, "pwv": 1}
     sqlstore.apply({"rows": {"USERS": {"KUMAR": {"user": "KUMAR", "role": "Cashier", "password_hash": "h"},
@@ -169,6 +185,7 @@ def test_a_saved_row_keeps_the_desktop_role_unless_set_in_admin_master():
 
 
 async def test_a_walk_in_bill_needs_no_cash_customer_row(client):
+    """Test a walk in bill needs no cash customer row."""
     store.CUSTOMERS.pop("CASH", None)
     res = await client.post("/transactions/sales-invoice", json={
         "date": str(__import__("datetime").date.today()), "counter": "counter10", "salesperson": "GURU",

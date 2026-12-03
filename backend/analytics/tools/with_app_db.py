@@ -19,6 +19,7 @@ from app import db  # noqa: E402  (loads backend/.env)
 
 
 def url() -> str:
+    """Url."""
     pwd = db._password()
     server = f"{db.DB_HOST},{db.DB_PORT}" if db.DB_PORT else db.DB_HOST
     return (f"mssql+pyodbc://{quote_plus(db.DB_USER)}:{quote_plus(pwd)}@{db.DB_HOST}{':' + str(db.DB_PORT) if db.DB_PORT else ''}/{db.DB_NAME}"

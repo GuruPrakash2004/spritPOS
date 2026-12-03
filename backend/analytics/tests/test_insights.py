@@ -14,6 +14,7 @@ CFG = Insights(tab="seva", date="SEVADate", item="SEVA", amount="TotalAmt", pers
 # ------------------------------------------------------------ the maths
 
 def test_forecast_follows_a_steady_rise_and_keeps_a_range():
+    """Test forecast follows a steady rise and keeps a range."""
     series = [100 + 10 * i for i in range(12)]            # 100 .. 210
     f = ins.forecast(series, 3)
     assert f is not None and len(f.values) == 3
@@ -24,18 +25,21 @@ def test_forecast_follows_a_steady_rise_and_keeps_a_range():
 
 
 def test_forecast_needs_history_and_never_goes_negative():
+    """Test forecast needs history and never goes negative."""
     assert ins.forecast([5, 6, 7], 3) is None
     f = ins.forecast([50, 40, 30, 20, 10, 5, 1], 4)
     assert all(v >= 0 and lo >= 0 for v, lo in zip(f.values, f.low))
 
 
 def test_backtest_reports_how_far_off_the_method_was():
+    """Test backtest reports how far off the method was."""
     assert ins.backtest([1, 2, 3, 4, 5]) is None          # too short to hold anything back
     bt = ins.backtest([100 + 10 * i for i in range(12)])
     assert bt["months"] == 3 and bt["mape"] < 10
 
 
 def test_month_helpers():
+    """Test month helpers."""
     assert ins.add_months("2026-11", 3) == "2027-02" and ins.add_months("2026-01", -1) == "2025-12"
     assert ins.months_between("2025-04", "2026-11") == 19
     assert ins.month_key("2026-11-05") == "2026-11" and ins.month_key("junk") == ""
@@ -67,6 +71,7 @@ def pair_rows():
     """8 devotees book A and B, 2 only A, 2 only B, 10 only C; and 3 who book A and C (below minSupport)."""
     out = []
     def add(who, item):
+        """Add."""
         out.append(dict(SEVADate="2026-11-05", SEVA=item, SANNIDHI="Main", TotalAmt="100", DEVOTEE_KEY=who, KNAME=who, MOBNUM=""))
     for d in range(8):
         add(f"ab{d}", "A"); add(f"ab{d}", "B")
@@ -80,6 +85,7 @@ def pair_rows():
 
 
 def test_pairs_need_enough_different_devotees_and_show_lift():
+    """Test pairs need enough different devotees and show lift."""
     model = ins.train(pair_rows(), CFG)
     pairs = {(p["a"], p["b"]) for p in model["pairs"]}
     assert ("A", "B") in pairs and ("B", "A") in pairs
@@ -89,6 +95,7 @@ def test_pairs_need_enough_different_devotees_and_show_lift():
 
 
 def test_popular_ranks_by_bookings_and_says_how_each_moved():
+    """Test popular ranks by bookings and says how each moved."""
     model = ins.train(rows(), CFG)
     top = ins.popular(model, "2026-11", limit=3)
     assert [t["item"] for t in top][0] == "A"
@@ -98,12 +105,14 @@ def test_popular_ranks_by_bookings_and_says_how_each_moved():
 
 
 def test_promote_picks_the_riser_and_ignores_the_faller():
+    """Test promote picks the riser and ignores the faller."""
     model = ins.train(rows(), CFG)
     names = [p["item"] for p in ins.promote(model, "2026-11")]
     assert "A" in names and "C" not in names
 
 
 def test_growth_rows_compare_month_year_and_financial_year():
+    """Test growth rows compare month year and financial year."""
     model = ins.train(rows(), CFG)
     g = {r["label"]: r for r in ins.growth(model, "2026-11", fy_start=4)}
     mom = g["This month vs last month"]
@@ -115,6 +124,7 @@ def test_growth_rows_compare_month_year_and_financial_year():
 
 
 def test_renewals_are_those_who_booked_a_year_ago_and_nothing_since():
+    """Test renewals are those who booked a year ago and nothing since."""
     data = [
         dict(SEVADate="2025-11-12", SEVA="A", DEVOTEE_KEY="x", KNAME="Lapsed", MOBNUM="9", TotalAmt="1"),
         dict(SEVADate="2025-11-13", SEVA="A", DEVOTEE_KEY="y", KNAME="Returned", MOBNUM="8", TotalAmt="1"),
@@ -125,6 +135,7 @@ def test_renewals_are_those_who_booked_a_year_ago_and_nothing_since():
 
 
 def test_staffing_lists_the_busiest_coming_days():
+    """Test staffing lists the busiest coming days."""
     model = ins.train(rows(), CFG)
     today = dt.date(2026, 12, 1)
     cal = [dict(PDate="2026-12-05")] * 3 + [dict(PDate="2026-12-06")] + [dict(PDate="2027-02-01")]
@@ -135,6 +146,7 @@ def test_staffing_lists_the_busiest_coming_days():
 # ------------------------------------------------------------ the screen
 
 def snapshot():
+    """Snapshot."""
     data = rows()
     header = list(data[0])
     tab = Tab(header, [[r[h] for h in header] for r in data])
@@ -143,6 +155,7 @@ def snapshot():
 
 
 def config():
+    """Config."""
     return dashboard_config.parse({
         "filters": [{"id": "month", "label": "Month", "type": "month", "columns": {"seva": "SEVADate"}, "default": "latest"}],
         "views": [{"key": "insights", "name": "Insights", "charts": [
@@ -155,11 +168,13 @@ def config():
 
 
 def build(admin: bool):
+    """Build."""
     roles = {"ADMIN"} if admin else {"VIEWER"}
     return Screen(config(), snapshot(), Query("insights", {}), roles, can_refresh=admin, viewer=Viewer(roles=roles, admin=admin)).build()
 
 
 def test_screen_shows_top_sevas_forecast_and_tables():
+    """Test screen shows top sevas forecast and tables."""
     out = build(admin=True)
     assert not out["Error_"], out.get("Error_")
     names = [w["Name"] for w in out["Winners"]]
@@ -175,6 +190,7 @@ def test_screen_shows_top_sevas_forecast_and_tables():
 
 
 def test_only_a_named_viewer_gets_the_renewal_call_list():
+    """Test only a named viewer gets the renewal call list."""
     admin = [g["Title"] for g in build(admin=True)["Grids"]]
     viewer = build(admin=False)
     assert any(t.startswith("Due for a renewal") for t in admin)
@@ -186,6 +202,7 @@ def test_only_a_named_viewer_gets_the_renewal_call_list():
 # ------------------------------------------------------------ the daily clock
 
 def test_the_daily_transfer_runs_once_a_day_at_or_after_its_time():
+    """Test the daily transfer runs once a day at or after its time."""
     at = {"daily_at": "02:30"}
     morning = dt.datetime(2026, 12, 2, 2, 29)
     assert not scheduler.due(at, morning)
@@ -199,6 +216,7 @@ def test_the_daily_transfer_runs_once_a_day_at_or_after_its_time():
 # ------------------------------------------------------------ the month it opens on, and a month still in progress
 
 def _month_cfg(extra_tab_column: bool):
+    """Month cfg."""
     cols = {"seva": "SEVADate", **({"seva_dates": "PDate"} if extra_tab_column else {})}
     return dashboard_config.parse({
         "filters": [{"id": "month", "label": "Month", "type": "month", "columns": cols, "default": "latest"}],
@@ -206,6 +224,7 @@ def _month_cfg(extra_tab_column: bool):
 
 
 def test_latest_month_is_the_main_tabs_not_a_future_one_from_booked_ahead_dates():
+    """Test latest month is the main tabs not a future one from booked ahead dates."""
     cal = Tab(["PDate", "SEVA"], [["2027-01-10", "A"], ["2026-12-05", "A"]])          # seva days booked into next year
     snap = Snapshot({"seva": snapshot().tabs["seva"], "seva_dates": cal}, "t", 0.0)
     out = Screen(_month_cfg(True), snap, Query("v", {}), {"ADMIN"}, can_refresh=True, viewer=Viewer(roles={"ADMIN"}, admin=True)).build()
@@ -215,6 +234,7 @@ def test_latest_month_is_the_main_tabs_not_a_future_one_from_booked_ahead_dates(
 
 
 def test_a_month_in_progress_is_left_out_of_the_forecast():
+    """Test a month in progress is left out of the forecast."""
     today = dt.date.today()
     this_month = today.strftime("%Y-%m")
     rows_ = []

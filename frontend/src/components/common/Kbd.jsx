@@ -3,6 +3,7 @@
 
 import { keyLabel } from '../../lib/keys';
 
+/** Renders the kbd component. */
 export default function Kbd({ combo, className = '' }) {
   return (
     <kbd aria-hidden="true"

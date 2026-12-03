@@ -17,11 +17,13 @@ BODIES = {
 
 
 def test_every_spec_has_a_test_body():
+    """Test every spec has a test body."""
     assert {s["path"] for s in SPECS} == set(BODIES)
 
 
 @pytest.mark.parametrize("path", sorted(BODIES))
 async def test_create_read_update_delete(client, path):
+    """Test create read update delete."""
     body = BODIES[path]
     if path == "state-city-country":
         await client.post("/masters/states", json={"code": "KA", "name": "Karnataka"})
@@ -36,17 +38,20 @@ async def test_create_read_update_delete(client, path):
 
 
 async def test_holiday_needs_a_real_date_and_tax_a_sane_percentage(client):
+    """Test holiday needs a real date and tax a sane percentage."""
     assert (await client.post("/masters/holidays", json={"code": "tomorrow", "name": "x"})).status_code == 422
     assert (await client.post("/masters/taxes", json={"code": "BAD", "name": "bad", "cgst_per": 140})).status_code == 422
 
 
 async def test_cashier_cannot_add_a_state(cashier_client):
+    """Test cashier cannot add a state."""
     assert (await cashier_client.post("/masters/states", json=BODIES["states"])).status_code == 403
 
 
 # ─── frmMstHoliday / frmMstGeneral / frmMstUOM rules ───
 
 async def test_holiday_rules_from_the_exe(client):
+    """Test holiday rules from the exe."""
     out = await client.post("/masters/holidays", json={"code": "2020-01-01", "name": "Old"})
     assert out.status_code == 422 and "financial year" in out.json()["detail"]
     num = await client.post("/masters/holidays", json={"code": "2026-09-01", "name": "123"})
@@ -57,17 +62,20 @@ async def test_holiday_rules_from_the_exe(client):
 
 
 async def test_general_masters_turn_an_apostrophe_into_a_back_quote(client):
+    """Test general masters turn an apostrophe into a back quote."""
     res = await client.post("/masters/brands", json={"code": "B1", "name": "Mc'Dowell"})
     assert res.json()["name"] == "Mc`Dowell"
 
 
 async def test_uom_decimals_and_inactive_flag_are_kept(client):
+    """Test uom decimals and inactive flag are kept."""
     res = await client.post("/masters/uoms", json={"code": "DZ", "name": "Dozen", "decimals": 2})
     assert res.status_code == 201 and res.json()["decimals"] == 2 and res.json()["active"] is True
     assert (await client.post("/masters/uoms", json={"code": "DZ2", "name": "x", "decimals": -1})).status_code == 422
 
 
 async def test_a_brand_in_use_cannot_be_edited(client):
+    """Test a brand in use cannot be edited."""
     from app import store
     used = next(c for c in store.BRANDS if any(i["brand"] == c for i in store.ITEMS.values()))
     res = await client.put(f"/masters/brands/{used}", json={"code": used, "name": "Renamed"})
@@ -75,12 +83,14 @@ async def test_a_brand_in_use_cannot_be_edited(client):
 
 
 async def test_arrange_slno_needs_the_database_and_a_known_master(client):
+    """Test arrange slno needs the database and a known master."""
     assert (await client.get("/masters/item-groups/order")).status_code == 503
     assert (await client.post("/masters/packages/order", json={"ids": [1]})).status_code == 503
     assert (await client.get("/masters/uoms/order")).status_code == 404
 
 
 async def test_currency_needs_a_decimal_name_and_keeps_its_exchange_rate(client):
+    """Test currency needs a decimal name and keeps its exchange rate."""
     res = await client.post("/masters/currencies", json={"code": "USD", "name": "Dollar", "decimals": ""})
     assert res.status_code == 422 and "Decimal Name" in res.json()["detail"]
     ok = await client.post("/masters/currencies", json={"code": "USD", "name": "Dollar", "decimals": "Cents", "exchange_rate": 83.5})
@@ -90,11 +100,13 @@ async def test_currency_needs_a_decimal_name_and_keeps_its_exchange_rate(client)
 # ─── frmMstParty / frmMstSCC ───
 
 async def test_state_city_country_needs_a_known_state(client):
+    """Test state city country needs a known state."""
     bad = await client.post("/masters/state-city-country", json={"code": "Hubli", "name": "Nowhere", "country": "INDIA"})
     assert bad.status_code == 422 and "State Not found" in bad.json()["detail"]
 
 
 async def _scc(client):
+    """Scc."""
     await client.post("/masters/states", json={"code": "KA", "name": "Karnataka"})
     await client.post("/masters/state-city-country", json={"code": "Mysuru", "name": "Karnataka", "country": "INDIA"})
 
@@ -103,6 +115,7 @@ PARTY = {"code": "PX1", "name": "Party One", "gstin": "29ABCDE1234F1Z5", "curren
 
 
 async def test_party_screen_rules_from_the_exe(client):
+    """Test party screen rules from the exe."""
     await _scc(client)
     no_address = await client.post("/masters/customers", json=PARTY)
     assert no_address.status_code == 422 and "first line address" in no_address.json()["detail"]
@@ -123,12 +136,14 @@ async def test_party_screen_rules_from_the_exe(client):
 
 
 async def test_similar_codes_work_for_every_master(client):
+    """Test similar codes work for every master."""
     assert [r["code"] for r in (await client.get("/masters/customers/similar", params={"code": "c-a-s-h"})).json()] == ["CASH"]
     assert (await client.get("/masters/nope/similar", params={"code": "x"})).status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_item_group_list_follows_the_arrange_slno_order(client):
+    """Test item group list follows the arrange slno order."""
     from app import store
     groups = {
         "C": {"code": "C", "name": "RUM", "liquor": True, "_order": 3},

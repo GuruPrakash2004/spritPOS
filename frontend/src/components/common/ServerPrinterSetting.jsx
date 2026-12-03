@@ -11,6 +11,7 @@ import { toastStore } from './toastStore';
 import { addSharedPrinter, errorText, getPrintPrinter, savePrintPrinter } from '../../lib/api';
 import { field as fieldClass, label as labelClass } from '../../lib/styles';
 
+/** Renders the server printer setting component. */
 export default function ServerPrinterSetting({ inputClass = fieldClass, captionClass = labelClass, plain = false }) {
   const [info, setInfo] = useState(null);
   const [value, setValue] = useState('');
@@ -22,6 +23,7 @@ export default function ServerPrinterSetting({ inputClass = fieldClass, captionC
     getPrintPrinter().then(i => { setInfo(i); setValue(i.printer); }).catch(e => setError(errorText(e)));
   }, []);
 
+  /** Save. */
   const save = async (e) => {
     e.preventDefault();
     const printer = value.trim();
@@ -35,6 +37,7 @@ export default function ServerPrinterSetting({ inputClass = fieldClass, captionC
     } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   };
 
+  /** Connect. */
   const connect = async () => {
     const path = share.trim();
     if (!(await toastStore.defer('ok', `${path} will be connected to this server when this closes.`, 'Cancelled. Nothing was connected.'))) return;

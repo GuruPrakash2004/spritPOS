@@ -11,8 +11,10 @@ import { useShortcuts } from '../../lib/keys';
 import { exportButton, field, label, pageHeader, pageSub, pageTitle, panel, tableBody, tableHead } from '../../lib/styles';
 
 // The desktop's File Type column: the extension of the file name, upper-cased ("PDF", "XLSX"), blank when it has none.
+/** File type. */
 const fileType = (name) => { const m = /.([A-Za-z0-9]{1,6})$/.exec(name || ''); return m ? m[1].toUpperCase() : ''; };
 
+/** Renders the shared documents component. */
 export default function SharedDocuments() {
   const [rows, setRows] = useState(null);
   const [group, setGroup] = useState('');
@@ -26,6 +28,7 @@ export default function SharedDocuments() {
   const shown = (rows || []).filter(r => (!group || r.group === group) && (!text || r.file.toLowerCase().includes(text) || r.remarks.toLowerCase().includes(text)));
 
   // Export to Excel (legacy btnExportToXL, Alt+X): the shown rows with the desktop's columns.
+  /** Export list. */
   const exportList = async () => {
     if (!shown.length) return toastStore.add('error', 'Nothing to export: no documents are listed.');
     if (!(await toastStore.defer('ok', `${shown.length} document(s) will be exported to Excel when this closes.`, 'Export cancelled.'))) return;

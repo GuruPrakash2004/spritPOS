@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LARGE_SCREEN_QUERY, TOAST_DURATION_MS, TOAST_FAST_MS, toastDuration, toastStore } from './toastStore'
 
+/** Screen is large. */
 const screenIsLarge = (large) =>
   vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
     ({ matches: large && query === LARGE_SCREEN_QUERY, media: query } ))
@@ -33,9 +34,11 @@ describe('toastDuration', () => {
 
 // Waiting popups: the action waits until the popup closes; Cancel stops it.
 describe('toastStore.defer', () => {
+  /** No motion. */
   const noMotion = () =>
     vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
       ({ matches: query.includes('reduced-motion'), media: query } ))
+  /** Clear. */
   const clear = () => {
     noMotion()   // closes at once, so the loop ends
     while (toastStore.getSnapshot().length) toastStore.getSnapshot().forEach(i => toastStore.cancel(i.id))

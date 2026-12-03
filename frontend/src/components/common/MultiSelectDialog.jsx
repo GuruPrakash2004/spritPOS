@@ -14,6 +14,7 @@ import { field, label as labelClass, primaryButton, secondaryButton, tableBody, 
 
 const SHOWN = 500;   // rows drawn at a time; the filter narrows the rest
 
+/** Renders the multi select dialog component. */
 export default function MultiSelectDialog({ title, rows, rowKey, columns, pasteBy, chosen = [], onOk, onClose, wide = true }) {
   const [ticked, setTicked] = useState(() => new Set(chosen));
   const [filter, setFilter] = useState('');
@@ -22,6 +23,7 @@ export default function MultiSelectDialog({ title, rows, rowKey, columns, pasteB
   const [pasteColumn, setPasteColumn] = useState(0);
   const [pasteText, setPasteText] = useState('');
 
+  /** Cell. */
   const cell = (row, col) => (col.render ? col.render(row) : String(row[col.key] ?? ''));
   const list = useMemo(() => {
     const t = filter.trim().toLowerCase();
@@ -29,10 +31,13 @@ export default function MultiSelectDialog({ title, rows, rowKey, columns, pasteB
   }, [rows, columns, filter]);
   const shown = list.slice(0, SHOWN);
   const allTicked = list.length > 0 && list.every(r => ticked.has(rowKey(r)));
+  /** Toggle. */
   const toggle = (key) => setTicked(s => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  /** Toggle all. */
   const toggleAll = (on) => setTicked(s => { const n = new Set(s); list.forEach(r => (on ? n.add(rowKey(r)) : n.delete(rowKey(r)))); return n; });
 
   // "Paste Data you want to Select": one value per line (a spreadsheet column pastes that way); the matching rows get ticked.
+  /** Apply paste. */
   const applyPaste = () => {
     const by = pasteBy[pasteColumn];
     const known = new Map(rows.map(r => [String(by.value(r) ?? '').trim().toLowerCase(), rowKey(r)]));

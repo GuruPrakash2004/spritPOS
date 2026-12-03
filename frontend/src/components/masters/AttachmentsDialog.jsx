@@ -13,8 +13,10 @@ import { deleteAttachment, errorText, fetchAttachment, listAttachments, uploadAt
 import { field, primaryButton, secondaryButton } from '../../lib/styles';
 import { toBase64 } from '../../lib/fileBase64';
 
+/** Kb. */
 const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
+/** Renders the attachments dialog component. */
 export default function AttachmentsDialog({ master, code, name, canEdit, onClose }) {
   const [files, setFiles] = useState(null);
   const [error, setError] = useState('');
@@ -25,6 +27,7 @@ export default function AttachmentsDialog({ master, code, name, canEdit, onClose
   const load = useCallback(() => listAttachments(master, code).then(l => { setFiles(l); setError(''); }).catch(e => { setFiles([]); setError(errorText(e)); }), [master, code]);
   useEffect(() => { void load(); }, [load]);
 
+  /** Add. */
   const add = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -38,6 +41,7 @@ export default function AttachmentsDialog({ master, code, name, canEdit, onClose
     } catch (err) { setError(errorText(err)); }
   };
 
+  /** Open. */
   const open = async (f, download) => {
     try {
       const blob = await fetchAttachment(master, f.id, download);
@@ -50,6 +54,7 @@ export default function AttachmentsDialog({ master, code, name, canEdit, onClose
     } catch (err) { setError(errorText(err)); }
   };
 
+  /** Remove. */
   const remove = async (f) => {
     if (!(await confirm(`Remove ${f.file_name}?`))) return;
     try { await deleteAttachment(master, f.id); await load(); } catch (err) { setError(errorText(err)); }

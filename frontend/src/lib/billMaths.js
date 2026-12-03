@@ -14,9 +14,12 @@ const LINE_OUT = {
   purchase_bill: { PBAMT: 'amount', CGSTAMT: 'cgst', SGSTAMT: 'sgst' },
 };
 
+/** None. */
 const none = (lines) => lines.map(() => ({}));
+/** Round2. */
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
+/** Formula amounts. */
 export function formulaAmounts(kind, screen, lines, itemOf) {
   const outCols = LINE_OUT[kind];
   const spec = screen?.inputs?.line;

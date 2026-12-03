@@ -66,6 +66,7 @@ SALES_CANCEL = Depends(require_right("delete", "Sales Invoice"))
 
 
 def _item(code: str) -> dict:
+    """Item."""
     if code not in store.ITEMS:
         raise HTTPException(422, f"Unknown item '{code}'")
     security.check_authorised("items", code, "Item")   # Master Approvals
@@ -130,10 +131,12 @@ def _check_liquor_limits(lines: list[dict]) -> None:
 
 
 def _is_liquor(item: dict) -> bool:
+    """Is liquor."""
     return store.ITEM_GROUPS.get(item.get("group"), {}).get("liquor", True)
 
 
 def _get(kind: str, doc_no: str) -> dict:
+    """Get."""
     doc = store.DOCS[kind].get(doc_no)
     if not doc:
         raise HTTPException(404, f"Document '{doc_no}' not found")
@@ -148,6 +151,7 @@ TOTAL_MONEY = ("basic", "cgst", "sgst", "net", "tcs", "cess", "balance_vs_suppli
 
 
 def _shown(kind: str, doc: dict, user: dict) -> dict:
+    """Shown."""
     if kind not in COST_DOCS or not hides_cost(user):
         return doc
     return {
@@ -159,9 +163,11 @@ def _shown(kind: str, doc: dict, user: dict) -> dict:
 
 
 def _listing(kind: str, tag: str):
+    """Build the list endpoint for one document kind."""
     @router.get(f"/{kind.replace('_', '-')}", tags=[tag], name=f"List {tag}")
     def list_docs(from_date: date | None = None, to_date: date | None = None, status: str | None = None,
                   current_user: dict = Depends(get_current_user)):
+        """List docs."""
         if kind == "sales_invoice":
             db_store.refresh_recent_sales()   # bills made on other PCs since start-up
         docs = [_shown(kind, d, current_user) for d in store.DOCS[kind].values()
@@ -172,6 +178,7 @@ def _listing(kind: str, tag: str):
 
     @router.get(f"/{kind.replace('_', '-')}/{{doc_no:path}}", tags=[tag], name=f"Get {tag}")
     def get_doc(doc_no: str, current_user: dict = Depends(get_current_user)):
+        """Get doc."""
         return _shown(kind, _get(kind, doc_no), current_user)
 
 
@@ -179,6 +186,7 @@ def _listing(kind: str, tag: str):
 @router.post("/purchase-indent", status_code=201, tags=["Purchase Indent"],
              dependencies=[Depends(require_right("add", "Purchase Indent", "Purchase Bill"))])
 def create_indent(body: PurchaseIndentIn):
+    """Create indent."""
     return create_indent_doc(body)
 
 
@@ -242,6 +250,7 @@ def _doc_extras(table: str, body, hold: bool = False) -> None:
 
 @router.post("/purchase-bill", status_code=201, tags=["Purchase Bill"], dependencies=[Depends(require_right("add", "Purchase Bill"))])
 def create_purchase_bill(body: PurchaseBillIn):
+    """Create purchase bill."""
     if body.opening:   # Update Item Stock's bill: its own OP number series (26OP00001), no GST; saved when the user has entered the invoice value
         return _build_purchase_bill(body, doc_no=sqlstore.next_opening_bill_no(), opening=True)
     return _build_purchase_bill(body)
@@ -309,6 +318,7 @@ def _undo_edit(snap: dict, kind: str, doc_no: str, old: dict) -> None:
 
 
 def _snapshot(codes, custs=()) -> dict:
+    """Snapshot."""
     return {"qoh": {c: store.ITEMS[c]["qoh"] for c in codes if c in store.ITEMS}, "rate": {c: store.ITEMS[c].get("purchase_rate") for c in codes if c in store.ITEMS},
             "moves": len(store.MOVEMENTS), "custs": {c["code"]: c["points"] for c in custs if c}}
 
@@ -391,6 +401,7 @@ def _post_sale(doc: dict, cust: dict) -> None:
 
 @router.post("/sales-invoice", status_code=201, tags=["Sales Invoice"], dependencies=[SALES])
 def create_sales_invoice(body: SalesInvoiceIn, current_user: dict = Depends(get_current_user)):
+    """Create sales invoice."""
     if not body.hold and gsettings.yes("SPLITINV"):
         parts = _split_parts(body)
         if len(parts) > 1:
@@ -694,6 +705,7 @@ def reprint_invoice(doc_no: str):
 # ---------- Sales Return (adds stock) ----------
 @router.post("/sales-return", status_code=201, tags=["Sales Return"], dependencies=[Depends(require_right("add", "Sales Return"))])
 def create_sales_return(body: SalesReturnIn):
+    """Create sales return."""
     return _build_sales_return(body)
 
 
@@ -735,6 +747,7 @@ def _build_sales_return(body: SalesReturnIn, doc_no: str | None = None, base: di
 # ---------- Expense Entry ----------
 @router.post("/expense", status_code=201, tags=["Expense Entry"], dependencies=[Depends(require_right("add", "Expense Entry"))])
 def create_expense(body: ExpenseIn, current_user: dict = Depends(get_current_user)):
+    """Create expense."""
     if db.configured():   # a real database: straight into the shop's own TrnHdrEXP / TrnDtlEXP (no Web_ tables)
         return expense_db.create_expense(body, current_user["user"])
     gsettings.check_not_frozen(body.date, "This expense entry")
@@ -777,6 +790,7 @@ def edit_expense(doc_no: str, body: ExpenseIn, current_user: dict = Depends(get_
 # ---------- Stock Deduction (reduces stock) ----------
 @router.post("/stock-deduction", status_code=201, tags=["Stock Deduction"], dependencies=[Depends(require_right("add", "Stock Deduction"))])
 def create_stock_deduction(body: StockDeductionIn):
+    """Create stock deduction."""
     return _build_stock_deduction(body)
 
 
@@ -819,11 +833,13 @@ def _edit_stock_doc(kind: str, doc_no: str, label: str, body, build, move_kind: 
 
 @router.put("/sales-return/{doc_no:path}", tags=["Sales Return"], dependencies=[Depends(require_right("edit", "Sales Return"))])
 def edit_sales_return(doc_no: str, body: SalesReturnIn):
+    """Edit sales return."""
     return _edit_stock_doc("sales_return", doc_no, "Sales return", body, _build_sales_return, "sales-return", +1)
 
 
 @router.put("/stock-deduction/{doc_no:path}", tags=["Stock Deduction"], dependencies=[Depends(require_right("edit", "Stock Deduction"))])
 def edit_stock_deduction(doc_no: str, body: StockDeductionIn):
+    """Edit stock deduction."""
     return _edit_stock_doc("stock_deduction", doc_no, "Stock deduction", body, _build_stock_deduction, "deduction", -1)
 
 
@@ -855,16 +871,19 @@ def _cancel_stock_doc(kind: str, doc_no: str, label: str, move_kind: str | None,
 
 @router.post("/purchase-indent/{doc_no:path}/cancel", tags=["Purchase Indent"], dependencies=[Depends(require_right("delete", "Purchase Indent"))])
 def cancel_purchase_indent(doc_no: str):
+    """Cancel purchase indent."""
     return _cancel_stock_doc("purchase_indent", doc_no, "Purchase indent", None, 0)
 
 
 @router.post("/sales-return/{doc_no:path}/cancel", tags=["Sales Return"], dependencies=[Depends(require_right("delete", "Sales Return"))])
 def cancel_sales_return(doc_no: str):
+    """Cancel sales return."""
     return _cancel_stock_doc("sales_return", doc_no, "Sales return", "sales-return", +1)
 
 
 @router.post("/stock-deduction/{doc_no:path}/cancel", tags=["Stock Deduction"], dependencies=[Depends(require_right("delete", "Stock Deduction"))])
 def cancel_stock_deduction(doc_no: str):
+    """Cancel stock deduction."""
     return _cancel_stock_doc("stock_deduction", doc_no, "Stock deduction", "deduction", -1)
 
 
@@ -881,6 +900,7 @@ CLOSING = Depends(require_right("add", "Closing Stock Entry"))
 
 @router.post("/closing-stock", status_code=201, tags=["Closing Stock Entry"], dependencies=[CLOSING])
 def create_closing_stock(body: ClosingStockIn):
+    """Create closing stock."""
     return _build_closing_stock(body)
 
 
@@ -961,6 +981,7 @@ _totals_lock = threading.Lock()
 
 
 def _db_today_totals(day: date) -> dict:
+    """Db today totals."""
     from ..db_store import _has
     net = "ISNULL(NULLIF(GRNDTOT, 0), TOTAMT)" if "grndtot" in _has("TrnHdrSINV") else "TOTAMT"
     gone = " AND ISNULL(IsDelete, 'N') <> 'Y'" if "isdelete" in _has("TrnHdrSINV") else ""
@@ -995,6 +1016,7 @@ def today_totals(on: date | None = None):
             return today_totals(on)
         if hit:   # an older answer exists: give it now and refresh it in the background, so a slow scan never holds a screen's footer up
             def _refresh():
+                """Refresh."""
                 try:
                     _totals_cache[key] = (time.monotonic(), _db_today_totals(day))
                 except Exception:   # noqa: BLE001 - keep the last answer
@@ -1026,6 +1048,7 @@ def denomination_config():
 # ---------- Expense Entry: Day's OP-Balance (legacy frmUtlDaysExpOPBalance, table TrnExpOPBal) ----------
 @router.get("/expense/opening-balance", tags=["Expense Entry"])
 def get_expense_opening(on: date):
+    """Get expense opening."""
     return {"date": on.isoformat(), "amount": store.EXP_OPENING.get(on.isoformat(), 0.0)}
 
 

@@ -14,6 +14,7 @@ import { field as fieldClass, label as labelClass } from '../../lib/styles';
 const BLANK = { host: '', port: '587', security: 'starttls', user: '', from_address: '', password: '' };
 const PORTS = { starttls: '587', ssl: '465', none: '25' };
 
+/** Renders the smtp setting component. */
 export default function SmtpSetting({ inputClass = fieldClass, captionClass = labelClass, plain = false }) {
   const [saved, setSaved] = useState(null);
   const [form, setForm] = useState(BLANK);
@@ -22,20 +23,24 @@ export default function SmtpSetting({ inputClass = fieldClass, captionClass = la
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState('');
 
+  /** Load. */
   const load = (info) => {
     setSaved(info);
     setForm({ host: info.host, port: info.port, security: info.security, user: info.user, from_address: info.from_address, password: '' });
   };
   useEffect(() => { getSmtp().then(load).catch(e => setError(errorText(e))); }, []);
 
+  /** Set. */
   const set = (key, value) => {
     setForm(f => ({ ...f, [key]: value }));
     setError(''); setResult('');
     if (errors[key]) setErrors(prev => { const n = { ...prev }; delete n[key]; return n; });
   };
+  /** Choose security. */
   const chooseSecurity = (security) => setForm(f => ({ ...f, security, port: !f.port || Object.values(PORTS).includes(f.port) ? PORTS[security] : f.port }));
 
   // Mistakes are shown beside the box (not as popups).
+  /** Check. */
   const check = () => {
     const found = {};
     if (form.host.trim()) {
@@ -47,11 +52,13 @@ export default function SmtpSetting({ inputClass = fieldClass, captionClass = la
     return Object.keys(found).length === 0;
   };
 
+  /** Body. */
   const body = async () => ({
     host: form.host.trim(), port: form.port.trim() || '587', security: form.security, user: form.user.trim(),
     from_address: form.from_address.trim(), password: await encryptSecret(form.password, 'smtp'),
   });
 
+  /** Test. */
   const test = async () => {
     if (!form.host.trim()) { setErrors({ host: 'Enter the SMTP server.' }); return; }
     if (!check()) return;
@@ -59,6 +66,7 @@ export default function SmtpSetting({ inputClass = fieldClass, captionClass = la
     try { setResult((await testSmtp(await body())).message); } catch (e) { setError(errorText(e)); } finally { setBusy(''); }
   };
 
+  /** Save. */
   const save = async (e) => {
     e.preventDefault();
     if (!check()) return;
@@ -72,7 +80,9 @@ export default function SmtpSetting({ inputClass = fieldClass, captionClass = la
   };
 
   const changed = saved != null && (form.password !== '' || ['host', 'port', 'security', 'user', 'from_address'].some(k => form[k] !== saved[k]));
+  /** Bad. */
   const bad = (k) => (errors[k] ? '!border-red-500 !ring-2 !ring-red-500/20 animate-shake' : '');
+  /** Err. */
   const err = (k) => errors[k] && <p id={`smtp-${k}-err`} className="mt-1 flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400"><AlertCircle size={12} className="shrink-0" />{errors[k]}</p>;
   return (
     <form onSubmit={save} noValidate className={plain ? '' : 'rounded-2xl border border-[#E3D9CD] p-5 dark:border-[#2A2A2A]'}>

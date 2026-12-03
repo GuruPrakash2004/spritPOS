@@ -23,6 +23,7 @@ import { field, label, pageHeader, pageSub, pageTitle, panel, primaryButton, sec
 const TABS = [['transaction', 'Transaction Settings'], ['prefix', 'Doc Prefix'], ['menu', 'Menu Sequence'], ['attachment', 'File Attachment'], ['invoice', 'Invoice Settings'], ['linkage', 'Delete Linkage'], ['bulkfields', 'Bulk Item Import Fields']];
 const select = 'rounded-md border border-[#E3D9CD] bg-white px-2 py-1 text-xs dark:border-[#2A2A2A] dark:bg-[#141414]';
 
+/** Renders the other settings component. */
 export default function OtherSettings({ embedded = false }) {
   const [tab, setTab] = useState('transaction');
   return (
@@ -56,12 +57,14 @@ export default function OtherSettings({ embedded = false }) {
 
 // The desktop window's other settings of one document (UtlTransactions). The web app does not act on these; they are shown and
 // saved so the desktop and the web read the same row. Switches that clear their details when off do so on the server, as the desktop.
+/** Renders the desktop settings component. */
 function DesktopSettings({ doc, fields, skip = [], onSaved }) {
   const [draft, setDraft] = useState(doc.values);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const shown = fields.filter(f => f.column in doc.values && !skip.includes(f.column));
   const changed = Object.fromEntries(shown.filter(f => draft[f.column] !== doc.values[f.column]).map(f => [f.column, draft[f.column]]));
+  /** Save. */
   const save = async () => {
     if (!(await toastStore.defer('ok', `Desktop settings of ${doc.name} will be saved when this closes.`, 'Save cancelled. Nothing was changed.'))) return;
     setSaving(true);
@@ -104,6 +107,7 @@ function DesktopSettings({ doc, fields, skip = [], onSaved }) {
   );
 }
 
+/** Renders the transaction settings component. */
 function TransactionSettings() {
   const [all, setAll] = useState(null);
   const [kind, setKind] = useState('');
@@ -126,8 +130,10 @@ function TransactionSettings() {
   if (!all || !draft) return <p className="text-xs text-stone-500">Loading…</p>;
   const cur = all[kind];
   const dirty = JSON.stringify(draft) !== JSON.stringify(cur);
+  /** Set. */
   const set = (p) => { setDraft({ ...draft, ...p }); setError(''); };
 
+  /** Save. */
   const save = async () => {
     if (!Number.isInteger(draft.edit_days) || draft.edit_days < 0 || draft.edit_days > 3650) { setError('Edit days must be a whole number from 0 to 3650'); return; }
     if (!(await toastStore.defer('ok', `Transaction settings of ${cur.screen} will be saved when this closes.`, 'Save cancelled. Nothing was changed.'))) return;
@@ -144,6 +150,7 @@ function TransactionSettings() {
     }
   };
 
+  /** Check. */
   const check = (id, text, note) => (
     <label className="flex items-start gap-2 text-xs">
       <input type="checkbox" className="mt-0.5" checked={!!draft[id]} onChange={e => set({ [id]: e.target.checked } )} />
@@ -212,6 +219,7 @@ function TransactionSettings() {
 
 // ─── Doc Prefix ────────────────────────────────────────────────────────────────────────────────────
 
+/** Renders the doc prefix component. */
 function DocPrefix() {
   const [rows, setRows] = useState(null);
   const [drafts, setDrafts] = useState({});
@@ -224,6 +232,7 @@ function DocPrefix() {
 
   if (!rows) return <p className="text-xs text-stone-500">Loading…</p>;
 
+  /** Save. */
   const save = async (r) => {
     const d = drafts[r.kind];
     if (!d) return;
@@ -269,6 +278,7 @@ function DocPrefix() {
 
 // ─── Menu Sequence ─────────────────────────────────────────────────────────────────────────────────
 
+/** Renders the menu sequence component. */
 function MenuSequence() {
   const [layout, setLayout] = useState(null);
   const [hidden, setHidden] = useState(new Set());
@@ -284,6 +294,7 @@ function MenuSequence() {
   const dirty = JSON.stringify([...hidden].sort()) !== JSON.stringify([...layout.hidden].sort())
     || JSON.stringify(codes) !== JSON.stringify(layout.codes);
 
+  /** Save. */
   const save = async () => {
     const cleaned = Object.fromEntries(Object.entries(codes).map(([m, c]) => [m, c.trim()]).filter(([, c]) => c));
     const bad = Object.entries(cleaned).filter(([, c]) => !/^\d{1,6}$/.test(c));

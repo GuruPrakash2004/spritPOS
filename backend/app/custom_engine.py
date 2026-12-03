@@ -61,14 +61,17 @@ def _load() -> dict[str, dict]:
 
 
 def reset() -> None:
+    """Reset."""
     _CACHE.update(at=0.0, defs={})
 
 
 def names() -> list[str]:
+    """Names."""
     return list(_load())
 
 
 def definition(name: str) -> dict | None:
+    """Definition."""
     return _load().get(name)
 
 
@@ -102,6 +105,7 @@ def _joins(d: dict) -> list[str]:
 
 
 def _plain(v):
+    """Plain."""
     if isinstance(v, Decimal):
         return float(v)
     if isinstance(v, (datetime, date)):
@@ -234,6 +238,7 @@ def run(d: dict, from_date: date, to_date: date, flt: dict[str, set[str]] | None
         out, run_rows = [], []
 
         def close():
+            """Close."""
             if run_rows:
                 out.append({**{c["key"]: "" for c in columns}, sub["key"]: f"{run_rows[0][sub['key']]} SubTotal", "_subtotal": True,
                             **{k: round(sum(float(x.get(k) or 0) for x in run_rows), 3) for k in sums}})

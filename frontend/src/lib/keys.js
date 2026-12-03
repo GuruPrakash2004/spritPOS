@@ -14,18 +14,22 @@ import { useEffect, useRef, } from 'react';
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 
 // "Mod+S" written for this computer: "⌘S" on a Mac, "Ctrl+S" elsewhere.
+/** Key label. */
 export const keyLabel = (combo) => combo
   .replace('Mod+', isMac ? '⌘' : 'Ctrl+')
   .replace('Alt+', isMac ? '⌥' : 'Alt+');
 
+/** Is typing target. */
 export const isTypingTarget = (el) => {
   if (!(el instanceof HTMLElement)) return false;
   return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
 };
 
+/** Dialog open. */
 export const dialogOpen = () => !!document.querySelector('[role="dialog"]');
 
 // Whether a keydown matches "Mod+Shift+S", "F10", "Alt+R", "Delete", ...
+/** Matches. */
 export function matches(e, combo) {
   const parts = combo.split('+');
   const key = parts.pop();
@@ -41,11 +45,13 @@ export function matches(e, combo) {
 }
 
 // Screen shortcuts. The handlers can change on every render; the listener is installed once.
+/** Use shortcuts. */
 export function useShortcuts(map, enabled = true) {
   const ref = useRef(map);
   useEffect(() => { ref.current = map; });
   useEffect(() => {
     if (!enabled) return;
+    /** On key. */
     const onKey = (e) => {
       if (e.defaultPrevented || e.repeat || dialogOpen()) return;
       for (const [combo, run] of Object.entries(ref.current)) {
@@ -61,6 +67,7 @@ export function useShortcuts(map, enabled = true) {
   }, [enabled]);
 }
 
+/** Focus field. */
 export function focusField(id) {
   const el = document.getElementById(id) ;
   el?.focus();
@@ -70,16 +77,19 @@ export function focusField(id) {
 const FOCUSABLE = 'input:not([disabled]):not([type="hidden"]):not([readonly]), select:not([disabled]), textarea:not([disabled])';
 
 // Shown on screen (not inside display:none / a closed section). Browsers without checkVisibility count all.
+/** Visible. */
 export const visible = (el) => (typeof el.checkVisibility === 'function'
   ? el.checkVisibility()
   : !el.closest('[hidden], .hidden'));
 
 // The fields of a container in screen order (hidden ones skipped).
+/** Fields in. */
 export const fieldsIn = (root) =>
   Array.from(root.querySelectorAll(FOCUSABLE)).filter(el => visible(el) || el === document.activeElement);
 
 // onKeyDown for a form/grid wrapper: Enter moves to the next field, Shift+Enter to the previous one.
 // Returns false at the last field (the caller may then save or add a row).
+/** Enter moves next. */
 export function enterMovesNext(e, onLast) {
   if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
   const target = e.target ;
@@ -111,6 +121,7 @@ export function enterMovesNext(e, onLast) {
 }
 
 // Move to the next field of the same form/dialog/screen (after a pick, so the cashier never reaches for the mouse).
+/** Advance from. */
 export function advanceFrom(el) {
   const root = (el.closest('form, [role="dialog"], main, section') ) ?? document.body;
   const list = fieldsIn(root);
@@ -123,11 +134,15 @@ export function advanceFrom(el) {
 // Picking an option in a drop-down (<select>) with the mouse, or Enter, moves straight to the next field.
 // Arrow keys and typing letters change a closed drop-down one value at a time, so those never jump.
 // A field can opt out with data-advance="off". Mounted once in App.jsx.
+/** Use advance after select. */
 export function useAdvanceAfterSelect() {
   useEffect(() => {
     let lastKey = '';
+    /** On key. */
     const onKey = (e) => { lastKey = e.key; };
+    /** On pointer. */
     const onPointer = () => { lastKey = ''; };
+    /** On change. */
     const onChange = (e) => {
       const el = e.target;
       if (!(el instanceof HTMLSelectElement) || el.multiple || el.dataset.advance === 'off') return;

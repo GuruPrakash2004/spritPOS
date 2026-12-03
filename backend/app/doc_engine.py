@@ -72,6 +72,7 @@ def line_amounts(kind: str, lines: list[dict]) -> list[dict]:
 
 
 def _source(spec: str, line: dict | None, doc: dict):
+    """Source."""
     if spec.startswith("item."):
         item = store.ITEMS.get((line or {}).get("item_code")) or {}
         return item.get(spec[5:])
@@ -81,6 +82,7 @@ def _source(spec: str, line: dict | None, doc: dict):
 
 
 def doc_id_of(name: str) -> int | None:
+    """Doc id of."""
     return next((int(d["DocID"]) for d in store.UTL_DOCS.values() if str(d.get("DocName") or "").strip() == name), None)
 
 

@@ -69,3 +69,6 @@ backend/uploads/
 *.pfx
 !frontend/public/**/*.pem
 
+
+# Personal Claude Code preferences (per user, never committed)
+CLAUDE.local.md

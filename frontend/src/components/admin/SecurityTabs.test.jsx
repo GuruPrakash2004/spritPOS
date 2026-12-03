@@ -8,8 +8,10 @@ import LoginSettingsTab from './LoginSettingsTab'
 
 vi.mock('../../lib/secureField', () => ({ encryptSecret: async (p, f) => `enc:${f}:${p}` }))
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 let fetchMock
+/** Sent. */
 const sent = (method) => fetchMock.mock.calls.filter(([, init]) => init?.method === method)
 
 beforeEach(() => { vi.spyOn(toastStore, 'defer').mockResolvedValue(true) })

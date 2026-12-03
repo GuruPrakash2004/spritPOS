@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { arrangePackageFields } from './packageLayout'
 
+/** Keys. */
 const keys = (list) => list.map(f => f.key)
 
 describe('arrangePackageFields', () => {

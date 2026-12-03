@@ -13,6 +13,7 @@ import { finYearLabel } from '../../lib/formatters';
 
 const chip = 'hidden items-center gap-1 rounded-md border border-[#E3D9CD] px-2 py-1 text-[11px] font-medium tabular-nums text-[#64283A] lg:inline-flex dark:border-[#2A2A2A] dark:text-[#D4A847]';
 
+/** Renders the fin year switch component. */
 export default function FinYearSwitch({ label, years = [], canChange = false, onChanged }) {
   const anchor = useRef(null);
   const [open, setOpen] = useState(false);
@@ -23,6 +24,7 @@ export default function FinYearSwitch({ label, years = [], canChange = false, on
     return <span className={chip} title="Financial year">FY {label || '—'}</span>;
   }
 
+  /** Choose. */
   const choose = async (y) => {
     setOpen(false);
     const name = finYearLabel(y.start, y.end);

@@ -22,18 +22,21 @@ results: list[tuple[str, str, str]] = []
 
 
 def say(level: str, what: str, hint: str = "") -> None:
+    """Say."""
     results.append((level, what, hint))
     mark = {"OK": "  OK  ", "WARN": " WARN ", "FAIL": " FAIL ", "INFO": " info "}[level]
     print(f"[{mark}] {what}" + (f"\n         -> {hint}" if hint else ""), flush=True)
 
 
 def timed(fn):
+    """Timed."""
     t = time.perf_counter()
     out = fn()
     return out, time.perf_counter() - t
 
 
 def main() -> int:
+    """Main."""
     no_print = "--no-print" in sys.argv
     print(f"vLQMS pre-flight on {os.environ.get('COMPUTERNAME', 'this PC')} (read only)\n")
 

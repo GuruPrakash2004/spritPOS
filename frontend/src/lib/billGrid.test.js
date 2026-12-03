@@ -3,6 +3,7 @@ import { applyGridDefinition } from './billGrid';
 
 const BASE = [['sl', 'Sl No', null, 78], ['item', 'Item', null, 260], ['qty', 'Qty', 'SINVQTY', 78], ['rate', 'MRP', 'SINVRATE', 88], ['discPct', 'Disc.%', 'DISCPER', 72], ['amount', 'Amount', 'SINVAMT', 100]];
 const KEEP = new Set(['sl', 'item', 'qty', 'rate']);
+/** Detail. */
 const detail = (code, extra) => ({ code, section: 'Detail', caption: code, order: 1, hidden: false, readonly: false, mandatory: false, ...extra });
 
 describe('applyGridDefinition', () => {

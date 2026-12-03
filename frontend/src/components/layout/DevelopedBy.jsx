@@ -8,6 +8,7 @@ import softventLogoGold from '../../img/brand/softvent_logo_gold.png';
 
 const HEIGHT = { xs: 'h-5', sm: 'h-8', md: 'h-10', lg: 'h-14' };
 
+/** Renders the developed by component. */
 export default function DevelopedBy({ className = '', size = 'md', bare = false }) {
   const compact = size === 'xs';
   // bare: just the gold logo, for a panel that already supplies its own dark ground and credit text (Dashboard banner).

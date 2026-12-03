@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { useAdvanceAfterSelect } from './keys'
 
+/** Renders the form component. */
 function Form() {
   useAdvanceAfterSelect()
   return (

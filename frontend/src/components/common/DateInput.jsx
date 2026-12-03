@@ -12,18 +12,26 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+/** Pad. */
 const pad = (n) => String(n).padStart(2, '0');
+/** Iso. */
 const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;   // m is 0-based
+/** Today iso. */
 const todayIso = () => { const t = new Date(); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
+/** Parts. */
 const parts = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null; };
+/** Show. */
 const show = (s) => { const p = parts(s); return p ? `${pad(p.d)}/${pad(p.m + 1)}/${p.y}` : ''; };
+/** Add days. */
 const addDays = (s, n) => { const p = parts(s); const t = new Date(p.y, p.m, p.d + n); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
+/** Add months. */
 const addMonths = (s, n) => {
   const p = parts(s); const t = new Date(p.y, p.m + n, 1);
   const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
   return iso(t.getFullYear(), t.getMonth(), Math.min(p.d, last));
 };
 // dd/mm/yyyy (or d/m/yy, or 8 digits) typed by hand -> YYYY-MM-DD, '' when it is not a real date
+/** Parse typed. */
 function parseTyped(text) {
   const t = String(text || '').trim();
   let m = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2}|\d{4})$/.exec(t);
@@ -33,8 +41,10 @@ function parseTyped(text) {
   const dt = new Date(y, mo, d);
   return dt.getFullYear() === y && dt.getMonth() === mo && dt.getDate() === d ? iso(y, mo, d) : '';
 }
+/** Long today. */
 const longToday = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
+/** Renders the date input component. */
 export default function DateInput({ value = '', onChange, onBlur, min, max, disabled, readOnly, className = '', id, name, ...rest }) {
   const [draft, setDraft] = useState(null);   // what is being typed; null = show the value
   const [open, setOpen] = useState(false);
@@ -46,15 +56,20 @@ export default function DateInput({ value = '', onChange, onBlur, min, max, disa
   const popRef = useRef(null);
   const locked = disabled || readOnly;
 
+  /** In range. */
   const inRange = (s) => (!min || s >= min) && (!max || s <= max);
+  /** Emit. */
   const emit = (v) => onChange?.({ target: { value: v, id, name } });
+  /** Pick. */
   const pick = (s) => { if (!inRange(s)) return; emit(s); setDraft(null); setOpen(false); inputRef.current?.focus(); };
+  /** Commit. */
   const commit = () => {
     if (draft === null) return;
     const text = draft.trim();
     if (!text) { if (value) emit(''); } else { const v = parseTyped(text); if (v && inRange(v) && v !== value) emit(v); }
     setDraft(null);
   };
+  /** Open cal. */
   const openCal = () => {
     if (locked) return;
     const start = value || todayIso();
@@ -64,6 +79,7 @@ export default function DateInput({ value = '', onChange, onBlur, min, max, disa
   // place the calendar under the box (above when there is no room), inside the screen
   useLayoutEffect(() => {
     if (!open) return undefined;
+    /** Place. */
     const place = () => {
       const r = boxRef.current?.getBoundingClientRect();
       if (!r) return;
@@ -83,7 +99,9 @@ export default function DateInput({ value = '', onChange, onBlur, min, max, disa
   // outside click closes; Esc / Tab inside the calendar are handled before the dialog behind it sees them
   useEffect(() => {
     if (!open) return undefined;
+    /** Down. */
     const down = (e) => { if (!popRef.current?.contains(e.target) && !boxRef.current?.contains(e.target)) setOpen(false); };
+    /** Key. */
     const key = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); setOpen(false); inputRef.current?.focus(); }
       else if (e.key === 'Tab') { setOpen(false); inputRef.current?.focus(); e.preventDefault(); e.stopPropagation(); }
@@ -98,7 +116,9 @@ export default function DateInput({ value = '', onChange, onBlur, min, max, disa
     if (open && pos) popRef.current?.querySelector(`[data-day="${focusDay}"]`)?.focus();
   }, [open, pos, focusDay]);
 
+  /** Go. */
   const go = (s) => { setFocusDay(s); setView(s); };
+  /** Grid key. */
   const gridKey = (e) => {
     const moves = { ArrowLeft: () => addDays(focusDay, -1), ArrowRight: () => addDays(focusDay, 1), ArrowUp: () => addDays(focusDay, -7), ArrowDown: () => addDays(focusDay, 7),
       PageUp: () => addMonths(focusDay, -1), PageDown: () => addMonths(focusDay, 1) };
@@ -113,6 +133,7 @@ export default function DateInput({ value = '', onChange, onBlur, min, max, disa
   }, [p.y, p.m]);
   const today = todayIso();
   const years = useMemo(() => { const lo = Math.min(p.y, 2000), hi = Math.max(p.y, new Date().getFullYear() + 10); return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i); }, [p.y]);
+  /** Step. */
   const step = (n) => setView(addMonths(view, n));
   const nav = 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64283A] hover:bg-[#64283A]/10 dark:text-[#D4A847] dark:hover:bg-[#D4A847]/15';
   const sel = 'rounded-md border-0 bg-transparent py-1 text-sm font-semibold text-[#29231F] outline-none hover:bg-[#64283A]/10 dark:text-stone-100 dark:hover:bg-[#D4A847]/15';

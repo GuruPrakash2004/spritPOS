@@ -32,6 +32,7 @@ def _table() -> dict[str, str]:
 
 
 def available() -> bool:
+    """Available."""
     return bool(_table())
 
 

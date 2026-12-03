@@ -29,6 +29,7 @@ const Pattern = lazy(() => import('../ui/c-chart-21'));
 // Sales window (days) for the restock analysis.
 const RESTOCK_DAYS = 15;
 
+/** Renders the live badge component. */
 const LiveBadge = ({ live }) => (
   <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${live
     ? 'border-emerald-500/35 bg-emerald-50 text-emerald-700 shadow-[0_0_14px_rgba(16,185,129,0.28)] dark:bg-emerald-950/50 dark:text-emerald-300 dark:shadow-[0_0_16px_rgba(16,185,129,0.24)]'
@@ -41,8 +42,10 @@ const LiveBadge = ({ live }) => (
 
 // ─── DASHBOARD ───
 // A panel is left out when the role's Field Level Rights hide it (Admin Master → Field rights → Dashboard).
+/** Shown. */
 const shown = (panel) => fieldRight('dashboard', panel) !== 'hidden';
 
+/** Renders the dashboard component. */
 export const Dashboard = () => {
   const { company, isOnline } = useCompanyProfile();
   const hours = useShopHours();   // Open / Closed (Karnataka timings, Holiday Master), next to the Live chip
@@ -55,8 +58,11 @@ export const Dashboard = () => {
   const [storeImage, setStoreImage] = useState(IMAGES.dashboard.store);
 
   useEffect(() => {
+    /** Load dsr. */
     const loadDsr = () => getDsr(todayIso()).then(setDsr).catch(() => setDsr(null));
+    /** Load indents. */
     const loadIndents = () => getPurchaseIndents().then(setIndents).catch(() => setIndents(null));
+    /** Load items. */
     const loadItems = () => {
       getItems().then(setItems).catch(() => setItems(null));
       if (shown('restock')) {
@@ -65,6 +71,7 @@ export const Dashboard = () => {
           .catch(() => setRestockRows(null));
       }
     };
+    /** Load sales. */
     const loadSales = () => {
       const now = new Date();
       const from = new Date(now);
@@ -73,10 +80,12 @@ export const Dashboard = () => {
         .then(setDailySales)
         .catch(() => setDailySales(null));
     };
+    /** Load stock movement. */
     const loadStockMovement = () => getStockMovement(todayIso())
       .then(setStockMovement)
       .catch(() => setStockMovement(null));
 
+    /** Load dashboard data. */
     const loadDashboardData = () => {
       loadDsr();
       loadIndents();
@@ -85,6 +94,7 @@ export const Dashboard = () => {
     };
     loadDashboardData();
     loadItems();
+    /** Handle focus. */
     const handleFocus = () => {
       loadDashboardData();
       loadItems();
@@ -131,6 +141,7 @@ export const Dashboard = () => {
   // Inventory Mix follows the data: stock value (qoh x MRP) per item group of the connected database, the five biggest groups
   // by name and the rest as "Others". No fixed categories, so it works whatever the shop's groups are called.
   const MIX_COLORS = ['#0CBF82', '#3383FF', '#FE9E0C', '#FF2F60', '#8B5CF6', '#94A3B8'];
+  /** Inventory mix data. */
   const inventoryMixData = (() => {
     const totals = new Map();
     items?.forEach(it => {

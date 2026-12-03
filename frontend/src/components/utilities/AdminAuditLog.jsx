@@ -15,16 +15,20 @@ import { exportButton, field, fieldError, label, pageHeader, pageSub, pageTitle,
 import { SkeletonTableRows } from '../common/Skeleton';
 import DateInput from '../common/DateInput';
 
+/** Iso. */
 const iso = (d) => d.toISOString().slice(0, 10);
 // "2026-11-16T14:05:09" → "02:05:09PM", the desktop grid's hh:mm:sstt.
+/** Time12. */
 const time12 = (at) => {
   const m = /T(\d{2}):(\d{2}):(\d{2})/.exec(at || '');
   if (!m) return (at || '').slice(11);
   const h = Number(m[1]);
   return `${String(h % 12 || 12).padStart(2, '0')}:${m[2]}:${m[3]}${h < 12 ? 'AM' : 'PM'}`;
 };
+/** Week ago. */
 const weekAgo =() => { const d = new Date(); d.setDate(d.getDate() - 7); return iso(d); };
 
+/** Renders the admin audit log component. */
 export default function AdminAuditLog() {
   const [screens, setScreens] = useState([]);
   const [screen, setScreen] = useState('');
@@ -45,6 +49,7 @@ export default function AdminAuditLog() {
     load('', weekAgo(), iso(new Date()));
   }, [load]);
 
+  /** View. */
   const view = async () => {
     if (!from || !to || to < from) {
       setDateError(!from || !to ? 'Pick both dates' : 'To date is before From date');
@@ -57,6 +62,7 @@ export default function AdminAuditLog() {
     if (await load(screen, from, to)) toastStore.add('refresh', 'Audit log loaded.');
   };
 
+  /** Export xls. */
   const exportXls = async () => {
     if (!rows.length) return toastStore.add('error', 'Nothing to export: load some entries first.');
     if (!(await toastStore.defer('ok', 'The audit log will be exported when this closes.', 'Export cancelled.'))) return;

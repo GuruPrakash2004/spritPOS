@@ -7,4 +7,5 @@ _ESCAPE = re.compile(r"~(2F|7E)")
 
 
 def dec(code: str) -> str:
+    """Dec."""
     return _ESCAPE.sub(lambda m: "/" if m.group(1) == "2F" else "~", code)

@@ -9,6 +9,7 @@ import { setAuthRights } from '../../lib/api'
 import { money } from '../../lib/styles'
 import { resetAttachmentSettings } from '../../hooks/useAttachmentEnabled'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
 beforeEach(() => {
@@ -16,6 +17,7 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); setAuthRights([], {}) })
 
+/** Render items. */
 const renderItems = () => render(<MasterCrud title="Item Master" subtitle="Items" path="items" fields={ITEM_FIELDS} />)
 
 describe('Item Master by role', () => {
@@ -74,6 +76,7 @@ describe('Item Master record navigation', () => {
     const user = userEvent.setup()
     renderItems()
 
+    /** Counter. */
     const counter = async (text) => waitFor(() => expect(screen.getByText(text)).toBeInTheDocument())
     await counter(/^\d+ \/ 4$/)
     await user.click(screen.getByRole('button', { name: 'First record' }))
@@ -181,6 +184,7 @@ describe('Package Master layout', () => {
     const code = await screen.findByText('Package Code')
     const heading = (await screen.findAllByText('Other details'))[0]
     const litres = await screen.findByText(/Litres per Bottle/)
+    /** Follows. */
     const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
     expect(follows(code, heading)).toBe(true)
     expect(follows(heading, litres)).toBe(true)
@@ -217,6 +221,7 @@ describe('Item Master Edit mode', () => {
 
 describe('File Attachment switch (Global Settings → File Attachment)', () => {
   afterEach(() => resetAttachmentSettings())
+  /** With settings. */
   const withSettings = (values) => vi.stubGlobal('fetch', vi.fn(async (url) => json(String(url).includes('/settings/values') ? values : [])))
 
   it('shows the File Attachment button unless the master\'s row is N', async () => {

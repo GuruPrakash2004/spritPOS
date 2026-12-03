@@ -8,15 +8,18 @@ import { getCompany, } from '../lib/api';
 
 export const COMPANY_PROFILE_UPDATED = 'company-profile-updated';
 
+/** Notify company profile updated. */
 export const notifyCompanyProfileUpdated = () => {
   window.dispatchEvent(new Event(COMPANY_PROFILE_UPDATED));
 };
 
+/** Use company profile. */
 export const useCompanyProfile = () => {
   const [company, setCompany] = useState(null);
   const [isOnline, setIsOnline] = useState(null);
 
   useEffect(() => {
+    /** Load. */
     const load = () => getCompany()
       .then(profile => {
         setCompany(profile);

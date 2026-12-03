@@ -9,11 +9,13 @@ import { createPortal } from 'react-dom';
 import { CheckCircle2, AlertCircle, Trash2, X, RefreshCw, DatabaseBackup } from 'lucide-react';
 import { toastStore, } from './toastStore';
 
+/** Renders the snackbar container component. */
 export function SnackbarContainer() {
   const items = useSyncExternalStore(toastStore.subscribe, toastStore.getSnapshot, toastStore.getSnapshot);
 
   // A waiting popup takes Enter (do it now) and Esc (cancel) before any screen or dialog sees the key.
   useEffect(() => {
+    /** On key. */
     const onKey = (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'Enter' && e.key !== 'Escape')) return;
       const waiting = toastStore.newestPending();
@@ -139,6 +141,7 @@ export function SnackbarContainer() {
 
 // Renders nothing itself: App.jsx already mounts the one <SnackbarContainer />. (Rendering a second
 // container here drew every popup twice while a screen's message was showing.)
+/** Renders the toast component. */
 export default function Toast({ kind = 'ok', text }) {
   useEffect(() => {
     if (text) {

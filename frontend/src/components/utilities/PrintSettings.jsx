@@ -24,8 +24,11 @@ import { badge, field, label, pageHeader, pageSub, pageTitle, panel, primaryButt
 const FIELDS = ['name', 'rpt', 'selection', 'copies', 'default', 'inactive', 'click', 'ctrl_click', 'ctrl_alt_click', 'after_save', 'printer',
   'email_routing', 'attach_copy', 'email_subject', 'email_body', 'email_footer', 'email_cond', 'allow_date_range', 'allow_docno_range',
   'track_printed', 'multi_query', 'emails'];
+/** Draft of. */
 const draftOf = (o) => Object.fromEntries(FIELDS.map(f => [f, o[f]]));
+/** Key. */
 const key = (o) => `${o.doc_id}/${o.order}`;
+/** Blank email. */
 const blankEmail = () => ({ fixed: true, type: 'T', email: '', field: '', cond: '' });
 
 /** The row's problem, or '' when it is fine (same rules as the backend). */
@@ -40,12 +43,14 @@ function problem(d) {
 const select = 'rounded-md border border-[#E3D9CD] bg-white px-2 py-1 text-xs dark:border-[#2A2A2A] dark:bg-[#141414]';
 
 // One option's form: the main settings, plus e-mail and multi-print details when a click uses them (as the desktop's window).
+/** Renders the option form component. */
 function OptionForm({ d, onChange, data, printerList, listId }) {
   const clicks = Object.entries(data?.clicks ?? {});
   const afterSave = Object.entries(data?.after_save ?? {});
   const uses = [d.click, d.ctrl_click, d.ctrl_alt_click];
   const hasEmail = uses.includes('E');
   const hasMulti = uses.includes('M');
+  /** Set mail. */
   const setMail = (i, patch) => onChange({ emails: d.emails.map((r, n) => (n === i ? { ...r, ...patch } : r)) });
   return (
     <>
@@ -135,6 +140,7 @@ function OptionForm({ d, onChange, data, printerList, listId }) {
   );
 }
 
+/** Renders the print settings component. */
 export default function PrintSettings({ embedded = false }) {
   const [data, setData] = useState(null);
   const [docId, setDocId] = useState(null);
@@ -160,15 +166,18 @@ export default function PrintSettings({ embedded = false }) {
   const doc = useMemo(() => data?.documents.find(d => d.doc_id === docId) ?? null, [data, docId]);
   const printerList = [...new Set([...pcPrinters, ...printers])].map(p => <option key={p} value={p} label={pcPrinters.includes(p) ? 'this PC' : 'server'} />);
 
+  /** Edit. */
   const edit = (o, patch) => {
     setDrafts(d => ({ ...d, [key(o)]: { ...(d[key(o)] ?? draftOf(o)), ...patch } }));
     setErrors(e => ({ ...e, [key(o)]: '' }));
   };
+  /** Dirty. */
   const dirty = (o) => {
     const d = drafts[key(o)];
     return !!d && JSON.stringify(d) !== JSON.stringify(draftOf(o));
   };
 
+  /** Save. */
   const save = async (o) => {
     const d = drafts[key(o)] ?? draftOf(o);
     const bad = problem(d);
@@ -187,11 +196,13 @@ export default function PrintSettings({ embedded = false }) {
     }
   };
 
+  /** Start add. */
   const startAdd = () => setAdding({
     name: '', rpt: '', selection: '', copies: 1, default: false, inactive: false, click: '', ctrl_click: '', ctrl_alt_click: '', after_save: 'DNP',
     printer: '', email_routing: 'S', attach_copy: false, email_subject: '', email_body: '', email_footer: '', email_cond: '',
     allow_date_range: false, allow_docno_range: false, track_printed: false, multi_query: '', emails: [], error: '',
   });
+  /** Save add. */
   const saveAdd = async () => {
     const d = { ...adding };
     delete d.error;
@@ -209,6 +220,7 @@ export default function PrintSettings({ embedded = false }) {
     }
   };
 
+  /** Remove. */
   const remove = async (o) => {
     if (!(await confirm(`Are you sure you want to delete the print option "${o.name}"?`))) return;
     if (!(await toastStore.defer('delete', `Print option ${o.name} will be deleted when this closes.`, 'Delete cancelled. Nothing was changed.'))) return;
@@ -221,6 +233,7 @@ export default function PrintSettings({ embedded = false }) {
     }
   };
 
+  /** Move. */
   const move = (i, by) => setOrdering(list => {
     const next = [...list];
     const j = i + by;
@@ -228,6 +241,7 @@ export default function PrintSettings({ embedded = false }) {
     [next[i], next[j]] = [next[j], next[i]];
     return next;
   });
+  /** Save order. */
   const saveOrder = async () => {
     if (!(await toastStore.defer('ok', 'The new order will be saved when this closes.', 'Cancelled. The order is unchanged.'))) return;
     try {

@@ -7,6 +7,7 @@ from app import duplicate_invoices, print_settings, store
 
 
 def _new(**over):
+    """New."""
     base = {"name": "Tax Invoice", "rpt": "inv.rpt", "selection": "", "copies": 1, "default": False, "inactive": False, "click": "P",
             "ctrl_click": "", "ctrl_alt_click": "", "after_save": "DNP", "printer": "", "email_routing": "S", "email_subject": "", "email_body": "", "email_footer": "", "email_cond": "", "attach_copy": False,
             "allow_date_range": False, "allow_docno_range": False, "track_printed": False, "multi_query": ""}
@@ -15,6 +16,7 @@ def _new(**over):
 
 @pytest.fixture
 def options(monkeypatch):
+    """Options."""
     rows = [{"DocID": 5, "OptionOrder": 1, "OptionName": "Existing", "ClickOperation": "P", "NoOfCopies": 1, "EmailRouting": "S",
              "AllowDateRange": "Y", "MultiPrintQuery": "select 1"}]
     monkeypatch.setattr(store, "UTL_OPTIONS", rows)
@@ -25,18 +27,21 @@ def options(monkeypatch):
 
 
 def test_listing_carries_email_and_multi_print_details(options):
+    """Test listing carries email and multi print details."""
     opt = print_settings.listing()["documents"][0]["options"][0]
     assert opt["allow_date_range"] is True and opt["multi_query"] == "select 1"
     assert [(e["type"], e["fixed"]) for e in opt["emails"]] == [("T", True), ("C", False)]   # in Slno order
 
 
 def test_main_click_is_required():
+    """Test main click is required."""
     with pytest.raises(HTTPException) as e:
         print_settings._check(_new(click=""), 5, None)
     assert e.value.detail == "Invalid Print Click...."
 
 
 def test_duplicate_option_name_message(options):
+    """Test duplicate option name message."""
     with pytest.raises(HTTPException) as e:
         print_settings._check(_new(name="existing"), 5, None)
     assert e.value.detail == "option Name Already Exist!"
@@ -44,6 +49,7 @@ def test_duplicate_option_name_message(options):
 
 
 def test_email_columns_only_kept_when_a_click_emails():
+    """Test email columns only kept when a click emails."""
     plain = print_settings._values({**_new(), "email_subject": "S", "attach_copy": True, "allow_date_range": True, "allow_docno_range": False,
                                     "track_printed": False, "multi_query": "q"})
     assert plain[10] == "N" and plain[12] == "" and plain[16] == "N" and plain[19] == ""
@@ -53,6 +59,7 @@ def test_email_columns_only_kept_when_a_click_emails():
 
 
 def test_duplicate_invoice_number_is_exact_and_ignores_dates(monkeypatch):
+    """Test duplicate invoice number is exact and ignores dates."""
     from datetime import date
     doc = {"doc_no": "26/c1-0000001", "date": "2020-01-01", "status": "SAVED", "lines": [], "totals": {}}
     monkeypatch.setitem(store.DOCS, "sales_invoice", {doc["doc_no"]: doc})
@@ -65,6 +72,7 @@ def test_duplicate_invoice_number_is_exact_and_ignores_dates(monkeypatch):
 
 
 def test_transaction_settings_follow_the_desktop_row(monkeypatch):
+    """Test transaction settings follow the desktop row."""
     from app import doc_settings
     row = {"DocID": 9, "DocName": "SALES INVOICE", "DocType": "Transaction", "BlnAllowDuplicateItems": "N", "AllowEditDocDate": "N",
            "blnFreezeDoc": "Y", "AllowEditDeleteForDays": 3, "AuthReq": "Y", "NoOfAuth": 2, "NoOfAuthQueryCond": "x"}
@@ -78,6 +86,7 @@ def test_transaction_settings_follow_the_desktop_row(monkeypatch):
 
 
 def test_desktop_switch_off_clears_its_details(monkeypatch):
+    """Test desktop switch off clears its details."""
     from app import doc_settings
     monkeypatch.setitem(store.UTL_DOCS, 9, {"DocID": 9, "DocName": "X", "AuthReq": "Y", "NoOfAuth": 2, "NoOfAuthQueryCond": "x"})
     assert doc_settings.desktop_updates(9, {"AuthReq": False}) == {"AuthReq": "N", "NoOfAuth": 0, "NoOfAuthQueryCond": ""}

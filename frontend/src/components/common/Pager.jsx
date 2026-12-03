@@ -4,6 +4,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 
+/** Renders the pager component. */
 export default function Pager({ p }) {
   if (p.pages <= 1) return null;
   const btn = 'inline-flex h-7 w-7 items-center justify-center rounded-full border border-line text-stone-600 hover:bg-subtle disabled:opacity-40 dark:text-stone-300';

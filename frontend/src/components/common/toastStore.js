@@ -31,6 +31,7 @@ export const TOAST_ERROR_MS = 2000;             // every error popup (a failed r
 const SLOW_KINDS = new Set(['error', 'delete', 'warning']);
 
 // How long a new popup stays, by its kind and the screen width when it opens. No kind means the slower time.
+/** Toast duration. */
 export const toastDuration = (kind) => {
   const large = typeof window !== 'undefined' && window.matchMedia?.(LARGE_SCREEN_QUERY).matches;
   if (kind === 'error') return TOAST_ERROR_MS;
@@ -42,6 +43,7 @@ export const toastDuration = (kind) => {
 // a softer, slower exit below lg.
 export const TOAST_EXIT_MS = 160;
 export const TOAST_EXIT_SMALL_MS = 200;
+/** Exit duration. */
 const exitDuration = () =>
   typeof window !== 'undefined' && window.matchMedia?.(LARGE_SCREEN_QUERY).matches ? TOAST_EXIT_MS : TOAST_EXIT_SMALL_MS;
 
@@ -60,8 +62,10 @@ const exitDuration = () =>
 
 // The countdown runs on the browser's frame clock (requestAnimationFrame), so the bar moves every frame
 // instead of in 50 ms steps. Falls back to ~60 fps timeouts where rAF is missing.
+/** Next frame. */
 const nextFrame = (fn) =>
   typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : window.setTimeout(fn, 16);
+/** Cancel frame. */
 const cancelFrame = (id) =>
   typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id);
 
@@ -276,6 +280,7 @@ class ToastStore {
 export const toastStore = new ToastStore();
 
 // Show a popup from anywhere, e.g. `toast.ok('Item saved')` or `toast.error(errorText(e))`.
+/** Show toast. */
 export const showToast = (kind, text) => toastStore.add(kind, text);
 export const toast = {
   ok: (text) => toastStore.add('ok', text),

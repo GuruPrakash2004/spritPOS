@@ -25,16 +25,20 @@ import { exportButton, field, ghostButton, iconButton, pageHeader, pageSub, page
 const HISTORY_KEY = 'vlqms_sql_history';
 const KINDS = ['Tables', 'Views', 'Procedures'];
 
+/** Read history. */
 const readHistory = () => {
   try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
 };
+/** Write history. */
 const writeHistory = (list) => {
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch { /* private mode: history just isn't kept */ }
 };
 
+/** Cell text. */
 const cellText = (v) => (v === null || v === undefined ? 'NULL' : String(v));
 
 // INSERT / UPDATE / DELETE (after any leading comments): these ask before they run.
+/** Write verb. */
 const writeVerb = (sql) => {
   const head = sql.replace(/^(\s*(--[^\n]*\n?|\/\*[\s\S]*?\*\/))*/, '').trimStart().replace(/^\(\s*/, '');
   return /^(insert|update|delete)\b/i.exec(head)?.[1].toUpperCase() ?? null;
@@ -42,6 +46,7 @@ const writeVerb = (sql) => {
 
 // Result grid shared by the main result and the View Top 200 window. As the desktop's grid (C1FlexGrid AllowFiltering /
 // AutoClipboard): click a heading to sort, type under it to filter, Ctrl/⌘+C copies the shown rows with their headings.
+/** Renders the result grid component. */
 function ResultGrid({ result, startAt = 1 }) {
   const [sort, setSort] = useState({ col: -1, dir: 1 });
   const [filters, setFilters] = useState({});
@@ -62,6 +67,7 @@ function ResultGrid({ result, startAt = 1 }) {
     }
     return list;
   }, [result.rows, filters, sort]);
+  /** Copy. */
   const copy = (e) => {
     if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') || window.getSelection()?.toString()) return;
     e.preventDefault();
@@ -110,6 +116,7 @@ function ResultGrid({ result, startAt = 1 }) {
   );
 }
 
+/** Renders the sql query execution component. */
 export default function SqlQueryExecution() {
   const [status, setStatus] = useState(null);
   const target = 'sqlserver';
@@ -179,12 +186,14 @@ export default function SqlQueryExecution() {
     }
   }, [history, target, confirm]);
 
+  /** Selected or all. */
   const selectedOrAll = () => {
     const el = editor.current;
     if (el && el.selectionEnd > el.selectionStart) return sql.slice(el.selectionStart, el.selectionEnd);
     return sql;
   };
 
+  /** On editor key. */
   const onEditorKey = (e) => {
     if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key === 'Enter')) {
       e.preventDefault();
@@ -192,6 +201,7 @@ export default function SqlQueryExecution() {
     }
   };
 
+  /** Script into. */
   const scriptInto = async (obj, kind, thenRun = false) => {
     setMenuFor(null);
     try {
@@ -207,6 +217,7 @@ export default function SqlQueryExecution() {
     }
   };
 
+  /** Load top. */
   const loadTop = async (obj, ask = true) => {
     setMenuFor(null);
     if (ask && !(await toastStore.defer('refresh', `Top 200 rows of ${obj.name} will load when this closes.`, 'Loading cancelled.'))) return;
@@ -220,6 +231,7 @@ export default function SqlQueryExecution() {
     }
   };
 
+  /** Export result. */
   const exportResult = async () => {
     if (!result?.rows.length) return toastStore.add('error', 'Nothing to export: run a query that returns rows first.');
     const what = 'Excel';
@@ -232,14 +244,18 @@ export default function SqlQueryExecution() {
   };
 
   // Double-click / Enter on an object (legacy: a table runs "Select top 1000 <columns>", a view or procedure shows its definition).
+  /** Open object. */
   const openObject = (o) => scriptInto(o, o.kind === 'Tables' ? 'select' : 'definition', o.kind === 'Tables');
 
   // Explorer keys, as the desktop's: ↓ from the search box to the list, ↑↓ between objects, Enter opens, Esc clears the search.
+  /** Rows. */
   const rows = () => Array.from(document.querySelectorAll('[data-object-row]'));
+  /** On search key. */
   const onSearchKey = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); rows()[0]?.focus(); }
     else if (e.key === 'Escape' && search) { e.preventDefault(); setSearch(''); }
   };
+  /** On object key. */
   const onObjectKey = (e, o) => {
     if (e.target !== e.currentTarget) return;
     const list = rows();
@@ -254,6 +270,7 @@ export default function SqlQueryExecution() {
   // Alt+E exports the result (legacy btnExport hot key).
   useShortcuts({ 'Alt+E': () => { if (result?.rows.length) exportResult(); } });
 
+  /** Open menu. */
   const openMenu = (obj, el) => {
     menuAnchor.current = el;
     setMenuFor(obj);

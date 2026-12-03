@@ -106,6 +106,7 @@ export const ADMIN_ONLY = new Set([ADMIN_MASTER, 'SQL Query Execution', 'Global 
 export const ALWAYS_OPEN = new Set(['About']);
 
 // "*" (the Administrator role) grants everything; Admin Master itself is Administrator-only.
+/** Can open. */
 export const canOpen = (modules, role, name) =>
   ALWAYS_OPEN.has(name) || (ADMIN_ONLY.has(name) ? role === ADMIN_ROLE : modules.includes('*') || modules.includes(name));
 

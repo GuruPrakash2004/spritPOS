@@ -79,10 +79,12 @@ def _safe(name) -> str:
 
 
 def _yes(v) -> bool:
+    """Yes."""
     return str(v if v is not None else "").strip().upper() in ("Y", "YES", "TRUE", "1")
 
 
 def _num(v, default=0):
+    """Num."""
     try:
         return int(float(v))
     except (TypeError, ValueError):
@@ -90,12 +92,14 @@ def _num(v, default=0):
 
 
 def _humanise(name: str) -> str:
+    """Humanise."""
     s = re.sub(r"[_\s]+", " ", name).strip()
     s = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", s)
     return s.title() if s.isupper() or s.islower() else s
 
 
 def _sql_kind(col: dict) -> str:
+    """Sql kind."""
     t = str(col.get("type") or "").lower()
     if t in NUMBER_TYPES:
         return "number"
@@ -121,6 +125,7 @@ def _rule(compare, operator, value) -> dict | None:
 
 
 def _default_conditions(row: dict) -> list[dict]:
+    """Default conditions."""
     out = []
     for group in str(row.get("FldDefCondList") or "").split("°"):
         parts = group.split("ß")
@@ -130,6 +135,7 @@ def _default_conditions(row: dict) -> list[dict]:
 
 
 def _field(row: dict, col: dict | None, captions: dict) -> dict:
+    """Field."""
     code = str(row.get("FldCode") or "").strip()
     kind = {"text": "text", "numeric": "number", "date": "date", "list string": "list"}.get(
         str(row.get("FldDataType") or "").strip().lower(), _sql_kind(col) if col else "text")
@@ -275,6 +281,7 @@ def review(doc: dict, field_rows: list[dict], hdr_cols: list[dict], dtl_cols: li
     out: list[dict] = []
 
     def add(level, field, text):
+        """Add."""
         out.append({"level": level, "field": field, "text": text})
 
     by_hdr = {c["name"].lower(): c for c in hdr_cols}
@@ -435,6 +442,7 @@ def captions() -> dict:
 
 
 def screen(doc_id: int) -> dict | None:
+    """Screen."""
     doc = store.UTL_DOCS.get(int(doc_id))
     if not doc:
         return None

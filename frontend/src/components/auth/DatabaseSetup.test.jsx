@@ -8,8 +8,10 @@ import DatabaseSetup from './DatabaseSetup'
 
 vi.mock('../../lib/secureField', () => ({ encryptSecret: async (p, f) => `enc:${f}:${p}` }))
 
+/** Json. */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 let fetchMock
+/** Sent. */
 const sent = (path) => fetchMock.mock.calls.filter(([url]) => String(url).endsWith(path)).map(([, init]) => JSON.parse(String(init?.body)))
 
 beforeEach(() => {
@@ -22,6 +24,7 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
+/** Setup. */
 const setup = (onDone = vi.fn()) => {
   render(<DatabaseSetup inputClass="" labelClass="" onDone={onDone} />)
   return onDone

@@ -35,6 +35,7 @@ def length_prefixed(c: bytes, key: int):
 
 
 def inspect(path: str) -> dict:
+    """Inspect."""
     ole = olefile.OleFileIO(path)
     c = ole.openstream('Contents').read()
     encrypted = c[:4] != b'\xf8\x64\x07\x00'
@@ -84,6 +85,7 @@ AREA_NAMES = {'Area1': 'Report Header', 'Area2': 'Page Header', 'Area3': 'Detail
 
 
 def to_markdown(spec: dict) -> str:
+    """To markdown."""
     out = [f"### {spec['file']}", '']
     if spec['encrypted']:
         return '\n'.join(out + ['Newer Crystal format (encrypted): layout not readable without Crystal Reports.', ''])

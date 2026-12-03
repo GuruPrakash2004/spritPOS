@@ -9,6 +9,7 @@ import { centralStock, errorText } from '../lib/api';
 import { badge, field, fieldError, label, money, pageHeader, pageSub, pageTitle, panel, primaryButton, tableBody, tableHead, tableRow } from '../lib/styles';
 import { isStale, when, } from './types';
 
+/** Renders the stock lookup component. */
 export default function StockLookup({ shops }) {
   const [q, setQ] = useState('');
   const [client, setClient] = useState('');
@@ -16,6 +17,7 @@ export default function StockLookup({ shops }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  /** Search. */
   const search = async () => {
     if (!client && q.trim().length < 2) {
       setQError('Type at least two letters of the item, or pick a shop');

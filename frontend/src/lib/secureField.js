@@ -11,6 +11,7 @@ import { ApiError, getTransportKey } from './api';
 
 let cached = null;
 
+/** From base64. */
 function fromBase64(b64) {
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
@@ -18,6 +19,7 @@ function fromBase64(b64) {
   return out.buffer;
 }
 
+/** To base64. */
 function toBase64(buf) {
   const bytes = new Uint8Array(buf);
   let bin = '';
@@ -25,6 +27,7 @@ function toBase64(buf) {
   return btoa(bin);
 }
 
+/** Server key. */
 async function serverKey() {
   if (!globalThis.crypto?.subtle) {
     throw new ApiError('This page can only send passwords securely over HTTPS (or on localhost). Open the app with an https:// address.');

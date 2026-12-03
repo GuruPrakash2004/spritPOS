@@ -26,7 +26,9 @@ const columns = [
   { action: 'delete', title: 'DELETE / CANCEL', width: 'w-32', capability: 'hasDelete' },
 ];
 
+/** Renders the permission matrix table component. */
 export default function PermissionMatrixTable({ roleDraft, onToggleOpen, onToggleAction, onToggleGroup, onTickKeyDown, registerCell }) {
+  /** Toggle. */
   const toggle = (screenId, action) => action === 'open' ? onToggleOpen(screenId) : onToggleAction(screenId, action);
 
   return (

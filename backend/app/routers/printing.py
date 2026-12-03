@@ -40,6 +40,7 @@ def _check_rewrite_not_running(kind: str) -> None:
 
 
 def _check_print_right(user: dict, kind: str) -> None:
+    """Check print right."""
     module = PRINT_RIGHT.get(kind)
     if module and not has_right(user, "print", module):
         raise HTTPException(403, f"Access Denied!! Your rights do not allow printing {module} (Print right in the desktop's rights)")
@@ -65,6 +66,7 @@ class EmailIn(PrintIn):
 
 
 def _doc_info(kind: str) -> dict:
+    """Doc info."""
     sh = designer.SHORT_FORMS.get(kind)
     if not sh:
         raise HTTPException(404, f"'{kind}' has no print format")
@@ -74,6 +76,7 @@ def _doc_info(kind: str) -> dict:
 
 @router.get("/print/options")
 def print_options(kind: str, user: dict = Depends(get_current_user)):
+    """Print options."""
     info = _doc_info(kind)
     doc = info["doc"]
     options, default = [], None
@@ -258,10 +261,12 @@ async def print_custom_report(body: CustomPrintIn, user: dict = Depends(get_curr
 
 @router.get("/print/bridge")
 async def bridge_status(user: dict = Depends(get_current_user)):
+    """Bridge status."""
     return await run_in_threadpool(rpt_bridge.status)
 
 
 def _job(body: PrintIn) -> dict:
+    """Job."""
     job = rpt_print.build(body.kind, body.doc_no, body.option, body.click, body.rpt)
     if body.action in ("preview", "direct"):
         job["action"] = body.action
@@ -339,6 +344,7 @@ class PagesIn(PrintIn):
 
 
 def _rasterize(pdf: bytes, dpi: int) -> list[dict]:
+    """Rasterize."""
     try:
         import pymupdf
     except ImportError:
@@ -433,6 +439,7 @@ def _mail_text(text: str, sh: str, doc_no: str) -> str:
 
 @router.post("/print/email")
 async def email(body: EmailIn, user: dict = Depends(get_current_user)):
+    """Email."""
     _check_print_right(user, body.kind)
     if not mailer.configured():
         raise HTTPException(409, "Email isn't set up on this server (SMTP_HOST in backend/.env).")

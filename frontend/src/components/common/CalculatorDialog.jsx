@@ -6,10 +6,12 @@ import Modal from './Modal';
 import { calculate } from '../../lib/calculate';
 import { field, secondaryButton } from '../../lib/styles';
 
+/** Renders the calculator dialog component. */
 export default function CalculatorDialog({ onClose }) {
   const [text, setText] = useState('');
   const result = useMemo(() => { try { return { value: calculate(text), error: '' }; } catch { return { value: null, error: 'There is some error in the entered expression. Please rectify it.' }; } }, [text]);
 
+  /** Done. */
   const done = () => {
     if (result.value !== null) { try { void navigator.clipboard?.writeText(String(result.value)); } catch { /* not copied */ } }
     onClose();

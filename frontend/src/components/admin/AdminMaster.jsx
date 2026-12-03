@@ -32,11 +32,13 @@ import DesktopRightsTab from './DesktopRightsTab';
 import { encryptSecret } from '../../lib/secureField';
 import PermissionMatrixTable from './PermissionMatrixTable';
 
+/** Tab button. */
 const tabButton = (on) => `-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors ${on
   ? 'border-[#64283A] text-[#64283A] dark:border-[#D4A847] dark:text-[#E8C36A]'
   : 'border-transparent text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-50'}`;
 const EMPTY_USER_DETAILS = { full_name: '', email: '', mobile: '', department: '', dob: '', password_reset_on: '', inactive_reason: '' };
 
+/** Renders the admin master component. */
 export default function AdminMaster({ currentUser }) {
   const [tab, setTab] = useState('roles');
   const [users, setUsers] = useState([]);
@@ -54,6 +56,7 @@ export default function AdminMaster({ currentUser }) {
   const [toast, setToast] = useState(null);
   const gridRefs = useRef(new Map());
 
+  /** Fail. */
   const fail = (e) => setToast({ kind: 'error', text: errorText(e) });
 
   const loadRoleIntoDraft = useCallback((r) => {
@@ -80,6 +83,7 @@ export default function AdminMaster({ currentUser }) {
   useEffect(() => { reload(); loadPasswordRules(); }, [reload]);
 
   // ---- Users ----
+  /** Handle user field change. */
   const handleUserFieldChange = (k, v) => {
     if (!userForm) return;
     setUserForm({ ...userForm, [k]: v });
@@ -92,6 +96,7 @@ export default function AdminMaster({ currentUser }) {
     }
   };
 
+  /** Focus user field. */
   const focusUserField = (k) => {
     const map = { user: 'am-user', password: 'am-pwd', role: 'am-role' };
     if (!map[k]) map[k] = `am-${k}`;
@@ -99,6 +104,7 @@ export default function AdminMaster({ currentUser }) {
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); }
   };
 
+  /** Save user. */
   const saveUser = async () => {
     if (!userForm) return;
     const { user, password, confirm_password = '', role, active, isNew, full_name, email, mobile, department, dob, password_reset_on, inactive_reason } = userForm;
@@ -142,6 +148,7 @@ export default function AdminMaster({ currentUser }) {
     }).catch(fail);
   };
 
+  /** Delete user. */
   const deleteUser = async (name) => {
     if (!(await confirm(`Delete user ${name}? They will no longer be able to sign in.`))) return;
     if (!(await toastStore.defer('delete', `User ${name} will be deleted when this closes.`, 'Delete cancelled. Nothing was removed.'))) return;
@@ -151,10 +158,14 @@ export default function AdminMaster({ currentUser }) {
   };
 
   // ---- Matrix ticks ----
+  /** Toggle open. */
   const toggleOpen = (screenId) => setRoleDraft(d => toggleOpenDraft(d, screenId));
+  /** Toggle action. */
   const toggleAction = (screenId, actionType) => setRoleDraft(d => toggleActionDraft(d, screenId, actionType));
+  /** Toggle group. */
   const toggleGroup = (group, col) => setRoleDraft(d => toggleGroupDraft(d, group, col));
 
+  /** Save role. */
   const saveRole = async () => {
     if (!roleDraft) return;
     const name = roleDraft.name.trim();
@@ -179,6 +190,7 @@ export default function AdminMaster({ currentUser }) {
       .catch(fail);
   };
 
+  /** Delete role. */
   const deleteRole = async () => {
     if (!roleName) return;
     if (!(await confirm(`Delete role ${roleName}?`))) return;
@@ -194,6 +206,7 @@ export default function AdminMaster({ currentUser }) {
   };
 
   // Keyboard navigation on ticks: arrow keys move, Space toggles, Enter saves, Esc cancels
+  /** Handle tick key down. */
   const handleTickKeyDown = (e, rowIdx, colIdx, screenId, colType) => {
     if (e.key === ' ' || e.key === 'Spacebar') {
       e.preventDefault();

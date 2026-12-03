@@ -19,10 +19,12 @@ SKIPPED_TYPES = ("BINARY", "VARBINARY", "IMAGE", "BLOB", "BYTEA", "TIMESTAMP_ROW
 
 
 def make_engine(url: str) -> Engine:
+    """Make engine."""
     return create_engine(url, pool_pre_ping=True, future=True)
 
 
 def _is_skipped(col_type) -> bool:
+    """Is skipped."""
     name = type(col_type).__name__.upper()
     if name == "TIMESTAMP" and "mssql" in type(col_type).__module__:
         return True                          # SQL Server TIMESTAMP is a row version, not a date
@@ -30,7 +32,9 @@ def _is_skipped(col_type) -> bool:
 
 
 def expand_sql(conn: Connection, sql: str) -> str:
+    """Expand sql."""
     def columns(m: re.Match) -> str:
+        """Columns."""
         table, alias = m.group(1), m.group(2)
         schema, _, name = table.rpartition(".")
         cols = inspect(conn).get_columns(name, schema=schema or None)
@@ -43,10 +47,12 @@ def expand_sql(conn: Connection, sql: str) -> str:
 
 
 def count(conn: Connection, sql: str) -> int:
+    """Count."""
     return int(conn.execute(sql_text(sql)).scalar() or 0)
 
 
 def _kind(values) -> str:
+    """Kind."""
     for v in values:
         if v is None:
             continue
@@ -59,6 +65,7 @@ def _kind(values) -> str:
 
 
 def _cell(v, kind: str, as_text: bool):
+    """Cell."""
     if v is None:
         return ""
     if kind == "n" and not as_text:
@@ -76,6 +83,7 @@ def _cell(v, kind: str, as_text: bool):
 
 
 def read_table(conn: Connection, expanded_sql: str, as_text: list[str] | None = None) -> SheetTable:
+    """Read table."""
     result = conn.execute(sql_text(expanded_sql))
     header = list(result.keys())
     rows = result.fetchall()

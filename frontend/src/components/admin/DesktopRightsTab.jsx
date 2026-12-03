@@ -11,9 +11,12 @@ import { errorText, getDesktopRights, getDesktopRightsOverview, saveDesktopRight
 import { field, label, panel, primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 
 const BLANK = '0'.repeat(12);
+/** Flag at. */
 const flagAt = (flags, i) => (flags ?? BLANK)[i] === '1';
+/** Set flag. */
 const setFlag = (flags, i, on) => { const f = (flags ?? BLANK).split(''); f[i] = on ? '1' : '0'; return f.join(''); };
 
+/** Renders the desktop rights tab component. */
 export default function DesktopRightsTab() {
   const [info, setInfo] = useState(null);
   const [owner, setOwner] = useState('');
@@ -30,6 +33,7 @@ export default function DesktopRightsTab() {
     setProblem('');
     try { const r = await getDesktopRights(id); setRights(r.rights); setDirty(false); } catch (e) { setProblem(errorText(e)); }
   }, []);
+  /** Choose. */
   const choose = (id) => { setOwner(id); setCopyFrom(''); if (id) void load(id); else setRights({}); };
 
   const types = useMemo(() => [...new Set((info?.menu ?? []).map(m => m.type))], [info]);
@@ -38,13 +42,17 @@ export default function DesktopRightsTab() {
     return (info?.menu ?? []).filter(m => (!type || m.type === type) && (!q || m.caption.toLowerCase().includes(q)));
   }, [info, type, search]);
 
+  /** Toggle. */
   const toggle = (id, i, on) => { setRights(r => ({ ...r, [id]: setFlag(r[id], i, on) })); setDirty(true); };
+  /** Toggle column. */
   const toggleColumn = (i, on) => { setRights(r => ({ ...r, ...Object.fromEntries(shown.map(m => [m.id, setFlag(r[m.id], i, on)])) })); setDirty(true); };
+  /** Copy. */
   const copy = async () => {
     if (!copyFrom) return;
     try { const r = await getDesktopRights(copyFrom); setRights(r.rights); setDirty(true); toastStore.add('ok', 'Rights copied. Save to keep them.'); } catch (e) { setProblem(errorText(e)); }
   };
 
+  /** Save. */
   const save = async () => {
     if (!owner) return setProblem(`Select a ${info.by}.`);
     setProblem('');
@@ -59,6 +67,7 @@ export default function DesktopRightsTab() {
 
   if (!info) return <p className="text-sm text-stone-500">{problem || 'Loading…'}</p>;
   const ownerName = info.owners.find(o => String(o.id) === String(owner));
+  /** All on. */
   const allOn = (i) => shown.length > 0 && shown.every(m => flagAt(rights[m.id], i));
 
   return (

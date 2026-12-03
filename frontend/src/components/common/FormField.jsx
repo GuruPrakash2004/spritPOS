@@ -7,6 +7,7 @@ import { cn } from '../../lib/utils';
 import { InlineError } from './FormErrorSummary';
 
 // Labelled input supporting Amazon-style error highlight and inline errors.
+/** Renders the text field component. */
 export function TextField({
   id,
   label: text,

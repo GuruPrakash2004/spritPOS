@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PhysicalStockEntry from './PhysicalStockEntry'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 const ITEM = { code: 'WH1', name: 'Whisky 750', group: 'WHISKY', package: '750ML', active: true }
 const ROW = { item_code: 'WH1', item_name: 'Whisky 750', group: 'WHISKY', package: '750ML', litres_per_bottle: 0.75, bottles_per_case: 12, pur_rate: 500, mrp: 700, system_qty: 10 }

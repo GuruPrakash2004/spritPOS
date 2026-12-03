@@ -21,6 +21,7 @@ async def send_sms(mobile: str, text: str) -> str:
 
 
 async def test_mocked_service_returns_the_canned_response(block_network):
+    """Test mocked service returns the canned response."""
     route = block_network.post(SMS_URL).mock(return_value=httpx.Response(200, json={"id": "msg-1"}))
 
     assert await send_sms("9876543210", "You earned 12 points") == "msg-1"
@@ -29,6 +30,7 @@ async def test_mocked_service_returns_the_canned_response(block_network):
 
 
 async def test_service_errors_can_be_simulated(block_network):
+    """Test service errors can be simulated."""
     block_network.post(SMS_URL).mock(return_value=httpx.Response(503))
 
     with pytest.raises(httpx.HTTPStatusError):
@@ -36,5 +38,6 @@ async def test_service_errors_can_be_simulated(block_network):
 
 
 async def test_unmocked_calls_never_reach_the_network():
+    """Test unmocked calls never reach the network."""
     with pytest.raises(AllMockedAssertionError):
         await send_sms("9876543210", "hello")

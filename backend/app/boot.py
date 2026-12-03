@@ -17,6 +17,7 @@ logger = logging.getLogger("vlqms.boot")
 
 
 def needs_setup() -> bool:
+    """Needs setup."""
     if not db.configured():
         return True
     return db.is_db_available() and not setup_db.is_ready()
@@ -59,6 +60,7 @@ def load_data() -> None:
 def _load_history_then_sync() -> None:
     # The Doc Designer was read a moment ago (load_data); it is read again only on a change (/designer/version) or
     # from About → Refresh. The masters' extra database columns are read here, off the start-up path.
+    """Load history then sync."""
     try:
         sqlstore.reload_extras()
     except Exception as e:

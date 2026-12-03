@@ -63,6 +63,7 @@ def from_desktop(row: dict) -> dict:
 
 
 def settings(kind: str) -> dict:
+    """Settings."""
     row = desktop_row(kind) if kind in KINDS else None
     return {**DEFAULTS, **store.DOC_SETTINGS.get(kind, {}), **(from_desktop(row) if row else {})}
 
@@ -146,6 +147,7 @@ def desktop_updates(doc_id: int, values: dict) -> dict:
 
 
 def all_settings() -> dict:
+    """All settings."""
     return {k: {**settings(k), "screen": KINDS[k][0], "prints": k in PRINTS, "affects_stock": k in AFFECTS_STOCK}
             for k in KINDS}
 
@@ -168,6 +170,7 @@ def check_lines(kind: str, lines: list, on: date | str) -> None:
 
 
 def check_edit_days(kind: str, on: str, what: str) -> None:
+    """Check edit days."""
     days = int(settings(kind)["edit_days"] or 0)
     if days and (date.today() - date.fromisoformat(str(on)[:10])).days > days:
         raise HTTPException(409, f"Edit limit days crossed... Cannot edit! ({what} is more than {days} day(s) old) "
@@ -177,6 +180,7 @@ def check_edit_days(kind: str, on: str, what: str) -> None:
 # ─── Document numbers ─────────────────────────────────────────────────────────
 
 def prefix(kind: str) -> str:
+    """Prefix."""
     if kind in store.EXE_NUMBERED:   # blank unless the shop chose one (the exe's prefix box)
         return store.NUMBER_SERIES.get(kind, {}).get("prefix") or store.EXE_DEFAULT_PREFIX.get(kind, "")
     return store.NUMBER_SERIES.get(kind, {}).get("prefix") or KINDS[kind][1]
@@ -190,6 +194,7 @@ def highest_used(kind: str) -> int:
 
 
 def numbering() -> list[dict]:
+    """Numbering."""
     out = []
     for kind, (screen, default) in KINDS.items():
         seq = store._seq.get(kind)
@@ -202,6 +207,7 @@ def numbering() -> list[dict]:
 
 
 def set_series(kind: str, new_prefix: str | None, next_number: int | None) -> dict:
+    """Set series."""
     if kind not in KINDS:
         raise HTTPException(404, f"Unknown document '{kind}'")
     if new_prefix is not None:

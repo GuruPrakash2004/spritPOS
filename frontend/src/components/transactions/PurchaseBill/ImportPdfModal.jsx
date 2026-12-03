@@ -20,6 +20,7 @@ const LABEL = { auto: 'Matched', checked: 'Checked', suggest: 'Check', none: 'Fa
 const cellInput = 'w-full rounded-lg border border-line bg-surface px-2 py-1 text-xs outline-none focus:border-accent';
 const th = `${headCell} whitespace-nowrap`;
 
+/** Renders the chip component. */
 function Chip({ label, value, tone, note }) {
   return (
     <div className={cn('rounded-xl border px-4 py-2', tone)}>
@@ -29,13 +30,18 @@ function Chip({ label, value, tone, note }) {
   );
 }
 
+/** Renders the import pdf modal component. */
 export default function ImportPdfModal({ parsed, items, onApply, onClose }) {
   const [lines, setLines] = useState(() => initialLines(parsed));
   const [creating, setCreating] = useState(null);   // the line being added to Item Master
   const byCode = useMemo(() => new Map(items.map(i => [i.code, i])), [items]);
+  /** Bpc. */
   const bpc = (l) => bpcOf(l, byCode.get(l.code)?.bottlesPerCase);
+  /** Patch. */
   const patch = (id, p) => setLines(ls => ls.map(l => (l.id === id ? { ...l, ...p } : l)));
+  /** Edit. */
   const edit = (l, key, value) => setLines(ls => ls.map(x => (x.id === l.id ? editLine(x, key, value, bpc(x)) : x)));
+  /** Pick. */
   const pick = (l, code) => {
     const item = byCode.get(code);
     // a line with no rate yet (added by hand) takes the item's purchase rate
@@ -52,6 +58,7 @@ export default function ImportPdfModal({ parsed, items, onApply, onClose }) {
   const invValue = Number(parsed.header.supplier_inv_value) || 0;
   const h = parsed.header;
   const canAddItem = canDo('Item Master', 'add');
+  /** Num2. */
   const num2 = (key, l, w = 'w-20') => (
     <input
       type="number" min={0} step="any" aria-label={`${key} for S.No ${l.sl_no}`} disabled={l.skip} value={l[key] === 0 ? '' : l[key]} placeholder="0"

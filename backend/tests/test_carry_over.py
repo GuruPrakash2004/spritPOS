@@ -6,12 +6,14 @@ from app import delete_nonliquor, sqlstore
 
 
 def test_carry_over_needs_the_typed_confirmation(monkeypatch):
+    """Test carry over needs the typed confirmation."""
     with pytest.raises(HTTPException) as e:
         delete_nonliquor.carry_over(["BEER"], "yes", {"user": "ADMIN"})
     assert e.value.status_code == 422 and "CARRY OVER" in e.value.detail
 
 
 def test_no_groups_selected(monkeypatch):
+    """Test no groups selected."""
     monkeypatch.setattr(sqlstore, "enabled", lambda: True)
     with pytest.raises(HTTPException) as e:
         delete_nonliquor.carry_preview([])
@@ -19,6 +21,7 @@ def test_no_groups_selected(monkeypatch):
 
 
 def test_offline_database_refuses(monkeypatch):
+    """Test offline database refuses."""
     monkeypatch.setattr(sqlstore, "enabled", lambda: False)
     with pytest.raises(HTTPException) as e:
         delete_nonliquor.carry_preview(["BEER"])
@@ -26,6 +29,7 @@ def test_offline_database_refuses(monkeypatch):
 
 
 def test_preview_counts_and_blocks_a_group_without_items(monkeypatch):
+    """Test preview counts and blocks a group without items."""
     monkeypatch.setattr(sqlstore, "enabled", lambda: True)
     monkeypatch.setattr(delete_nonliquor, "_group_ids", lambda codes: [1])
     monkeypatch.setattr(delete_nonliquor, "_item_ids_of_groups", lambda ids: [])
@@ -36,6 +40,7 @@ def test_preview_counts_and_blocks_a_group_without_items(monkeypatch):
 
 
 def test_preview_lists_what_is_carried(monkeypatch):
+    """Test preview lists what is carried."""
     monkeypatch.setattr(sqlstore, "enabled", lambda: True)
     monkeypatch.setattr(delete_nonliquor, "_group_ids", lambda codes: [1])
     monkeypatch.setattr(delete_nonliquor, "_item_ids_of_groups", lambda ids: [10, 11, 12])

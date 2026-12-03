@@ -29,10 +29,12 @@ FLAGS = {
 
 
 def _text(v) -> str:
+    """Text."""
     return "" if v is None else str(v).strip()
 
 
 def _flag(v) -> bool:
+    """Flag."""
     return _text(v).upper() in ("Y", "YES", "TRUE", "1")
 
 
@@ -173,6 +175,7 @@ def pickup(doc_id: int, code: str, values: dict) -> str:
     params: list = []
 
     def token(m):
+        """Token."""
         value = lower.get(m.group(2).lower(), "")
         params.append(f"{m.group(1)}{value}{m.group(3)}" if "'" in m.group(0) else value)   # '%#X#%' keeps its wildcards
         return "?"

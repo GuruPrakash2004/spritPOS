@@ -11,6 +11,7 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 
 
 def test_every_page_loads_the_themed_files_and_follows_the_host_theme():
+    """Test every page loads the themed files and follows the host theme."""
     for name in ("dashboard", "transfer", "settings", "signed-out"):
         html = (WEB / f"{name}.html").read_text(encoding="utf-8")
         assert ".themed.css" in html and "theme-sync.js" in html, name
@@ -19,6 +20,7 @@ def test_every_page_loads_the_themed_files_and_follows_the_host_theme():
 
 
 def test_no_blue_teal_or_purple_is_left_in_the_themed_stylesheets():
+    """Test no blue teal or purple is left in the themed stylesheets."""
     bad = []
     for name in ("dashboard", "transfer", "settings"):
         css = (WEB / f"{name}.themed.css").read_text(encoding="utf-8")
@@ -31,6 +33,7 @@ def test_no_blue_teal_or_purple_is_left_in_the_themed_stylesheets():
 
 
 def test_embed_flag_and_the_way_back_to_e_mandira_s_dashboard(env):  # noqa: F811
+    """Test embed flag and the way back to e mandira s dashboard."""
     s, client, _ = env
     sign_in(client)
     plain = client.get("/analytics/transfer").text

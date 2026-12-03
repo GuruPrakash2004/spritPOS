@@ -20,6 +20,7 @@ import BackToMaster from '../common/BackToMaster';
 
 const FILTERS = [['groups', 'Select Item Group'], ['packages', 'Select Item Packing'], ['items', 'Select Item']];
 
+/** Renders the import item master fields component. */
 export default function ImportItemMasterFields() {
   const [defs, setDefs] = useState([]);
   const [chosen, setChosen] = useState([]);
@@ -42,23 +43,29 @@ export default function ImportItemMasterFields() {
       .catch(() => undefined);
   }, []);
 
+  /** Toggle. */
   const toggle = (code) => setChosen(c => (c.includes(code) ? c.filter(x => x !== code) : [...c, code]));
   // The exe's tick boxes: ticking opens the popup; leaving it with nothing picked unticks the box again; unticking forgets the pick.
+  /** Tick. */
   const tick = (which, on) => { if (on) setPicking(which); else setFilters(f => ({ ...f, [which]: [] })); };
+  /** Picked. */
   const picked = (which, keys) => { setFilters(f => ({ ...f, [which]: keys })); setPicking(''); };
 
   // The rows for the chosen fields and filters (the exe runs the same query for the template and for the grid); null with a message when there is nothing.
+  /** Fetch rows. */
   const fetchRows = async () => {
     if (!chosen.length) { setMessage('Please Select atleast one field!'); return null; }
     setMessage('');
     try { return await loadBulkFields({ fields: chosen, ...filters }); } catch (e) { setMessage(errorText(e)); return null; }
   };
   // Load to Grid: the rows go into the grid.
+  /** Load. */
   const load = async () => {
     const r = await fetchRows();
     if (r) setGrid(r);
   };
   // Generate Excel Template: only the Excel file is made (and the notice shown); the grid is left alone.
+  /** Template. */
   const template = async () => {
     const r = await fetchRows();
     if (!r) return;
@@ -67,6 +74,7 @@ export default function ImportItemMasterFields() {
       [['ItemID', 'Item Name', ...fields], ...r.rows.map(row => [row.ItemID, row.ItemName, ...fields.map(f => row[f] ?? '')])]);
     toastStore.add('ok', 'Template Created');
   };
+  /** Choose file. */
   const chooseFile = async (file) => {
     setMessage('');
     let rows;
@@ -78,7 +86,9 @@ export default function ImportItemMasterFields() {
     const body = rows.slice(1).filter(r => Number(r[0]) > 0).map(r => Object.fromEntries(columns.map((c, i) => [c, r[i] ?? ''])));
     setGrid({ columns: ['ItemID', 'ItemCode', ...columns.slice(1)], rows: body });
   };
+  /** Edit. */
   const edit = (i, col, v) => setGrid(g => ({ ...g, rows: g.rows.map((r, j) => (j === i ? { ...r, [col]: v } : r)) }));
+  /** Import data. */
   const importData = async () => {
     if (!grid?.rows?.length) return;
     if (!(await toastStore.defer('ok', `${grid.rows.length} items will be updated when this closes.`, 'Import cancelled. Nothing was changed.'))) return;

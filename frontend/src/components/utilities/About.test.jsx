@@ -7,6 +7,7 @@ import About from './About'
 
 const ABOUT = { product: 'e-vLQMS ERP', software_version: '1', api_version: '0.2.0', company: 'MY SHOP', db_connected: true,
   db_configured: true, db_disconnected_for_testing: false, server_time: '2026-10-05T10:00:00' }
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 let fetchMock
 

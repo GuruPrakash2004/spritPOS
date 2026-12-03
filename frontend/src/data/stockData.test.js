@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { STOCK_ITEMS, litresPerBottle, mergeStockItems, sellable, stockIndex } from './stockData'
 
 
+/** Item. */
 const item = (code, qoh, active = true) => ({
   code, name: `${code} NAME`, hsn_code: '', group: 'WHISKY', brand: 'B', liqtype: 'IML', uom: 'BTL', package: '750ml',
   bottles_per_case: 12, mrp: 100, purchase_rate: 80, qoh, short_name: '', cgst_per: 0, sgst_per: 0, rol: 0, roq: 0, active,

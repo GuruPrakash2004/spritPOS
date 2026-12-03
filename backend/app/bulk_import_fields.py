@@ -20,11 +20,13 @@ _NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def _need_db() -> None:
+    """Need db."""
     if not sqlstore.db_usable():
         raise HTTPException(503, f"Bulk Item Import Fields needs the shop's database. {sqlstore.db_problem()}")
 
 
 def _s(v) -> str:
+    """S."""
     return "" if v is None else str(v).strip()
 
 
@@ -44,6 +46,7 @@ def rows() -> list[dict]:
 
 
 def get() -> dict:
+    """Get."""
     _need_db()
     return {"fields": rows(), "columns": item_columns(), "types": list(TYPES)}
 

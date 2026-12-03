@@ -11,9 +11,12 @@ import { errorText, getBulkImportFields, saveBulkImportFields } from '../../lib/
 import { iconButton, panel, primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 
 const select = 'w-full rounded-md border border-[#E3D9CD] bg-white px-2 py-1 text-xs dark:border-[#2A2A2A] dark:bg-[#141414]';
+/** Same type. */
 const sameType = (a, b) => String(a).toUpperCase() === String(b).toUpperCase();
+/** As rows. */
 const asRows = (fields) => fields.map(f => ({ name: f.name, datatype: f.datatype }));
 
+/** Renders the bulk import fields component. */
 export default function BulkImportFields() {
   const [data, setData] = useState(null);      // { fields, columns, types } as the server has it
   const [rows, setRows] = useState([]);
@@ -28,10 +31,13 @@ export default function BulkImportFields() {
   if (!data) return error ? <InlineError message={error} /> : <p className="text-xs text-stone-500">Loading…</p>;
 
   const dirty = JSON.stringify(rows.filter(r => r.name)) !== JSON.stringify(asRows(data.fields));
+  /** Edit. */
   const edit = (i, patch) => { setRows(rs => rs.map((r, j) => (j === i ? { ...r, ...patch } : r))); setError(''); };
   // The drop-down lists the types in the exe's spelling; a stored type in another case (INTEGER, Numeric) still shows as chosen.
+  /** Type of. */
   const typeOf = (t) => data.types.find(x => sameType(x, t)) ?? '';
 
+  /** Save. */
   const save = async () => {
     const used = rows.filter(r => r.name);
     const seen = new Set();

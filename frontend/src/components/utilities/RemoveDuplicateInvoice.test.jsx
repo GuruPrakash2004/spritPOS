@@ -8,12 +8,15 @@ import RemoveDuplicateInvoice from './RemoveDuplicateInvoice'
 
 vi.mock('../../lib/secureField', () => ({ encryptSecret: async (p, f) => `enc:${f}:${p}` }))
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+/** Row. */
 const row = (doc_no, extra = {}) => ({ doc_no, date: '2026-09-29', time: '10:00:00', added_by: 'ADMIN', sales_type: 'CASH',
   bill_system: 'Web', qty: 2, value: 1700, counter: 'counter10', removable: true, duplicate_of: null, why_not: null, ...extra })
 const ROWS = [row('26/c10-2', { duplicate_of: '26/c10-1' }), row('26/c10-1'), row('D/1', { bill_system: 'Desktop', removable: false, why_not: 'Desktop bill: remove it in the desktop app' })]
 
 let fetchMock
+/** Posts. */
 const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
 beforeEach(() => {
   fetchMock = vi.fn(async (_url, init) => json(init?.method === 'POST' ? { removed: ['26/c10-2'], message: 'Data Removed successfully!' } : ROWS))

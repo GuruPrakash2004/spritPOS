@@ -23,6 +23,7 @@ export const FIELD_RULES = {
 };
 const PERCENT_FIELDS = { cgst_per: 'CGST %', sgst_per: 'SGST %' };
 
+/** Has rule. */
 export const hasRule = (key) => key in FIELD_RULES;
 
 /** What the box keeps while typing: digits only / capitals and letters+digits only, cut to the field's length. */

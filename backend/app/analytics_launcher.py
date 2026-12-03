@@ -30,10 +30,12 @@ _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def folder() -> Path:
+    """Folder."""
     return Path(os.environ.get("ANALYTICS_DIR") or Path(__file__).resolve().parent.parent / "analytics")
 
 
 def python_exe() -> Path:
+    """Python exe."""
     if os.environ.get("ANALYTICS_PYTHON"):
         return Path(os.environ["ANALYTICS_PYTHON"])
     venv = folder() / ".venv"
@@ -50,6 +52,7 @@ def port() -> int:
 
 
 def should_start() -> bool:
+    """Should start."""
     if os.environ.get("ANALYTICS_AUTOSTART", "1") == "0":
         return False
     return python_exe().exists() and (folder() / "config" / "settings.toml").exists()
@@ -65,6 +68,7 @@ def _answering(p: int) -> bool:
 
 
 def _supervise(p: int) -> None:
+    """Supervise."""
     global _proc
     failures = 0
     log_path = folder() / "data" / "autostart.log"
@@ -107,6 +111,7 @@ def start() -> bool:
 
 
 def stop() -> None:
+    """Stop."""
     global _proc
     _stop.set()
     proc, _proc = _proc, None

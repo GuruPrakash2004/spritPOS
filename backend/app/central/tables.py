@@ -11,6 +11,7 @@ N, I, D = ("n", 0), ("i", 0), ("d", 0)
 
 
 def S(length: int) -> tuple[str, int]:
+    """S."""
     return ("s", length)
 
 
@@ -62,6 +63,7 @@ class BadPush(ValueError):
 
 
 def _value(kind: tuple[str, int], value, where: str):
+    """Value."""
     k, length = kind
     if value is None:
         return None if k == "d" else "" if k == "s" else 0
@@ -108,6 +110,7 @@ def clean_rows(table: str, columns: dict, rows, limit: int) -> list[dict]:
 
 
 def clean_day(tables) -> dict[str, list[dict]]:
+    """Clean day."""
     if not isinstance(tables, dict):
         raise BadPush("tables: expected an object")
     unknown = set(tables) - set(DAY_TABLES)
@@ -117,6 +120,7 @@ def clean_day(tables) -> dict[str, list[dict]]:
 
 
 def clean_stock(items) -> list[dict]:
+    """Clean stock."""
     rows = clean_rows(STOCK_TABLE, STOCK_COLUMNS, items, MAX_STOCK_ROWS)
     codes = [r["ItemCode"].strip().upper() for r in rows]   # as SQL Server compares them
     if len(codes) != len(set(codes)) or any(not c for c in codes):

@@ -9,6 +9,7 @@ import { toastStore } from '../common/toastStore';
 import { approveMasterRow, errorText, getMasterApprovals, saveMasterApprovals, } from '../../lib/api';
 import { panel, primaryButton, secondaryButton, sectionTitle, tableBody, tableHead } from '../../lib/styles';
 
+/** Renders the approvals tab component. */
 export default function ApprovalsTab() {
   const [data, setData] = useState(null);
   const [picked, setPicked] = useState(null);
@@ -19,8 +20,10 @@ export default function ApprovalsTab() {
   useEffect(() => { load(); }, [load]);
 
   const selected = picked ?? new Set(data?.required ?? []);
+  /** Toggle. */
   const toggle = (m) => { const n = new Set(selected); if (n.has(m)) n.delete(m); else n.add(m); setPicked(n); };
 
+  /** Save. */
   const save = async () => {
     const body = { masters: [...selected] };
     if (!(await toastStore.defer('ok', 'Master approvals will be saved when this closes.', 'Save cancelled. Nothing was changed.'))) return;
@@ -29,6 +32,7 @@ export default function ApprovalsTab() {
       .catch(e => toastStore.add('error', errorText(e)));
   };
 
+  /** Approve. */
   const approve = async (master, code) => {
     if (!(await toastStore.defer('ok', `${code} will be approved when this closes.`, 'Not approved.'))) return;
     approveMasterRow(master, code)

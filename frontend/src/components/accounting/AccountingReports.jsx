@@ -12,6 +12,7 @@ import { errorText, getAccountingLedgers, getBillAgeing, getBillWise, getGeneral
 import { exportButton, field, label, money, pageHeader, pageSub, pageTitle, panel, primaryButton, tableBody, tableHead } from '../../lib/styles';
 import DateInput from '../common/DateInput';
 
+/** Renders the page component. */
 function Page({ title, sub, controls, problem, children }) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
@@ -25,8 +26,10 @@ function Page({ title, sub, controls, problem, children }) {
 
 const th = 'px-3 py-2';
 const num = 'px-3 py-1.5 text-right tabular-nums';
+/** Month start. */
 const monthStart = () => `${todayIso().slice(0, 8)}01`;
 
+/** Renders the general ledger component. */
 export function GeneralLedger() {
   const [ledgers, setLedgers] = useState([]);
   const [ledger, setLedger] = useState('');
@@ -35,11 +38,13 @@ export function GeneralLedger() {
   const [data, setData] = useState(null);
   const [problem, setProblem] = useState('');
   useEffect(() => { getAccountingLedgers().then(setLedgers).catch(e => setProblem(errorText(e))); }, []);
+  /** Show. */
   const show = () => {
     if (!ledger) return setProblem('Please select a valid Ledger!');
     setProblem('');
     getGeneralLedger(ledger, from, to).then(setData).catch(e => { setData(null); setProblem(errorText(e)); });
   };
+  /** Csv. */
   const csv = () => downloadText('General_Ledger.csv', toCsv([['Date', 'Type', 'Doc No', 'Narration', 'Debit', 'Credit', 'Balance'],
     ...data.rows.map(r => [r.date, r.doc_type, r.doc_no, r.narration, r.debit, r.credit, r.balance])]));
   return (
@@ -74,11 +79,14 @@ export function GeneralLedger() {
   );
 }
 
+/** Renders the party outstanding component. */
 export function PartyOutstanding() {
   const [party, setParty] = useState('C');
   const [rows, setRows] = useState(null);
   const [problem, setProblem] = useState('');
+  /** Show. */
   const show = () => { setProblem(''); getPartyOutstanding(party).then(setRows).catch(e => { setRows(null); setProblem(errorText(e)); }); };
+  /** Dr. */
   const dr = (rows || []).reduce((a, r) => a + r.debit, 0), cr = (rows || []).reduce((a, r) => a + r.credit, 0);
   return (
     <Page title="Party wise Outstanding" sub="Every customer or supplier whose postings do not net to zero." problem={problem}
@@ -104,22 +112,27 @@ export function PartyOutstanding() {
   );
 }
 
+/** Renders the bill wise outstanding component. */
 export const BillWiseOutstanding = () => <BillWiseReport mode="outstanding" />;
+/** Renders the bill wise ageing component. */
 export const BillWiseAgeing = () => <BillWiseReport mode="ageing" />;
 
 const BUCKETS = ['Not due', '1-30 days', '31-60 days', '61-90 days', 'Over 90 days'];
 
+/** Renders the bill wise report component. */
 export function BillWiseReport({ mode }) {
   const [type, setType] = useState('');
   const [asOn, setAsOn] = useState(todayIso());
   const [rows, setRows] = useState(null);
   const [problem, setProblem] = useState('');
   const ageing = mode === 'ageing';
+  /** Show. */
   const show = () => {
     setProblem('');
     (ageing ? getBillAgeing(type, asOn) : getBillWise(type)).then(setRows).catch(e => { setRows(null); setProblem(errorText(e)); });
   };
   const head = ageing ? ['Ledger', ...BUCKETS, 'Total'] : ['Ledger', 'Type', 'Doc No', 'Date', 'Due', 'Amount', 'Adjusted', 'Balance'];
+  /** Cells. */
   const cells = (r) => (ageing ? [r.ledger, ...BUCKETS.map(b => r[b]), r.total] : [r.ledger, r.doc_type, r.doc_no, r.date, r.due_date, r.amount, r.adjusted, r.balance]);
   return (
     <Page title={ageing ? 'Bill wise Ageing' : 'Bill wise Outstanding'} sub={ageing ? 'Pending bills by how long past their due date.' : 'Pending bills per party, after adjustments.'} problem={problem}

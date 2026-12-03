@@ -1,0 +1,171 @@
+/* ────────────────────────────────────────────────
+   LIQUID WATERFALL & ROAMING BOTTLE LIQUID
+   ──────────────────────────────────────────────── */
+
+@keyframes waterfallStreamFlow {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(400%); }
+}
+
+@keyframes waterfallGlisten {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.95; }
+}
+
+@keyframes liquidDropletFall {
+  0% {
+    transform: translateY(-10px) scale(0.7, 0.7);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(5vh) scale(0.8, 1.3);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translateY(45vh) scale(0.9, 1.7);
+  }
+  80% {
+    opacity: 0.9;
+    transform: translateY(72vh) scale(1.0, 2.0);
+  }
+  95% {
+    transform: translateY(calc(100cqh - 104px)) scale(1.4, 0.6);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(84vh) scale(2.2, 0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes splashRipple {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes roamingLiquidSlosh1 {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-25%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes roamingLiquidSlosh2 {
+  0% {
+    transform: translateX(-50%);
+  }
+  50% {
+    transform: translateX(-25%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes roamingLiquidSlosh3 {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-35%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    transform: translateY(60px) scale(0.4);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-50px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.bottle-container-glass {
+  box-shadow: inset 3px 0 16px rgba(255, 255, 255, 0.12),
+              inset -3px 0 16px rgba(255, 255, 255, 0.08);
+}
+
+/* ────────────────────────────────────────────────
+   RAIN-DROP FALL & SPLASH
+   The panel is a size container (cqh) so a drop lands on the liquor surface, 96px above its bottom edge. One cycle per drop: it falls during the first 36% (gravity: ease-in), then at 36% it hits the surface and the
+   splash plays out until about 75%; the rest of the cycle is quiet. All parts share one duration and delay so the
+   splash always starts at the moment the drop lands. Only transform and opacity move.
+   ──────────────────────────────────────────────── */
+
+@keyframes dropletFallAccelerate {
+  0%   { transform: translateY(-20px) scale(0.8, 1);   opacity: 0; animation-timing-function: ease-in; }
+  4%   { transform: translateY(0) scale(0.85, 1.05);   opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  36%  { transform: translateY(calc(100cqh - 104px)) scale(0.85, 1.35); opacity: 1; }
+  37%  { transform: translateY(calc(100cqh - 104px)) scale(1, 0.4);     opacity: 0; }
+  100% { transform: translateY(calc(100cqh - 104px)) scale(1, 0.4);     opacity: 0; }
+}
+
+/* Flat ellipse rings spreading out from the point of impact (a rain puddle). Two rings, the second a beat later. */
+@keyframes dropletImpactRipple {
+  0%, 36% { transform: scale(0.05); opacity: 0; }
+  38%     { transform: scale(0.1);  opacity: 0.9; }
+  78%     { transform: scale(1);    opacity: 0; }
+  100%    { transform: scale(1);    opacity: 0; }
+}
+@keyframes dropletImpactRipple2 {
+  0%, 42% { transform: scale(0.05); opacity: 0; }
+  44%     { transform: scale(0.1);  opacity: 0.7; }
+  86%     { transform: scale(1);    opacity: 0; }
+  100%    { transform: scale(1);    opacity: 0; }
+}
+
+/* A crown of small droplets thrown up and out in arcs, then pulled back down. --dx is how far it flies sideways,
+   --h how high it climbs; the stops follow y = -4h·t(1-t), a parabola, so each bead rises, slows and drops. */
+@keyframes splashArc {
+  0%, 36% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  38%     { transform: translate(0, 0) scale(1); opacity: 1; }
+  44%     { transform: translate(calc(var(--dx) * 0.15), calc(var(--h) * -0.51)); opacity: 1; }
+  50%     { transform: translate(calc(var(--dx) * 0.3),  calc(var(--h) * -0.84)); opacity: 1; }
+  56%     { transform: translate(calc(var(--dx) * 0.5),  calc(var(--h) * -1)); opacity: 1; }
+  62%     { transform: translate(calc(var(--dx) * 0.7),  calc(var(--h) * -0.84)); opacity: 0.9; }
+  68%     { transform: translate(calc(var(--dx) * 0.85), calc(var(--h) * -0.51)); opacity: 0.6; }
+  74%     { transform: translate(var(--dx), 2px) scale(0.6); opacity: 0; }
+  100%    { transform: translate(var(--dx), 2px) scale(0.6); opacity: 0; }
+}
+
+/* The jet that shoots up from the middle of a splash, then collapses (the drop lands at 36% of the cycle). */
+@keyframes splashJet {
+  0%, 36% { transform: scaleY(0); opacity: 0; }
+  38%     { transform: scaleY(0.2); opacity: 1; }
+  47%     { transform: scaleY(1); opacity: 1; }
+  57%     { transform: scaleY(0.75); opacity: 0.9; }
+  68%     { transform: scaleY(0.15); opacity: 0.6; }
+  74%, 100% { transform: scaleY(0); opacity: 0; }
+}
+
+/* Light shafts in the liquor: shifts by exactly one pattern period (100px) so the loop has no jump. */
+@keyframes causticDrift {
+  from { transform: translateX(0); }
+  to   { transform: translateX(100px); }
+}

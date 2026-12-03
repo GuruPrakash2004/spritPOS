@@ -17,6 +17,7 @@ import {
 
 } from "@/components/ui/chart";
 
+/** Renders the pattern component. */
 export function Pattern({
   data,
   config,

@@ -22,10 +22,14 @@ import { downloadXls } from '../../lib/xlsExport';
 import { badge, money, primaryButton, secondaryButton } from '../../lib/styles';
 
 const NUMERIC = new Set(['number', 'money']);
+/** Pref. */
 const pref = (key) => `vlqms_list_${key}`;
+/** Read. */
 const read = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(pref(key)) ?? 'null'); return v ?? fallback; } catch { return fallback; } };
+/** Write. */
 const write = (key, value) => { try { localStorage.setItem(pref(key), JSON.stringify(value)); } catch { /* not remembered */ } };
 
+/** Text. */
 const text = (col, row) => {
   const v = col.value ? col.value(row) : row[col.key];
   if (v === null || v === undefined) return '';
@@ -33,8 +37,10 @@ const text = (col, row) => {
   if (col.kind === 'money') return v === '' ? '' : money(v);
   return String(v);
 };
+/** Raw. */
 const raw = (col, row) => (col.value ? col.value(row) : row[col.key]);
 
+/** Renders the list modal component. */
 export default function ListModal({ title, subtitle, columns, defaultKeys, rows, rowKey, onOpen, onRefresh, storageKey, exportName, onClose, loading = false, error = '', renderDetail, openLabel = 'Open Selected', editLabel = 'Edit Selected', onEdit, canEditRow, toolbar, extraActions = [] }) {
   const titleId = useId();
   const ref = useRef(null);
@@ -61,17 +67,21 @@ export default function ListModal({ title, subtitle, columns, defaultKeys, rows,
   // Column widths in px, set by dragging the right edge of a header (double-click an edge to reset all); remembered per list.
   const [widths, setWidths] = useState(() => read(`${storageKey}_widths`, {}));
   const sized = Object.keys(widths).length > 0;
+  /** Start resize. */
   const startResize = (e, key) => {
     e.preventDefault(); e.stopPropagation();
     const snap = {};
     e.currentTarget.closest('tr').querySelectorAll('th[data-col]').forEach(th => { snap[th.dataset.col] = th.offsetWidth; });
     const startX = e.clientX, startW = snap[key];
     let latest = snap;
+    /** Move. */
     const move = (ev) => { latest = { ...snap, [key]: Math.max(40, startW + ev.clientX - startX) }; setWidths(latest); };
+    /** Up. */
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); write(`${storageKey}_widths`, latest); };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   };
+  /** Reset widths. */
   const resetWidths = () => { setWidths({}); write(`${storageKey}_widths`, {}); };
 
   const cols = useMemo(() => {
@@ -100,18 +110,25 @@ export default function ListModal({ title, subtitle, columns, defaultKeys, rows,
   const current = shown.find(r => String(rowKey(r)) === selected) ?? null;
   useEffect(() => { searchRef.current?.focus(); }, []);
 
+  /** Open. */
   const open = (row = current) => {
     if (!row) return;
     onOpen(row);
     if (!keepOpen) onClose();
   };
+  /** Sort by. */
   const sortBy = (key) => setSort(s => (s.key === key ? (s.dir === 1 ? { key, dir: -1 } : { key: '', dir: 1 }) : { key, dir: 1 }));
+  /** Apply columns. */
   const applyColumns = ({ order: o, visible: v }) => { setOrder(o); setVisible(v); write(`${storageKey}_cols`, { order: o, visible: v }); setPickerOpen(false); };
+  /** Toggle keep. */
   const toggleKeep = (on) => { setKeepOpen(on); write('keep_open', on); };
+  /** Toggle frozen. */
   const toggleFrozen = () => setFrozen(f => { write(`${storageKey}_frozen`, !f); return !f; });
+  /** Export xls. */
   const exportXls = () => downloadXls(exportName || title, title, subtitle || `Listing of ${title}`, cols.map(c => ({ key: c.key, label: c.label })),
     shown.map(r => Object.fromEntries(cols.map(c => [c.key, NUMERIC.has(c.kind) && raw(c, r) !== '' && raw(c, r) != null && !isNaN(Number(raw(c, r))) ? Number(raw(c, r)) : text(c, r)]))));
 
+  /** Step. */
   const step = (d) => {
     if (!shown.length) return;
     const at = current ? shown.indexOf(current) : -1;
@@ -119,6 +136,7 @@ export default function ListModal({ title, subtitle, columns, defaultKeys, rows,
     setSelected(String(rowKey(next)));
     requestAnimationFrame(() => ref.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' }));
   };
+  /** On key down. */
   const onKeyDown = (e) => {
     if (pickerOpen) return;
     if (e.altKey) {

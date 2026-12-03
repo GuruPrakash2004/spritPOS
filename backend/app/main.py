@@ -77,6 +77,7 @@ def _still_signed_in(request: Request) -> bool:
 
 
 async def _save_writes(request: Request, call_next):
+    """Save writes."""
     if request.method not in WRITE_METHODS or request.url.path in NOT_WRITES:
         return await call_next(request)
     if request.url.path in CONTROL_PATHS or request.url.path.startswith(DIRECT_WRITE_PATHS):
@@ -184,9 +185,11 @@ class FrontendAndHeaders:
     sniffing, no framing). Outermost layer, so every reply gets the headers."""
 
     def __init__(self, app):   # Starlette builds middleware as cls(app=...), so the name must be `app`
+        """Init."""
         self.inner = app
 
     async def __call__(self, scope, receive, send):
+        """Call."""
         if scope["type"] != "http":
             return await self.inner(scope, receive, send)
         path = scope["path"]
@@ -194,6 +197,7 @@ class FrontendAndHeaders:
         no_store = path.startswith(("/auth", "/admin"))
 
         async def send_with_headers(message):
+            """Send with headers."""
             if message["type"] == "http.response.start":
                 headers = message.setdefault("headers", [])
                 have = {k.lower() for k, _ in headers}
@@ -288,28 +292,33 @@ def startup_event():
 
 @app.on_event("shutdown")
 def shutdown_event():
+    """Shutdown event."""
     bridge_launcher.stop()
     analytics_launcher.stop()
 
 
 @app.exception_handler(db.ReadOnlyDatabase)
 async def read_only_database_handler(request, exc):
+    """Read only database handler."""
     return JSONResponse({"detail": str(exc)}, status_code=503)
 
 
 @app.get("/", tags=["Health"])
 def health():
     # Public (no login), so it says only whether the DB is connected, never where it is.
+    """Health."""
     return {"status": "ok", "docs": "/docs", "db": {"connected": db.is_db_available()}}
 
 
 @app.get("/settings", tags=["Global Settings"])
 def get_settings():
+    """Get settings."""
     return store.SETTINGS
 
 
 @app.put("/settings", tags=["Global Settings"])
 def update_settings(body: SettingsIn, admin: dict = Depends(auth.require_admin)):
+    """Update settings."""
     before = {k: dict(v) for k, v in store.SETTINGS.items()}
     gsettings.set_from_legacy(body.model_dump(exclude_none=True))
     for section in store.SETTINGS:

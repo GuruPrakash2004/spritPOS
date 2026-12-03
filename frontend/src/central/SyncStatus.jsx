@@ -5,6 +5,7 @@ import { RefreshCw } from 'lucide-react';
 import { badge, pageHeader, pageSub, pageTitle, panel, secondaryButton, tableBody, tableHead, tableRow } from '../lib/styles';
 import { STALE_MINUTES, isStale, when, } from './types';
 
+/** Renders the sync status component. */
 export default function SyncStatus({ shops, onRefresh }) {
   return (
     <div className="flex flex-col gap-4">

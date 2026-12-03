@@ -6,6 +6,7 @@ import DefinedExtras from '../masters/DefinedExtras';
 
 const TITLES = { header: '', footer: 'Notes', total: 'Totals' };
 
+/** Renders the doc fields panel component. */
 export default function DocFieldsPanel({ doc, idPrefix = 'doc' }) {
   if (!doc.ready || (!doc.fields.length && !doc.changed)) return null;
   const sections = ['header', 'footer', 'total'].map(s => ({

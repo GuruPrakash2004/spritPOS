@@ -151,9 +151,11 @@ class Seq:
     """A document number series: next(seq) gives the next number. Unlike itertools.count its current
     value can be read and restored, so numbering continues after a restart."""
     def __init__(self, start: int) -> None:
+        """Init."""
         self.value = start
 
     def __next__(self) -> int:
+        """Next."""
         n = self.value
         self.value += 1
         return n

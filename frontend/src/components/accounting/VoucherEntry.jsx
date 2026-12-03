@@ -18,7 +18,9 @@ import { canDo, cancelVoucher, errorText, getAccountingLedgers, getVoucher, list
 import { field, label, money, pageHeader, pageSub, pageTitle, panel, primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 import DateInput from '../common/DateInput';
 
+/** Blank. */
 const blank = (side = 'Dr') => ({ ledger_id: '', side, amount: '' });
+/** Days. */
 const days = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 const HAS_CHEQUE = new Set(['payment', 'receipt']);
 const HINT = {
@@ -28,6 +30,7 @@ const HINT = {
   contra: 'Move money between cash and bank accounts.', journal: 'Adjust accounts without cash: debits must equal credits.',
 };
 
+/** Renders the voucher entry component. */
 export default function VoucherEntry({ kind, title }) {
   const [date, setDate] = useState(todayIso());
   const [narration, setNarration] = useState('');
@@ -50,17 +53,22 @@ export default function VoucherEntry({ kind, title }) {
   useEffect(() => { void reload(); }, [reload]);
 
   const totals = useMemo(() => {
+    /** Sum. */
     const sum = (side) => Math.round(lines.filter(l => l.side === side).reduce((a, l) => a + (Number(l.amount) || 0), 0) * 100) / 100;
     return { dr: sum('Dr'), cr: sum('Cr') };
   }, [lines]);
+  /** Update. */
   const update = (i, patch) => { setProblem(''); setLines(ls => ls.map((l, x) => (x === i ? { ...l, ...patch } : l))); };
+  /** Add row. */
   const addRow = () => setLines(ls => [...ls, blank(totals.dr > totals.cr ? 'Cr' : 'Dr')]);
+  /** Remove row. */
   const removeRow = async (i) => {
     const l = lines[i];
     if ((l.ledger_id || l.amount) && !(await confirm(`Are you sure you want to delete row ${i + 1}?`))) return;
     setLines(ls => (ls.length > 2 ? ls.filter((_, x) => x !== i) : [blank(ls[i].side)]));
   };
 
+  /** Save. */
   const save = async () => {
     const filled = lines.filter(l => l.ledger_id && Number(l.amount) > 0);
     if (lines.some(l => (l.ledger_id && !(Number(l.amount) > 0)) || (!l.ledger_id && Number(l.amount) > 0))) return setProblem('Every line needs a ledger and an amount above zero.');
@@ -78,12 +86,15 @@ export default function VoucherEntry({ kind, title }) {
       void reload();
     }).catch(e => setProblem(errorText(e)));
   };
+  /** Reset form. */
   const resetForm = () => { setEditing(null); setDate(todayIso()); setLines([blank('Dr'), blank('Cr')]); setNarration(''); setChequeNo(''); setChequeDate(''); setProblem(''); };
+  /** Start edit. */
   const startEdit = (v) => {   // load a saved voucher into the form; saving then rewrites it (the number stays)
     setEditing({ id: v.id, doc_no: v.doc_no }); setDate(v.date); setNarration(v.narration || ''); setChequeNo(v.cheque_no || ''); setChequeDate(v.cheque_date || '');
     setLines(v.lines.map(l => ({ ledger_id: String(l.ledger_id), side: l.side, amount: String(l.amount) }))); setProblem('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  /** Cancel doc. */
   const cancelDoc = async (v) => {
     if (!(await confirm(`Are you sure to CANCEL ${title} ${v.doc_no}?`))) return;
     if (!(await toastStore.defer('delete', `${title} ${v.doc_no} will be cancelled when this closes.`, 'Cancel stopped. The voucher is unchanged.'))) return;
@@ -93,9 +104,11 @@ export default function VoucherEntry({ kind, title }) {
       setOpen(done); void reload();
     }).catch(e => setProblem(errorText(e)));
   };
+  /** Load all. */
   const loadAll = () => { setAll(null); ((a, b) => listVouchers(kind, a, b))(days(365), todayIso()).then(setAll).catch(e => { setAll([]); setProblem(errorText(e)); }); };
   const walk = [...recent].reverse();   // oldest first, for First / Previous / Next / Last
   const at = open ? walk.findIndex(v => v.id === open.id) : -1;
+  /** Go to. */
   const goTo = (where) => {
     if (!walk.length) return;
     const to = where === 'first' ? 0 : where === 'last' ? walk.length - 1 : where === 'next' ? Math.min(walk.length - 1, at + 1) : Math.max(0, at < 0 ? walk.length - 1 : at - 1);

@@ -15,13 +15,16 @@ import { toastStore } from '../common/toastStore';
 import { errorText, getRewriteStock, getRewriteStockDesktopTab, runRewriteStock, } from '../../lib/api';
 import { badge, dangerButton, pageHeader, pageSub, pageTitle, panel, secondaryButton, sectionTitle, tableBody, tableHead } from '../../lib/styles';
 
+/** Qty. */
 const qty = (n) => (n === undefined ? '' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: 3 }));
 
 // The desktop database's checks, in the order of the desktop screen's tabs (keys as in backend stock_rewrite.LEGACY_KEYS).
 const DESKTOP_TABS = [['purchase', 'Purchase'], ['sales_invoice', 'Sales Invoice'], ['stock_deduction', 'Stock Deduction'],
   ['sales_return', 'Sales Return'], ['ledger', 'Ledger vs QOH']];
+/** Waiting desktop. */
 const waitingDesktop = () => ({ tabs: DESKTOP_TABS.map(([key, caption]) => ({ key, caption, rows: [], error: null, loading: true })), rewrite_required: false });
 
+/** Renders the diff table component. */
 function DiffTable({ tab }) {
   const ledger = tab.key === 'ledger';
   if (tab.loading) return <p className="flex items-center gap-2 p-4 text-xs text-stone-500"><RefreshCw size={14} className="animate-spin" />Checking {tab.caption} in the desktop database… the Sales Invoice check reads every bill ever saved and can take a while. You can keep working.</p>;
@@ -51,6 +54,7 @@ function DiffTable({ tab }) {
   );
 }
 
+/** Renders the check panel component. */
 function CheckPanel({ title, sub, check }) {
   const [active, setActive] = useState(check.tabs.find(t => t.rows.length)?.key ?? check.tabs[0]?.key);
   const tab = check.tabs.find(t => t.key === active) ?? check.tabs[0];
@@ -82,6 +86,7 @@ function CheckPanel({ title, sub, check }) {
   );
 }
 
+/** Renders the re write stock component. */
 export default function ReWriteStock() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);   // the first check starts on open
@@ -122,6 +127,7 @@ export default function ReWriteStock() {
 
   useEffect(() => { load(); }, [load]);
 
+  /** Check again. */
   const checkAgain = async () => {
     if (!(await toastStore.defer('refresh', 'Stock will be checked again when this closes.', 'Check cancelled.'))) return;
     setLoading(true);
@@ -130,6 +136,7 @@ export default function ReWriteStock() {
 
   // Export to Excel (legacy btnExport: both difference grids). One sheet: the "Diff. in Transaction Qty and System Stock Qty"
   // checks and the "Diff. in Stock Ledger and QOH" check side by side, one row per mismatching item.
+  /** Export diffs. */
   const exportDiffs = async () => {
     const rows = [];
     [['Web app', data?.web], ['Desktop database', data?.desktop]].forEach(([source, check]) => {
@@ -147,6 +154,7 @@ export default function ReWriteStock() {
     toastStore.add('ok', `${rows.length} rows exported to Excel.`);
   };
 
+  /** Re write. */
   const reWrite = async () => {
     if (data && !data.web.rewrite_required) return toastStore.add('ok', 'Re-Write not Required');
     if (!(await confirm('Re-Write the stock now? Bills on every counter wait until it finishes (a few seconds). '

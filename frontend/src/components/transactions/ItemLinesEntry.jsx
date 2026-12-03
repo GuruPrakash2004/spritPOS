@@ -36,10 +36,12 @@ const OWN = { purchase_indent: ['date', 'supplier'], sales_return: ['date'], sto
  
 
 const SHORT_FORM = { purchase_indent: 'PI', sales_return: 'SR', stock_deduction: 'STKDED' };
+/** Blank line. */
 const blankLine = () => ({ item_code: '', cases: 0, bottles: 0, rate: 0 });
 
 // Shared cases + bottles grid for the stock transactions (Purchase Indent, Sales Return, Stock Deduction).
 // The screen supplies its own header fields and turns the lines into the request body.
+/** Renders the item lines entry component. */
 export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, rateLabel, header, buildBody, onEditLoad }
 
 
@@ -59,6 +61,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
   const docSettings = useDocSettings(kind);
   const { confirm, dialog: confirmDialog } = useConfirm();
   // A line with an item asks first; a blank line goes without asking.
+  /** Remove line. */
   const removeLine = async (i) => {
     const l = lines[i];
     if ((l.item_code || l.cases || l.bottles) && !(await confirm(`Are you sure you want to delete the item '${items.find(x => x.code === l.item_code)?.name ?? l.item_code}'?`))) return;
@@ -73,6 +76,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
     focusRow.current = null;
   }, [lines.length]);
 
+  /** Add row. */
   const addRow = () => { focusRow.current = lines.length; setLines([...lines, blankLine()]); };
 
   useEffect(() => {
@@ -86,6 +90,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
   }, []);
 
   const byCode = new Map(items.map(i => [i.code, i]));
+  /** Qty. */
   const qty = (l) => l.cases * (byCode.get(l.item_code)?.bottles_per_case ?? 0) + l.bottles;
   const filled = lines.filter(l => l.item_code);
   const docLines = filled.map(l => ({ item_code: l.item_code, qty: qty(l), rate: l.rate, cases: l.cases, bottles: l.bottles }));
@@ -98,6 +103,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
   // Import from Excel / Excel Template: shown when the Doc Designer's Allow Import/Export is on for this document (frmTrnPBM.svtImport, svtTemplate).
   const importOn = Boolean(useScreenFields(`table:${HEADER_TABLE[kind] ?? ''}`).screen?.flags?.allow_import_export);
   const picker = useRef(null);
+  /** Import file. */
   const importFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -120,6 +126,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
     { label: 'Excel Template', onClick: () => { void downloadDocTemplate(SHORT_FORM[kind] ?? 'DOC'); } },
   ] : [];
 
+  /** Update. */
   const update = (index, patch) => setLines(lines.map((l, i) => {
     if (i !== index) return l;
     const next = { ...l, ...patch };
@@ -129,6 +136,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
   }));
 
   // List → Edit Selected: the saved document goes onto the screen; the screen's own header boxes are filled by `onEditLoad`.
+  /** Load for edit. */
   const loadForEdit = async (saved) => {
     if (filled.length && !(await confirm(`Open ${saved.doc_no} for editing? What is on the screen is cleared.`))) return;
     const missing = (saved.lines ?? []).find(l => !byCode.has(l.item_code));
@@ -138,12 +146,15 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
     setEditing({ no: saved.doc_no, date: saved.date });
     setToast({ kind: 'ok', text: `Editing ${title} ${saved.doc_no}. Save updates it.` });
   };
+  /** New document. */
   const newDocument = () => { setEditing(null); setLines([blankLine()]); };
+  /** Stop editing. */
   const stopEditing = async () => {
     if (filled.length && !(await confirm(`Stop editing ${editing.no}? Your changes are thrown away.`))) return;
     newDocument();
   };
 
+  /** Save. */
   const save = async (andPrint = false) => {
     if (!filled.length) return setToast({ kind: 'error', text: 'Add at least one item.' });
     if (filled.some(l => qty(l) <= 0)) return setToast({ kind: 'error', text: 'Every item needs cases or bottles.' });

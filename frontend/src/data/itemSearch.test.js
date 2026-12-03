@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mergeStockItems } from './stockData';
 import { searchItems } from './itemSearch';
 
+/** Item. */
 const item = (code, name, qoh) => ({
   code, name, group: 'WHISKY', brand: 'B', package: '750ml', liqtype: 'IML', qoh, mrp: 100, purchase_rate: 80, active: true, short_name: name.slice(0, 4),
 });

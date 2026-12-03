@@ -2,5 +2,7 @@
 // The action bar's Close button uses goHome(), as the exe's Close returns to the main window.
 
 export const OPEN_MODULE = 'vlqms-open-module';
+/** Open module. */
 export const openModule = (name) => window.dispatchEvent(new CustomEvent(OPEN_MODULE, { detail: name }));
+/** Go home. */
 export const goHome = () => openModule('Dashboard');

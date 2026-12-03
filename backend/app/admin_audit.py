@@ -19,18 +19,22 @@ FIELDS_NEVER_SHOWN = {"password", "password_hash", "salt", "pwv", "legacy_passwo
 
 
 def _now() -> str:
+    """Now."""
     return datetime.now().isoformat(timespec="seconds")
 
 
 def begin() -> None:
+    """Begin."""
     _pending.clear()
 
 
 def discard() -> None:
+    """Discard."""
     _pending.clear()
 
 
 def commit(user: str | None) -> None:
+    """Commit."""
     for e in _pending:
         e.setdefault("user", user)
         store.AUDIT_OUT.append(e)
@@ -49,11 +53,13 @@ def record(screen: str, action: str, main_fld: str, earlier: str = "", changed: 
 
 def write_now(user: str, screen: str, action: str, main_fld: str, earlier: str = "", changed: str = "",
               items: list[dict] | None = None) -> None:
+    """Write now."""
     sqlstore.add_audit([{"at": _now(), "screen": screen, "action": action, "main_fld": str(main_fld),
                             "earlier": earlier, "changed": changed, "items": items or [], "user": user}])
 
 
 def _fmt(v) -> str:
+    """Fmt."""
     if isinstance(v, bool):
         return "Yes" if v else "No"
     if isinstance(v, float) and v.is_integer():
@@ -64,6 +70,7 @@ def _fmt(v) -> str:
 def diff(before: dict | None, after: dict | None) -> tuple[str, str]:
     """(earlier, changed) text for the fields that differ, e.g. ("mrp: 850; name: Old", "mrp: 900; name: New")."""
     def flat(row: dict) -> dict:   # extra database columns are compared one by one, not as one dict
+        """Flat."""
         out = {k: v for k, v in row.items() if k != "extras"}
         for k, v in (row.get("extras") or {}).items():
             out[k] = v.strip() if isinstance(v, str) else (str(v)[:10] if hasattr(v, "isoformat") else v)

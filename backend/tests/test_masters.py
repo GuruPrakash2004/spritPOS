@@ -1,5 +1,6 @@
 """Master CRUD (the shared masters.crud() factory), shown with the UOM Master."""
 async def test_uom_create_read_update_delete(client):
+    """Test uom create read update delete."""
     created = await client.post("/masters/uoms", json={"code": "CS", "name": "Case"})
     assert created.status_code == 201
 
@@ -18,10 +19,12 @@ async def test_uom_create_read_update_delete(client):
 
 async def test_store_is_reset_between_tests(client):
     # The UOM created in the test above must not exist here (see reset_store in conftest.py).
+    """Test store is reset between tests."""
     assert (await client.get("/masters/uoms/CS")).status_code == 404
 
 
 async def test_cashier_cannot_delete_an_item(cashier_client):
+    """Test cashier cannot delete an item."""
     res = await cashier_client.delete("/masters/items/VIN-750")
 
     assert res.status_code == 403
@@ -33,12 +36,14 @@ NEW_ITEM = {"code": "TEST-1", "name": "TEST RUM 750", "group": "RUM", "brand": "
 
 
 async def test_admin_can_delete_an_unused_item(client):
+    """Test admin can delete an unused item."""
     assert (await client.post("/masters/items", json=NEW_ITEM)).status_code == 201
 
     assert (await client.delete("/masters/items/TEST-1")).status_code == 204
 
 
 async def test_item_on_bills_cannot_be_deleted(client):
+    """Test item on bills cannot be deleted."""
     res = await client.delete("/masters/items/VIN-750")
 
     assert res.status_code == 409
@@ -46,6 +51,7 @@ async def test_item_on_bills_cannot_be_deleted(client):
 
 
 async def test_admin_can_update_company(client):
+    """Test admin can update company."""
     company = (await client.get("/masters/company")).json()
 
     res = await client.put("/masters/company", json=company | {"email": "shop@example.com"})
@@ -55,12 +61,14 @@ async def test_admin_can_update_company(client):
 
 
 async def test_cashier_cannot_update_company(cashier_client):
+    """Test cashier cannot update company."""
     company = (await cashier_client.get("/masters/company")).json()
 
     assert (await cashier_client.put("/masters/company", json=company)).status_code == 403
 
 
 async def test_supplier_keeps_address_and_contact_fields(client):
+    """Test supplier keeps address and contact fields."""
     supplier = {"code": "ABC", "name": "ABC TRADERS", "alias": "ABC", "address": "12 MG Road",
                 "city": "Bengaluru", "pin": "560001", "state": "Karnataka", "phone": "9900000000",
                 "gstin": "29ABCDE1234F1Z5"}
@@ -75,6 +83,7 @@ async def test_supplier_keeps_address_and_contact_fields(client):
 
 
 async def test_seed_suppliers_get_defaults_for_new_fields(client):
+    """Test seed suppliers get defaults for new fields."""
     rnd = (await client.get("/masters/suppliers/RND")).json()
 
     assert rnd["name"] == "R&D DISTRIBUTORS"
@@ -84,6 +93,7 @@ async def test_seed_suppliers_get_defaults_for_new_fields(client):
 
 async def test_supplier_list_survives_odd_db_rows(client):
     # Rows loaded from MstSUPP can have an empty or very long name; the list must still load.
+    """Test supplier list survives odd db rows."""
     from app import store
     store.SUPPLIERS["X1"] = {"code": "X1", "name": "", "gstin": "", "city": "", "active": True}
     store.SUPPLIERS["X2"] = {"code": "X2", "name": "N" * 300, "gstin": "", "city": "", "active": True}
@@ -96,6 +106,7 @@ async def test_supplier_list_survives_odd_db_rows(client):
 
 async def test_package_with_zero_litres_from_the_desktop_still_lists(client):
     # Desktop MstPKG rows can hold LTRPERBOT 0; listing must not fail, but saving one with 0 is refused.
+    """Test package with zero litres from the desktop still lists."""
     from app import store
     store.PACKAGES["NA"] = {"code": "NA", "litres_per_bottle": 0.0}
     res = await client.get("/masters/packages")
@@ -116,11 +127,13 @@ async def test_item_reorder_level_and_quantity_may_have_decimals(client):
 
 
 async def test_party_item_rates_need_the_database(client):
+    """Test party item rates need the database."""
     res = await client.get("/masters/customers/CASH/item-rates")
     assert res.status_code in (404, 503)
 
 
 async def test_price_set_changes_rates_and_refuses_bad_ones(client):
+    """Test price set changes rates and refuses bad ones."""
     code = (await client.get("/masters/items")).json()[0]["code"]
     cols = (await client.get("/masters/items/rate-columns")).json()
     assert {"mrp", "purchase_rate"} <= {c["key"] for c in cols}
@@ -135,6 +148,7 @@ async def test_price_set_changes_rates_and_refuses_bad_ones(client):
 
 
 async def test_master_code_can_be_changed(client):
+    """Test master code can be changed."""
     body = {"code": "ZZRENAME", "name": "Rename me"}
     res = await client.post("/masters/supplier-groups", json=body)
     assert res.status_code == 201, res.text

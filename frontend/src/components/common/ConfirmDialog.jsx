@@ -9,6 +9,7 @@ import Modal from './Modal';
 import { dangerButton, secondaryButton } from '../../lib/styles';
 
 // Drop-in for window.confirm: `if (!(await confirm('Delete X?'))) return;`. Render `dialog` once in the screen.
+/** Use confirm. */
 export function useConfirm() {
   const [message, setMessage] = useState(null);
   const [heading, setHeading] = useState('Please confirm');
@@ -20,6 +21,7 @@ export function useConfirm() {
     setMessage(text);
   }), []);
 
+  /** Close. */
   const close = (ok) => {
     resolver.current?.(ok);
     setMessage(null);

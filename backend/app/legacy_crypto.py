@@ -21,6 +21,7 @@ _KEY = _KEY + _KEY[:8]   # .NET expands a 16-byte TripleDES key to K1,K2,K1; the
 
 
 def _cipher() -> Cipher:
+    """Cipher."""
     return Cipher(TripleDES(_KEY), modes.ECB())
 
 

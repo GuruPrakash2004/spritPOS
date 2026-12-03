@@ -10,12 +10,14 @@ EXAMPLE = Path(__file__).resolve().parents[1] / "config" / "examples" / "temple"
 
 
 def _load():
+    """Load."""
     datasets = load_datasets(EXAMPLE / "datasets.json")
     cfg = dc.load(EXAMPLE / "dashboard.json", {d.tab: d.secret for d in datasets})
     return datasets, cfg
 
 
 def test_example_parses_and_tabs_exist():
+    """Test example parses and tabs exist."""
     datasets, cfg = _load()
     tabs = {d.tab for d in datasets}
     assert set(dc.used_tabs(cfg)) <= tabs
@@ -23,6 +25,7 @@ def test_example_parses_and_tabs_exist():
 
 
 def test_every_column_the_dashboard_names_is_in_the_tab_sql():
+    """Test every column the dashboard names is in the tab sql."""
     datasets, cfg = _load()
     sql = {d.tab: d.sql for d in datasets}
     key_cols = {d.tab: set(d.key) for d in datasets}
@@ -38,11 +41,13 @@ def test_every_column_the_dashboard_names_is_in_the_tab_sql():
 
 
 def test_plain_copy_has_no_secret_columns():
+    """Test plain copy has no secret columns."""
     datasets, _ = _load()
     assert all(not d.secret for d in datasets)
 
 
 def test_example_sql_is_select_only():
+    """Test example sql is select only."""
     datasets, _ = _load()
     for d in datasets:
         for s in [d.sql, d.expect_rows] + [r.sql for r in d.rules + d.notes]:

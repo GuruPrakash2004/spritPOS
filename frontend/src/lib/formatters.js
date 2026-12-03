@@ -4,6 +4,7 @@
 const ones = ['', 'One ', 'Two ', 'Three ', 'Four ', 'Five ', 'Six ', 'Seven ', 'Eight ', 'Nine ', 'Ten ', 'Eleven ', 'Twelve ', 'Thirteen ', 'Fourteen ', 'Fifteen ', 'Sixteen ', 'Seventeen ', 'Eighteen ', 'Nineteen '];
 const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 
+/** Indian number to words. */
 function indianNumberToWords(value) {
   if (value < 20) return ones[value];
   if (value < 100) return tens[Math.floor(value / 10)] + (value % 10 ? ` ${ones[value % 10]}` : ' ');
@@ -13,6 +14,7 @@ function indianNumberToWords(value) {
   return `${indianNumberToWords(Math.floor(value / 10000000))}Crore ${value % 10000000 ? indianNumberToWords(value % 10000000) : ''}`;
 }
 
+/** Number to words. */
 export function numberToWords(amount) {
   if (!amount || Number.isNaN(amount)) return 'Zero Rupees Only';
   const whole = Math.floor(amount);
@@ -26,6 +28,7 @@ export const groupLabel = (name) => String(name ?? '').trim();
 
 /** "01/04/2026 - 31/03/2027" from a financial year's ISO dates (MstCompFinYear); '' when unknown. */
 export const finYearLabel = (start, end) => {
+  /** Dmy. */
   const dmy = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
   return start && end ? `${dmy(start)} - ${dmy(end)}` : '';
 };

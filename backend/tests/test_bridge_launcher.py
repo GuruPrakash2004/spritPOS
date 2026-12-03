@@ -5,12 +5,14 @@ from app import rpt_bridge, store
 
 
 def _folder(tmp_path, names):
+    """Folder."""
     for n in names:
         (tmp_path / n).write_bytes(b"x" * (len(n) * 10))   # distinct sizes: the smallest is the engine's report
     return tmp_path
 
 
 def _setup(monkeypatch, tmp_path, names, options):
+    """Setup."""
     monkeypatch.setattr(rpt_bridge, "folder", lambda: _folder(tmp_path, names))
     monkeypatch.setattr(store, "UTL_OPTIONS", options)
     monkeypatch.setattr(rpt_bridge, "_logon", lambda: {"server": "s", "database": "d", "user": "u", "password": "p"})
@@ -20,6 +22,7 @@ def _setup(monkeypatch, tmp_path, names, options):
 
 
 def test_reports_to_keep_are_in_priority_order_and_capped(monkeypatch, tmp_path):
+    """Test reports to keep are in priority order and capped."""
     names = ["fmtPB.rpt", "FMTSINV.rpt", "RptDSR.rpt", "RptDSR_S.rpt", "RptStkBal.rpt", "RptStkBal_Biggsize.rpt", "fmtPSE.rpt"] \
         + [f"extra{i}.rpt" for i in range(20)]
     _setup(monkeypatch, tmp_path, names, [{"CrptFileName": "fmtpb"}] + [{"CrptFileName": f"extra{i}"} for i in range(20)])
@@ -31,6 +34,7 @@ def test_reports_to_keep_are_in_priority_order_and_capped(monkeypatch, tmp_path)
 
 
 def test_designer_files_then_dsr_and_stock_balance_formats(monkeypatch, tmp_path):
+    """Test designer files then dsr and stock balance formats."""
     names = ["fmtPB.rpt", "FMTSINV.rpt", "RptDSR.rpt", "RptDSR_S.rpt", "RptStkBal.rpt", "fmtPSE.rpt", "unrelated.rpt"]
     _setup(monkeypatch, tmp_path, names, [{"CrptFileName": "fmtPB"}])
 
@@ -38,6 +42,7 @@ def test_designer_files_then_dsr_and_stock_balance_formats(monkeypatch, tmp_path
 
 
 def test_engine_is_warmed_first_without_a_logon_then_the_reports_with_one(monkeypatch, tmp_path):
+    """Test engine is warmed first without a logon then the reports with one."""
     _setup(monkeypatch, tmp_path, ["RptDSR.rpt", "RptStkBal.rpt", "FMTSINV.rpt"], [{"CrptFileName": "FMTSINV"}])
     monkeypatch.setattr(bl, "_key_accepted", lambda base: True)
     monkeypatch.setattr(bl, "_ready", lambda base: True)
@@ -45,6 +50,7 @@ def test_engine_is_warmed_first_without_a_logon_then_the_reports_with_one(monkey
 
     class Reply:
         def json(self):
+            """Json."""
             return {"kept": 3, "ms": 1}
 
     monkeypatch.setattr(bl.httpx, "post", lambda url, json=None, **kw: posts.append((url, json)) or Reply())
@@ -60,6 +66,7 @@ def test_engine_is_warmed_first_without_a_logon_then_the_reports_with_one(monkey
 
 
 def test_layout_printer_is_a_local_driver_unless_turned_off(monkeypatch):
+    """Test layout printer is a local driver unless turned off."""
     monkeypatch.delenv("RPT_LAYOUT_PRINTER", raising=False)
     assert rpt_bridge.layout_printer() == "Microsoft Print to PDF"
     monkeypatch.setenv("RPT_LAYOUT_PRINTER", "Some Local Printer")
@@ -80,6 +87,7 @@ def test_only_previews_are_laid_out_on_the_layout_printer(monkeypatch):
 
     class Client:
         def request(self, method, url, json=None, **kw):
+            """Request."""
             sent.append((url.rsplit("/", 1)[1], json))
             return Reply()
 
@@ -101,13 +109,16 @@ def test_only_previews_are_laid_out_on_the_layout_printer(monkeypatch):
 
 
 def test_a_bridge_that_is_already_running_is_warmed_too(monkeypatch):
+    """Test a bridge that is already running is warmed too."""
     started = []
 
     class FakeThread:
         def __init__(self, target=None, args=(), **kw):
+            """Init."""
             started.append((target, args))
 
         def start(self):
+            """Start."""
             pass
 
     monkeypatch.setattr(bl, "should_start", lambda: 8765)

@@ -25,14 +25,17 @@ from . import formulas, store
 
 
 def _t(v) -> str:
+    """T."""
     return "" if v is None else str(v).strip()
 
 
 def _yes(v) -> bool:
+    """Yes."""
     return _t(v).upper() in ("Y", "YES", "TRUE", "1")
 
 
 def _num(v):
+    """Num."""
     try:
         d = Decimal(_t(v))
     except InvalidOperation:
@@ -41,6 +44,7 @@ def _num(v):
 
 
 def _date(v):
+    """Date."""
     text = _t(v)[:10]
     for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
         try:
@@ -101,18 +105,22 @@ def flag_now(row: dict, flag: str, prefix: str, values: dict | None = None, **ct
 
 
 def is_hidden(row, values=None, **ctx) -> bool:
+    """Is hidden."""
     return flag_now(row, "FLdBlnHide", "Hide", values, **ctx)
 
 
 def is_mandatory(row, values=None, **ctx) -> bool:
+    """Is mandatory."""
     return flag_now(row, "FldBlnMandatory", "Mndtry", values, **ctx)
 
 
 def is_readonly(row, values=None, **ctx) -> bool:
+    """Is readonly."""
     return flag_now(row, "FldBlnReadOnly", "RO", values, **ctx) or _yes(row.get("FldBlnDispOnly"))
 
 
 def _title(text: str) -> str:
+    """Title."""
     return " ".join(w[:1].upper() + w[1:].lower() for w in text.split(" "))
 
 

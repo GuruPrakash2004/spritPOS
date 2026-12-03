@@ -11,6 +11,7 @@ import { useMemo } from 'react';
 import { useScreenFields } from '../../hooks/useScreenFields';
 import { applyDefinition, extraProblem, ruleHolds, ruleValues, valueOf } from '../../lib/designerFields';
 
+/** Use defined form. */
 export function useDefinedForm(path, typed) {
   const live = useScreenFields(path);
   const applied = useMemo(() => applyDefinition(typed, live.screen), [typed, live.screen]);

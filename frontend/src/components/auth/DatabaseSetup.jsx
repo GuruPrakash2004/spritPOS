@@ -16,6 +16,7 @@ import { encryptSecret } from '../../lib/secureField';
 
 
 
+/** Renders the database setup component. */
 export default function DatabaseSetup({ inputClass, labelClass, onDone, change = false, plain = false, onCancel }
 
 ) {
@@ -38,13 +39,16 @@ export default function DatabaseSetup({ inputClass, labelClass, onDone, change =
     }).catch(e => setError(errorText(e)));
   }, [change]);
 
+  /** Set. */
   const set = (k, v) => { setF(x => ({ ...x, [k]: v })); setErrors(e => ({ ...e, [k]: '' })); setError(''); };
 
+  /** Server. */
   const server = async () => ({
     host: f.host.trim(), port: f.port.trim(), auth: f.auth,
     user: f.auth === 'sql' ? f.user.trim() : '', password: f.auth === 'sql' && f.password ? await encryptSecret(f.password, 'db') : '',
   });
 
+  /** Test. */
   const test = async (e) => {
     e.preventDefault();
     const errs = {};
@@ -63,6 +67,7 @@ export default function DatabaseSetup({ inputClass, labelClass, onDone, change =
     } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   };
 
+  /** Connect. */
   const connect = async () => {
     if (!database) { setErrors({ database: 'Pick the database' }); return; }
     setBusy(true);
@@ -72,6 +77,7 @@ export default function DatabaseSetup({ inputClass, labelClass, onDone, change =
     } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   };
 
+  /** Field. */
   const field = (k, caption, extra = {}, cls = '') => (
     <div>
       <label htmlFor={`db-${k}`} className={labelClass}>{caption}</label>
@@ -137,6 +143,7 @@ const buttonClass = `flex flex-1 w-full items-center justify-center gap-2 rounde
   disabled:pointer-events-none disabled:opacity-45 bg-[#64283A] text-white hover:bg-[#542030]
   dark:bg-gradient-to-r dark:from-[#D4A847] dark:via-[#F7D98B] dark:to-[#C8952E] dark:text-[#181106]`;
 
+/** Renders the error line component. */
 function ErrorLine({ text }) {
   return (
     <p role="alert" className="flex items-center gap-2 rounded-xl bg-[#9A4B45]/10 px-4 py-3 text-xs font-medium text-[#9A4B45] dark:bg-red-500/10 dark:text-red-400">

@@ -12,6 +12,7 @@ import { pageSub, pageTitle } from '../../lib/styles';
 
 const DRAWN = 700;   // the dashboard reports at least this height once its cards and charts are on screen
 
+/** Renders the loader component. */
 function Loader({ label }) {
   return (
     <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 rounded-2xl bg-[#FFFCF7]/95 dark:bg-[#141414]/95">
@@ -24,6 +25,7 @@ function Loader({ label }) {
   );
 }
 
+/** Renders the frame component. */
 function Frame({ page, fixedHeight, label }) {
   const [src, setSrc] = useState('');
   const [problem, setProblem] = useState('');
@@ -37,6 +39,7 @@ function Frame({ page, fixedHeight, label }) {
   }, [page]);
 
   useEffect(() => {
+    /** On message. */
     const onMessage = (e) => {
       if (e.origin !== window.location.origin || e.data?.type !== 'md-height' || !Number.isFinite(e.data.height)) return;
       setHeight(e.data.height);
@@ -58,6 +61,7 @@ function Frame({ page, fixedHeight, label }) {
   );
 }
 
+/** Renders the analytical dashboard component. */
 export function AnalyticalDashboard() {
   return (
     <div className="p-4 sm:p-6">
@@ -68,6 +72,7 @@ export function AnalyticalDashboard() {
   );
 }
 
+/** Renders the google sheets panel component. */
 export function GoogleSheetsPanel() {
   const [status, setStatus] = useState(undefined);
   useEffect(() => { getAnalyticsStatus().then(setStatus); }, []);

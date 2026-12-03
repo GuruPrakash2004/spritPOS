@@ -49,6 +49,7 @@ export const prefetchScreen = (name) => { SCREEN_LOADERS[name]?.().catch(() => u
 
 /** Prefetch every lazy screen when the browser is idle. Returns a function that cancels it. */
 export function prefetchAllWhenIdle() {
+  /** Run. */
   const run = () => Object.keys(SCREEN_LOADERS).forEach(prefetchScreen);
   if (typeof window.requestIdleCallback === 'function') {
     const id = window.requestIdleCallback(run, { timeout: 8000 });

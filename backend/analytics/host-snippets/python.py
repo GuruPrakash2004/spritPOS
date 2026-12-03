@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 
 def _b64(data: bytes) -> str:
+    """B64."""
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 

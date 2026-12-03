@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AttachmentSettings from './AttachmentSettings'
 import { toastStore } from '../common/toastStore'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 const ROWS = [
   { code: 'AttachFile_items', group: 'File Attachment', caption: 'Show File Attachment on Item Master', value: 'Y', kind: 'yn', hidden: false },

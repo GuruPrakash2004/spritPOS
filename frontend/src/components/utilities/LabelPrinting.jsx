@@ -14,6 +14,7 @@ import { errorText, getBarcodeFormats, getItems, renderBarcodePrint } from '../.
 import { field, label, pageHeader, pageSub, pageTitle, panel, primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 import BackToMaster from '../common/BackToMaster';
 
+/** Renders the label printing component. */
 export default function LabelPrinting() {
   const [items, setItems] = useState([]);
   const [q, setQ] = useState('');
@@ -34,23 +35,29 @@ export default function LabelPrinting() {
   }, [items, q]);
 
   // A row as the desktop's grid loads it (loadItems): ticked, 1 label, Qty 1, the item's UOM and MRP (the MRP can be changed here).
+  /** New row. */
   const newRow = (code) => ({ code, sel: true, copies: 1, qty: 1, mrp: Number(byCode.get(code)?.mrp) || 0 });
+  /** Patch. */
   const patch = (code, change) => setRows(r => r.map(x => (x.code === code ? { ...x, ...change } : x)));
+  /** Add. */
   const add = (code) => {
     setRows(r => (r.some(x => x.code === code) ? r : [...r, newRow(code)]));
     setQ('');
   };
   // OK in the picker: ticked items stay (keeping their edits), unticked ones go, new ones start at 1 label.
+  /** Apply picked. */
   const applyPicked = (codes) => {
     const want = new Set(codes);
     setRows(r => [...r.filter(x => want.has(x.code)), ...codes.filter(c => !r.some(x => x.code === c)).map(newRow)]);
     setPicking(false);
   };
+  /** Set copies. */
   const setCopies = (code, copies) => patch(code, { copies: Math.max(1, Math.min(999, copies || 1)) });
   const ticked = rows.filter(r => r.sel);
   const allSel = rows.length > 0 && ticked.length === rows.length;
 
   const labelItems = ticked.map(r => ({ code: r.code, copies: r.copies, qty: r.qty, mrp: r.mrp, barcode: r.code }));
+  /** Open print. */
   const openPrint = () => {
     if (!ticked.length) return toastStore.add('error', rows.length ? 'Tick at least one item.' : 'Add at least one item.');
     if (!formats.length) return toastStore.add('error', 'No barcode format (RPTBC.rpt) is in the report folder.');

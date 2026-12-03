@@ -20,6 +20,7 @@ class Tab:
     index: dict[str, int] = field(default_factory=dict)
 
     def __post_init__(self):
+        """Post init."""
         self.index = {h: i for i, h in enumerate(self.header)}
 
 
@@ -42,6 +43,7 @@ def mark_old(instance: str) -> None:
 
 
 def _to_tab(values: list[list]) -> Tab:
+    """To tab."""
     if not values:
         return Tab([], [])
     header = [text(h) for h in values[0]]

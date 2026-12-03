@@ -13,20 +13,26 @@ import Modal from '../common/Modal';
 import NoteImage from './NoteImage';
 
 const STANDARD = ['2000', '500', '200', '100', '50', '20', '10', 'coins'];
+/** Face. */
 const face = (v) => (v === 'coins' ? 1 : Number(v));   // what one "Nos" is worth
 
+/** Renders the cash count dialog component. */
 export default function CashCountDialog({ counts, onApply, onClose }) {
   const [values, setValues] = useState(null);
   const [draft, setDraft] = useState(counts ?? {});
   const [row, setRow] = useState(0);
   useEffect(() => { getDenominationConfig().then(r => setValues(r.values?.length ? r.values : STANDARD)).catch(() => setValues(STANDARD)); }, []);
 
+  /** Total. */
   const total = (values ?? []).reduce((sum, v) => sum + face(v) * (Number(draft[v]) || 0), 0);
+  /** Apply. */
   const apply = () => {
     const clean = Object.fromEntries(Object.entries(draft).filter(([, n]) => Number(n) > 0).map(([v, n]) => [v, Math.floor(Number(n))]));
     onApply(clean, total);
   };
+  /** Focus row. */
   const focusRow = (i) => { setRow(i); document.getElementById(`dn-${i}`)?.focus(); };
+  /** Bump. */
   const bump = (v, i) => { setDraft(d => ({ ...d, [v]: (Math.floor(Number(d[v])) || 0) + 1 })); focusRow(i); };
 
   return (

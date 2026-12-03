@@ -14,6 +14,7 @@ class QuickSet(BaseModel):
 
 
 def _by_id() -> dict[str, str]:
+    """By id."""
     return {str(i.get("_itemid")): code for code, i in store.ITEMS.items() if i.get("_itemid") not in (None, "")}
 
 
@@ -68,6 +69,7 @@ def make_router(prefix: str, table: str) -> APIRouter:
 
     @router.delete("/{name}", status_code=204)
     def delete_set(name: str, current_user: dict = Depends(require_module("Sales Invoice"))):
+        """Delete set."""
         if not db.is_db_available():
             raise HTTPException(503, "The database is offline")
         with db.direct_writes():

@@ -19,6 +19,7 @@ from .config import load_settings
 
 
 def main(argv: list[str]) -> int:
+    """Main."""
     if not argv:
         print(__doc__)
         return 1

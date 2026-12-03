@@ -6,6 +6,7 @@ from app import db
 
 @pytest.fixture
 def down(monkeypatch):
+    """Down."""
     monkeypatch.setattr(db, "configured", lambda: True)
     monkeypatch.setattr(db, "_db_available", False)
     monkeypatch.setattr(db, "MANUAL_OFFLINE", False)
@@ -14,6 +15,7 @@ def down(monkeypatch):
 
 
 def test_it_reconnects_when_the_database_is_down(down, monkeypatch):
+    """Test it reconnects when the database is down."""
     tries = []
     monkeypatch.setattr(db, "init_db", lambda: tries.append(1) or True)
     called = []
@@ -24,6 +26,7 @@ def test_it_reconnects_when_the_database_is_down(down, monkeypatch):
 
 
 def test_a_failed_try_is_just_tried_again_next_time(down, monkeypatch):
+    """Test a failed try is just tried again next time."""
     results = iter([False, True])
     monkeypatch.setattr(db, "init_db", lambda: next(results))
 
@@ -32,6 +35,7 @@ def test_a_failed_try_is_just_tried_again_next_time(down, monkeypatch):
 
 
 def test_it_leaves_alone_a_database_that_is_up_not_set_up_or_disconnected_on_purpose(down, monkeypatch):
+    """Test it leaves alone a database that is up not set up or disconnected on purpose."""
     monkeypatch.setattr(db, "init_db", lambda: pytest.fail("must not connect"))
 
     monkeypatch.setattr(db, "_db_available", True)
@@ -48,9 +52,11 @@ def test_it_leaves_alone_a_database_that_is_up_not_set_up_or_disconnected_on_pur
 
 
 def test_an_error_while_loading_after_the_reconnect_does_not_undo_the_reconnect(down, monkeypatch):
+    """Test an error while loading after the reconnect does not undo the reconnect."""
     monkeypatch.setattr(db, "init_db", lambda: True)
 
     def boom():
+        """Boom."""
         raise RuntimeError("load failed")
 
     monkeypatch.setattr(db, "ON_RECONNECT", boom)

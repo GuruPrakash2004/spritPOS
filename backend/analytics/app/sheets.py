@@ -19,10 +19,12 @@ SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 
 
 def _a1(tab: str) -> str:
+    """A1."""
     return "'" + tab.replace("'", "''") + "'"
 
 
 def _color(hex_color: str) -> dict:
+    """Color."""
     h = hex_color.lstrip("#")
     return {"red": int(h[0:2], 16) / 255, "green": int(h[2:4], 16) / 255, "blue": int(h[4:6], 16) / 255}
 
@@ -44,6 +46,7 @@ def _attempt(call):
 
 
 def _to_cell(v) -> dict:
+    """To cell."""
     if isinstance(v, float):
         return {"userEnteredValue": {"numberValue": v}}
     s = text(v)
@@ -52,6 +55,7 @@ def _to_cell(v) -> dict:
 
 class GoogleSheetStore:
     def __init__(self, spreadsheet_id: str, key_file: Path, header_color: str = "#b45309"):
+        """Init."""
         info = json.loads(key_file.read_text(encoding="utf-8"))
         creds = service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
         self.account_email = info.get("client_email", "")
@@ -63,6 +67,7 @@ class GoogleSheetStore:
     # ------------------------------------------------------------ book
 
     def _get_book(self) -> dict:
+        """Get book."""
         if self._book is None:
             self._book = _attempt(lambda: self._api.get(
                 spreadsheetId=self.id,
@@ -71,15 +76,19 @@ class GoogleSheetStore:
         return self._book
 
     def title(self) -> str:
+        """Title."""
         return self._get_book()["properties"]["title"]
 
     def _sheets(self) -> list[dict]:
+        """Sheets."""
         return self._get_book().get("sheets", [])
 
     def _find(self, tab: str) -> dict | None:
+        """Find."""
         return next((s for s in self._sheets() if s["properties"]["title"].lower() == tab.lower()), None)
 
     def _batch(self, requests: list[dict]) -> None:
+        """Batch."""
         if not requests:
             return
         self._book = None
@@ -95,6 +104,7 @@ class GoogleSheetStore:
     # ------------------------------------------------------------ read
 
     def read_tab(self, tab: str) -> list[list] | None:
+        """Read tab."""
         if self._find(tab) is None:
             return None
         res = _attempt(lambda: self._api.values().get(
@@ -114,6 +124,7 @@ class GoogleSheetStore:
     # ------------------------------------------------------------ write
 
     def write_new_tab(self, tab: str, rows: list[list], columns: int) -> None:
+        """Write new tab."""
         self.delete_tab(tab)
         self._batch([{"addSheet": {"properties": {"title": tab, "gridProperties": {
             "rowCount": max(len(rows), 2), "columnCount": columns}}}}])
@@ -125,6 +136,7 @@ class GoogleSheetStore:
                 spreadsheetId=self.id, range=rng, valueInputOption="RAW", body={"values": part}).execute())
 
     def swap_in(self, staging: str, live_tab: str) -> None:
+        """Swap in."""
         stg = self._find(staging)
         if stg is None:
             raise LookupError("The staging tab is missing.")
@@ -155,6 +167,7 @@ class GoogleSheetStore:
         self._batch(requests)
 
     def apply_delta(self, tab: str, updates: list[RowUpdate], deletes: list[int], appends: list[list], columns: int) -> None:
+        """Apply delta."""
         sheet = self._find(tab)
         if sheet is None:
             raise LookupError("The tab is missing.")
@@ -170,6 +183,7 @@ class GoogleSheetStore:
         self._batch(requests)
 
     def delete_tab(self, tab: str) -> None:
+        """Delete tab."""
         sheet = self._find(tab)
         if sheet is not None:
             self._batch([{"deleteSheet": {"sheetId": sheet["properties"]["sheetId"]}}])

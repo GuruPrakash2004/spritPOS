@@ -10,8 +10,10 @@ import { extraProblem, ruleHolds, ruleValues, valueOf } from '../../lib/designer
 
 // `omit`: a pattern matched against a field's column name and caption; matching fields are not drawn or sent
 // (Sales Invoice leaves out "Amount In Words" and "Remarks", which the desktop's bill screen does not show).
+/** Dropped. */
 const dropped = (omit, list) => (omit ? list.filter(f => !omit.test(`${f.key} ${f.label ?? ''}`)) : list);
 
+/** Use bill extras. */
 export function useBillExtras(table, idPrefix, omit) {
   const live = useScreenFields(`table:${table}`);
   const [taken, setTaken] = useState(null);   // null until the first definition arrives
@@ -38,6 +40,7 @@ export function useBillExtras(table, idPrefix, omit) {
     return !first;
   };
   // A held bill sends only what has been filled in (it is not finished); a saved one sends every field.
+  /** Body. */
   const body = (hold = false) => Object.fromEntries(frozen
     .filter(f => !f.lockedAlways && !(f.hideWhen && ruleHolds(f.hideWhen, ruleValues(form))))
     .map(f => [f.key, valueOf(form, f) ?? ''])

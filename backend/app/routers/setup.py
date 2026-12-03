@@ -92,6 +92,7 @@ BAD_CHARS = set(";{}=[]\r\n'\"")
 
 
 def _clean(value: str, what: str) -> str:
+    """Clean."""
     value = value.strip()
     if any(c in BAD_CHARS for c in value):
         raise HTTPException(422, f"{what}: these characters can't be used: ; {{ }} = [ ] ' \"")
@@ -105,6 +106,7 @@ def _is_saved_server(host: str) -> bool:
 
 
 def _server(body: ServerIn) -> tuple[str, str, str, str, str]:
+    """Server."""
     host = _clean(body.host, "Server name")
     if not _clean(body.user, "Login"):
         raise HTTPException(422, "Enter the SQL login name")
@@ -116,6 +118,7 @@ def _server(body: ServerIn) -> tuple[str, str, str, str, str]:
 
 @router.get("/status")
 def status():
+    """Status."""
     if db.configured() and not sqlstore.enabled():
         sqlstore.writes_blocked()   # set up but offline: try to come back (at most every 20 s) and load the data
     return {"configured": db.configured(), "connected": db.is_db_available(), "needs_setup": boot.needs_setup(),
@@ -157,6 +160,7 @@ def scan(body: ScanIn, request: Request):
     found = [e for e in sql_discovery.discover(host or None, None) if host or e["source"] == "this PC"][:40]
 
     def one(e):
+        """One."""
         target = e["address"] or e["server"]
         port = e["port"]
         name = target if port or e["instance"].upper() == "MSSQLSERVER" else e["server"] + chr(92) + e["instance"]
@@ -174,6 +178,7 @@ def scan(body: ScanIn, request: Request):
 
 @router.post("/test")
 def test(body: ServerIn, request: Request):
+    """Test."""
     _open(request)
     host, port, user, password, auth_kind = _server(body)
     return db.test_connection(host, port, "", user, password, auth_kind)
@@ -181,6 +186,7 @@ def test(body: ServerIn, request: Request):
 
 @router.post("/connect")
 def connect(body: ConnectIn, request: Request):
+    """Connect."""
     who = _open(request)
     before = db.settings() if db.configured() else None
     host, port, user, password, auth_kind = _server(body)
@@ -213,6 +219,7 @@ class RptFolderIn(BaseModel):
 
 
 def _rpt_folder_info() -> dict:
+    """Rpt folder info."""
     folder = rpt_bridge.folder()
     files = rpt_bridge.rpt_files()
     return {"folder": rpt_bridge._env("RPT_FOLDER"), "default": str(rpt_bridge.DEFAULT_FOLDER), "effective": str(folder),
@@ -261,12 +268,14 @@ class SmtpIn(BaseModel):
 
 
 def _smtp_info() -> dict:
+    """Smtp info."""
     return {"host": mailer._env("SMTP_HOST"), "port": mailer._env("SMTP_PORT", "587") or "587",
             "security": mailer._env("SMTP_SECURITY", "starttls").lower() or "starttls", "user": mailer._env("SMTP_USER"),
             "from_address": mailer._env("SMTP_FROM"), "has_password": bool(mailer.password()), "configured": mailer.configured()}
 
 
 def _smtp_values(body: SmtpIn) -> tuple[str, int, str, str, str]:
+    """Smtp values."""
     host = _clean(body.host, "SMTP server")
     user = _clean(body.user, "SMTP user")
     sender = _clean(body.from_address, "From address")
@@ -340,6 +349,7 @@ class PrinterIn(BaseModel):
 
 
 def _printer_info() -> dict:
+    """Printer info."""
     report = {"usable": [], "refused": []} if rpt_bridge.using_mock() else rpt_bridge.printer_report(fresh=True)
     import getpass
     try:

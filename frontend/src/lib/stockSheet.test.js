@@ -27,6 +27,7 @@ describe('stock sheets', () => {
   })
 
   it('gives the desktop statuses', () => {
+    /** It. */
     const it = (code, qty, value) => ({ key: code.toLowerCase(), code, name: code, qty, value })
     const rows = compareSheets([it('A', 5, 50), it('B', 2, 20), it('C', 1, 10), it('D', 1, 10)], [it('A', 5, 50), it('B', 3, 30), it('C', 1, 12), it('E', 1, 1)])
     const by = Object.fromEntries(rows.map(r => [r.code, r]))

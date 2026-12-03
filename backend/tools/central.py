@@ -31,6 +31,7 @@ CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,19}$")
 
 
 def _code(value: str, what: str = "Shop code") -> str:
+    """Code."""
     value = value.strip().upper()
     if not CODE_RE.match(value):
         sys.exit(f"{what}: 2-20 letters, digits, - or _")
@@ -38,6 +39,7 @@ def _code(value: str, what: str = "Shop code") -> str:
 
 
 def _client_id(code: str) -> int:
+    """Client id."""
     found = next((c for c in config.REPO.clients() if c["code"] == code), None)
     if found is None:
         sys.exit(f"No shop '{code}'")
@@ -45,6 +47,7 @@ def _client_id(code: str) -> int:
 
 
 def init_db() -> None:
+    """Init db."""
     with db.transaction() as cur:
         for batch in setup_db.batches(SCHEMA.read_text()):
             cur.execute_raw(batch)
@@ -52,6 +55,7 @@ def init_db() -> None:
 
 
 def main() -> None:
+    """Main."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=("init-db", "add-client", "rotate-key", "disable", "enable", "clients",
                                        "add-user", "reset-password", "grant", "revoke", "users", "deactivate-user"))
@@ -76,6 +80,7 @@ def main() -> None:
 
 
 def _run(a, repo) -> None:
+    """Run."""
     if a.action == "init-db":
         init_db()
     elif a.action == "add-client":

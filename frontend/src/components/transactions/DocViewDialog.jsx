@@ -13,6 +13,7 @@ const NUM = new Set(['cases', 'bottles', 'qty', 'system_qty', 'physical_qty', 'd
 const MONEY = new Set(['rate', 'pur_rate', 'mrp', 'amount']);
 
 // `nav` (the same object the action bar takes) adds First / Previous / Next / Last buttons, so the viewer keeps walking through the documents.
+/** Renders the doc view dialog component. */
 export default function DocViewDialog({ doc, kind, title, position, nav, onClose, onPrint, onCancelBill, onEdit }) {
   const cancelled = ['CANCELLED', 'DELETED'].includes(doc.status);
   const lines = doc.lines ?? [];

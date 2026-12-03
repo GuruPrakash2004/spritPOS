@@ -11,8 +11,10 @@ import { verbAt } from './importLines';
 
 const FRAMES = ['·', '✢', '✳', '∗', '✻', '✽'];
 const FRAME_MS = 120;
+/** Reduced. */
 const reduced = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Renders the import progress component. */
 export default function ImportProgress({ fileName, onCancel }) {
   const [seconds, setSeconds] = useState(0);
   const [frame, setFrame] = useState(0);

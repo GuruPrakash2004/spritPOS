@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toastStore } from '../common/toastStore'
 import ReWriteStock from './ReWriteStock'
 
+/** Json. */
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
+/** Tabs. */
 const tabs = (salesRows) => [
   { key: 'purchase', caption: 'Purchase', rows: [] },
   { key: 'sales_invoice', caption: 'Sales Invoice', rows: salesRows },
@@ -19,6 +21,7 @@ const tabs = (salesRows) => [
 const MISMATCH = { item_code: 'VIN-750', item_name: 'VINTAGE WHISKY', trn_stock: 2, sys_stock: 0, diff: 2 }
 
 let fetchMock
+/** Posts. */
 const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
 
 beforeEach(() => {

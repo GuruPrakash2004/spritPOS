@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import DropdownMenu, { menuItem } from './DropdownMenu'
 
 // A trigger button plus the menu, wired the way SalesCounterMaster uses it.
+/** Renders the harness component. */
 function Harness({ onPrint = () => {} }) {
   const ref = useRef(null)
   const [open, setOpen] = useState(false)

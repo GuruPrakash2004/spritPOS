@@ -9,6 +9,7 @@ TODAY = date.today().isoformat()
 
 
 def pb(rate=777, **extra):
+    """Pb."""
     sup = next(iter(store.SUPPLIERS))
     return {"date": TODAY, "supplier": sup, "supplier_inv_no": "R1", "supplier_inv_date": TODAY, "supplier_inv_value": 0,
             "lines": [{"item_code": "VIN-750", "bottles": 1, "rate": rate}], **extra}
@@ -16,6 +17,7 @@ def pb(rate=777, **extra):
 
 # ---------- the web's own item ----------
 async def test_switch_off_leaves_the_item_rate(client):
+    """Test switch off leaves the item rate."""
     before = store.ITEMS["VIN-750"]["purchase_rate"]
     store.UTL_MISC["RateFld"] = "N"
 
@@ -25,6 +27,7 @@ async def test_switch_off_leaves_the_item_rate(client):
 
 
 async def test_switch_on_item_follows_the_bill_even_for_a_return(client):
+    """Test switch on item follows the bill even for a return."""
     store.UTL_MISC["RateFld"] = "Y"
 
     await client.post("/transactions/purchase-bill", json=pb(777))
@@ -37,13 +40,16 @@ async def test_switch_on_item_follows_the_bill_even_for_a_return(client):
 # ---------- the database statement ----------
 class Cur:
     def __init__(self):
+        """Init."""
         self.sql = []
 
     def execute(self, sql, params=()):
+        """Execute."""
         self.sql.append((" ".join(sql.split()), params))
 
 
 def meta(item_cols, dtl_cols):
+    """Meta."""
     return lambda table: {c: {} for c in (item_cols if table == "MstITEM" else dtl_cols)}
 
 
@@ -52,6 +58,7 @@ BASE_DTL = ["pbrate", "mrp", "aroedperbot"]
 
 
 def run(monkeypatch, item_cols, dtl_cols, doc_no="26/PB-0000007", database="SHOP"):
+    """Run."""
     monkeypatch.setattr(sqlstore, "_meta", meta(item_cols, dtl_cols))
     monkeypatch.setattr(db, "settings", lambda: {"database": database})
     store.UTL_MISC["RateFld"] = "Y"
@@ -61,6 +68,7 @@ def run(monkeypatch, item_cols, dtl_cols, doc_no="26/PB-0000007", database="SHOP
 
 
 def test_the_exes_update_without_cess(monkeypatch):
+    """Test the exes update without cess."""
     (sql, params), = run(monkeypatch, BASE_ITEM, BASE_DTL)
 
     assert params == (5,)
@@ -71,6 +79,7 @@ def test_the_exes_update_without_cess(monkeypatch):
 
 
 def test_cess_and_comp_cess_columns_change_the_item_sell_formula(monkeypatch):
+    """Test cess and comp cess columns change the item sell formula."""
     (cess, _), = run(monkeypatch, BASE_ITEM + ["cessper"], BASE_DTL)
     (comp, _), = run(monkeypatch, BASE_ITEM + ["cessper", "compcess"], BASE_DTL)
 
@@ -79,6 +88,7 @@ def test_cess_and_comp_cess_columns_change_the_item_sell_formula(monkeypatch):
 
 
 def test_pm_pur_rate_is_only_for_the_vlqmsclh_database(monkeypatch):
+    """Test pm pur rate is only for the vlqmsclh database."""
     other = run(monkeypatch, BASE_ITEM + ["pmpurrate"], BASE_DTL)[0][0]
     clh = run(monkeypatch, BASE_ITEM + ["pmpurrate"], BASE_DTL, database="vlqmsclh")[0][0]
 
@@ -87,10 +97,12 @@ def test_pm_pur_rate_is_only_for_the_vlqmsclh_database(monkeypatch):
 
 @pytest.mark.parametrize("doc_no", ["26OP00005", "26/op-0000001"])
 def test_an_op_bill_does_not_update_the_item(monkeypatch, doc_no):
+    """Test an op bill does not update the item."""
     assert run(monkeypatch, BASE_ITEM, BASE_DTL, doc_no=doc_no) == []
 
 
 def test_nothing_runs_with_the_switch_off_or_without_the_columns(monkeypatch):
+    """Test nothing runs with the switch off or without the columns."""
     monkeypatch.setattr(sqlstore, "_meta", meta(BASE_ITEM, BASE_DTL))
     store.UTL_MISC["RateFld"] = "N"
     cur = Cur()

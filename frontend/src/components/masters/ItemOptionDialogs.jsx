@@ -7,6 +7,7 @@ import { downloadXls } from '../../lib/xlsExport';
 import { errorText, getInvalidItems } from '../../lib/api';
 import { primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 
+/** Renders the data link problem dialog component. */
 export function DataLinkProblemDialog({ onClose }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');

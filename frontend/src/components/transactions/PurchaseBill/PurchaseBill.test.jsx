@@ -10,11 +10,15 @@ import * as api from '../../../lib/api'
 import { setAuthRights } from '../../../lib/api'
 import { setOpeningDraft } from '../../../lib/billDraft'
 
+/** Bar. */
 const bar = () => within(screen.getByRole('toolbar', { name: 'Actions' }))   // the action bar (the supplier's own New button is not it)
+/** Json. */
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
+/** Row. */
 const row = (code, extra) => ({ code, caption: code, section: 'Detail', sub_section: '', order: 1, hidden: false, readonly: false, mandatory: false, modelled: true, web_key: '', ...extra })
+/** Head. */
 const head = (code, web_key, extra) => row(code, { section: 'Header', web_key, ...extra })
 
 let screenDef

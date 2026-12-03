@@ -18,6 +18,7 @@ from app import db, setup_db  # noqa: E402  (loads backend/.env)
 
 
 def main() -> None:
+    """Main."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=("check", "prepare"))
     ap.add_argument("--yes", action="store_true", help="don't ask for confirmation")

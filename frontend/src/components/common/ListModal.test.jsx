@@ -11,11 +11,13 @@ const ROWS = [
   { code: 'RYA', name: 'Rayara Aradhana', city: 'Raichur', qty: 2 },
   { code: 'SLV', name: 'Sri Lakshmi', city: 'Tirupati', qty: 30 },
 ]
+/** Setup. */
 const setup = (props = {}) => {
   const onOpen = vi.fn(), onClose = vi.fn()
   render(<ListModal title="Sannidhi Master" columns={COLUMNS} defaultKeys={['code', 'name']} rows={ROWS} rowKey={r => r.code} storageKey="t" onOpen={onOpen} onClose={onClose} {...props} />)
   return { onOpen, onClose }
 }
+/** Body codes. */
 const bodyCodes = () => screen.getAllByRole('row').slice(2).map(r => within(r).getAllByRole('cell')[0].textContent)
 
 beforeEach(() => { localStorage.clear() })

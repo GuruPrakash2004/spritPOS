@@ -12,11 +12,13 @@ const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([ty
 const FIELDS = 'input:not([disabled]):not([readonly]):not([type="hidden"]):not([type="checkbox"]), select:not([disabled]), textarea:not([disabled])';
 
 
+/** Is top dialog. */
 export const isTopDialog = (el) => {
   const all = document.querySelectorAll('[role="dialog"]');
   return !!el && all[all.length - 1] === el;
 };
 
+/** Use dialog keys. */
 export function useDialogKeys(ref, onClose) {
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -35,6 +37,7 @@ export function useDialogKeys(ref, onClose) {
       if (first instanceof HTMLInputElement) first.select();
     }
 
+    /** On key. */
     const onKey = (e) => {
       if (!isTopDialog(root)) return;
       if (e.key === 'Escape') {

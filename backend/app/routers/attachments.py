@@ -46,39 +46,46 @@ class FileIn(BaseModel):
 
 
 def _module(master: str) -> str:
+    """Module."""
     if master not in MODULES:
         raise HTTPException(404, "Unknown master")
     return MODULES[master]
 
 
 def _index(master: str) -> Path:
+    """Index."""
     return STORE / master / "index.json"
 
 
 def _load(master: str) -> list[dict]:
+    """Load."""
     p = _index(master)
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
 
 
 def _save(master: str, rows: list[dict]) -> None:
+    """Save."""
     p = _index(master)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(rows, indent=1), encoding="utf-8")
 
 
 def _need(user: dict, module: str, action: str | None) -> None:
+    """Need."""
     if not can_use(user, module) or (action and not has_right(user, action, module)):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to {action or 'open'} {module}")
 
 
 @router.get("/{master}")
 def list_files(master: str, code: str = Query(min_length=1), user: dict = Depends(get_current_user)):
+    """List files."""
     _need(user, _module(master), None)
     return [r for r in _load(master) if r["code"] == code]
 
 
 @router.get("/{master}/counts")
 def counts(master: str, user: dict = Depends(get_current_user)):
+    """Counts."""
     _need(user, _module(master), None)
     out: dict[str, int] = {}
     for r in _load(master):
@@ -88,6 +95,7 @@ def counts(master: str, user: dict = Depends(get_current_user)):
 
 @router.post("/{master}", status_code=201)
 def upload(master: str, body: FileIn, code: str = Query(min_length=1), user: dict = Depends(get_current_user)):
+    """Upload."""
     module = _module(master)
     _need(user, module, "edit")
     if master in MASTER_MODULES and not gsettings.attachment_enabled(master):   # Global Settings → File Attachment: switched off for this master
@@ -116,6 +124,7 @@ def upload(master: str, body: FileIn, code: str = Query(min_length=1), user: dic
 
 @router.delete("/{master}/{file_id}", status_code=204)
 def delete(master: str, file_id: str, user: dict = Depends(get_current_user)):
+    """Delete."""
     _need(user, _module(master), "edit")
     rows = _load(master)
     row = next((r for r in rows if r["id"] == file_id), None)
@@ -127,6 +136,7 @@ def delete(master: str, file_id: str, user: dict = Depends(get_current_user)):
 
 @router.get("/{master}/{file_id}/content")
 def content(master: str, file_id: str, download: bool = False, user: dict = Depends(get_current_user)):
+    """Content."""
     _need(user, _module(master), None)
     row = next((r for r in _load(master) if r["id"] == file_id), None)
     path = STORE / master / f"{row['id']}{row['ext']}" if row else None

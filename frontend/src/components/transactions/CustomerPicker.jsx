@@ -9,6 +9,7 @@ import { field } from '../../lib/styles';
 
 const MAX = 200;
 
+/** Renders the customer picker component. */
 export default function CustomerPicker({ id, value, onChange, customers, disabled, title, onDone, className = '' }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -23,9 +24,12 @@ export default function CustomerPicker({ id, value, onChange, customers, disable
   const shown = open && matches.length > 0;
   const current = Math.min(at, matches.length - 1);
 
+  /** Show. */
   const show = () => { setMoved(false); setAll(true); setAt(Math.max(0, customers.findIndex(c => c.name.toLowerCase() === term))); setOpen(true); };
+  /** Pick. */
   const pick = (c) => { onChange(c.name); setOpen(false); onDone?.(); };
 
+  /** Key down. */
   const keyDown = (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();

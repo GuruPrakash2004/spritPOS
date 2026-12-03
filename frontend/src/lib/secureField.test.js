@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { encryptSecret, resetTransportKey } from './secureField'
 
+/** B64. */
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
 
 afterEach(() => { vi.unstubAllGlobals(); resetTransportKey() })

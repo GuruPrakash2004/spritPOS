@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 
 const GHOST_MS = 180;
 
+/** Use exit ghost. */
 export function useExitGhost(ref, active = true) {
   useEffect(() => {
     const el = ref.current;

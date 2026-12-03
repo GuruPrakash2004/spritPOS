@@ -7,6 +7,7 @@ const typed = [
   { key: 'mrp', label: 'MRP', type: 'number' },
   { key: 'hsn_code', label: 'HSN' },
 ];
+/** Def. */
 const def = (fields) => ({ fields });
 
 describe('applyDefinition', () => {
@@ -37,6 +38,7 @@ describe('applyDefinition', () => {
 });
 
 describe('Bottles per Case on a new item', () => {
+  /** Screen. */
   const screen = (extra = {}) => ({
     doc_id: 1,
     fields: [{ web_key: 'bottles_per_case', code: 'BotPerCases', caption: 'BotPerCases', section: 'Header', order: 1, use_default: true, default: '12', ...extra }],

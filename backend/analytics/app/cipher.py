@@ -22,12 +22,14 @@ PREFIX = "enc1:"
 
 class SensitiveCipher:
     def __init__(self, key: bytes):
+        """Init."""
         if len(key) != 64:
             raise ValueError("The encryption key must be 64 bytes.")
         self._enc_key, self._mac_key = key[:32], key[32:]
 
     @classmethod
     def load(cls, path: Path) -> "SensitiveCipher":
+        """Load."""
         return cls(base64.b64decode(path.read_text(encoding="ascii").strip()))
 
     @staticmethod
@@ -37,10 +39,12 @@ class SensitiveCipher:
             f.write(base64.b64encode(os.urandom(64)).decode("ascii"))
 
     def _mac(self, context: str, body: bytes) -> bytes:
+        """Mac."""
         head = context.encode("utf-8")
         return hmac.new(self._mac_key, struct.pack("<i", len(head)) + head + body, hashlib.sha256).digest()
 
     def encrypt(self, plain: str, context: str) -> str:
+        """Encrypt."""
         iv = os.urandom(16)
         padder = padding.PKCS7(128).padder()
         data = padder.update(plain.encode("utf-8")) + padder.finalize()

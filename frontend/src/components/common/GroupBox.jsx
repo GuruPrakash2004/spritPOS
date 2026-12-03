@@ -3,6 +3,7 @@
 //   <GroupBox title="Rates & Taxes"> ...fields... </GroupBox>
 // Without a title it renders its children as they are.
 
+/** Renders the group box component. */
 export default function GroupBox({ title, children, className = '' }) {
   if (!title) return <div className={className}>{children}</div>;
   return (

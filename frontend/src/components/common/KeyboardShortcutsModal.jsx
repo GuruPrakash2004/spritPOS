@@ -99,6 +99,7 @@ const SHORTCUT_GROUPS = [
   },
 ];
 
+/** Renders the keyboard shortcuts modal component. */
 export default function KeyboardShortcutsModal({ onClose }) {
   const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 

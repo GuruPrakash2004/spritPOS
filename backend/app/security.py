@@ -40,6 +40,7 @@ DASHBOARD_PANELS = {
 
 
 def dashboard_hidden(user: dict, panel: str) -> bool:
+    """Dashboard hidden."""
     return field_rights(user, DASHBOARD).get(panel) == "hidden"
 
 
@@ -53,12 +54,14 @@ def required_fields() -> dict[str, list[str]]:
 
 
 def _default(path: str, f: str):
+    """Default."""
     from . import schemas
     info = _models(schemas)[path].model_fields.get(f)
     return None if info is None or info.is_required() else info.get_default(call_default_factory=True)
 
 
 def _models(schemas) -> dict:
+    """Models."""
     return {"items": schemas.Item, "item-groups": schemas.ItemGroup, "uoms": schemas.Uom, "packages": schemas.Package,
             "brands": schemas.Brand, "suppliers": schemas.Supplier, "customers": schemas.Customer,
             "ledger-groups": schemas.LedgerGroup, "ledgers": schemas.Ledger, "sales-counters": schemas.SalesCounter,
@@ -100,6 +103,7 @@ NOT_HIDEABLE = {
 
 
 def login_settings() -> dict:
+    """Login settings."""
     return {**DEFAULT_LOGIN, **store.SECURITY.get("login", {})}
 
 
@@ -116,6 +120,7 @@ def _desktop(user: dict) -> dict | None:
 
 
 def modules_for(user: dict) -> list[str]:
+    """Modules for."""
     if user.get("role") == store.ADMIN_ROLE:
         return store.ROLES.get(store.ADMIN_ROLE, ["*"])
     d = _desktop(user)
@@ -123,6 +128,7 @@ def modules_for(user: dict) -> list[str]:
 
 
 def rights_for_user(user: dict) -> dict:
+    """Rights for user."""
     if user.get("role") == store.ADMIN_ROLE:
         return {}
     d = _desktop(user)
@@ -168,6 +174,7 @@ def password_expired(user: dict, today: date | None = None) -> bool:
 
 
 def adnl_admin_set() -> bool:
+    """Adnl admin set."""
     return bool(store.SECURITY.get("adnl_admin_hash"))
 
 
@@ -190,6 +197,7 @@ def check_admin_password(user: dict, sealed: str | None) -> None:
 
 
 def set_adnl_admin(password: str | None) -> None:
+    """Set adnl admin."""
     if password:
         store.SECURITY["adnl_admin_hash"] = hash_password(password)
     else:
@@ -199,12 +207,14 @@ def set_adnl_admin(password: str | None) -> None:
 # ─── Field Level Rights ───────────────────────────────────────────────────────
 
 def field_rights(user: dict, path: str) -> dict[str, str]:
+    """Field rights."""
     if user.get("role") == store.ADMIN_ROLE:
         return {}
     return store.FIELD_RIGHTS.get(user.get("role", ""), {}).get(path, {})
 
 
 def hide_fields(user: dict, path: str, row: dict) -> dict:
+    """Hide fields."""
     hidden = [f for f, mode in field_rights(user, path).items() if mode == "hidden"]
     return {k: v for k, v in row.items() if k not in hidden} if hidden else row   # the reply shows the default
 
@@ -230,6 +240,7 @@ def apply_field_rights(user: dict, path: str, new: dict, old: dict | None) -> di
 # ─── Master Approvals ─────────────────────────────────────────────────────────
 
 def needs_approval(path: str) -> bool:
+    """Needs approval."""
     return path in store.MASTER_APPROVAL.get("masters", [])
 
 
@@ -254,6 +265,7 @@ def check_authorised(path: str, code: str, what: str) -> None:
 # ─── Customised Report rights ─────────────────────────────────────────────────
 
 def can_run_report(user: dict, name: str) -> bool:
+    """Can run report."""
     allowed = store.REPORT_RIGHTS.get(name)
     return user.get("role") == store.ADMIN_ROLE or not allowed or user.get("user") in allowed
 
@@ -267,9 +279,11 @@ def desktop_login() -> dict | None:
         return None
 
     def flag(col: str) -> bool:
+        """Flag."""
         return str(m.get(col) or "").strip().upper() == "Y"
 
     def num(col: str) -> int:
+        """Num."""
         try:
             return int(float(m.get(col) or 0))
         except (TypeError, ValueError):

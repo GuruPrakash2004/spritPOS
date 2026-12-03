@@ -18,9 +18,12 @@ import { canDo, cancelQuotation, errorText, getCustomers, getItems, getQuotation
 import { field, label, money, pageHeader, pageSub, pageTitle, panel, primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 import DateInput from '../common/DateInput';
 
+/** Blank. */
 const blank = () => ({ text: '', qty: '', rate: '' });
+/** Days. */
 const days = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 
+/** Renders the quotation component. */
 export default function Quotation() {
   const [date, setDate] = useState(todayIso());
   const [customer, setCustomer] = useState('CASH');
@@ -47,13 +50,19 @@ export default function Quotation() {
 
   // "CODE — NAME" labels for the suggestions; a line resolves by that label or by the bare code.
   const byLabel = useMemo(() => new Map(items.flatMap(i => [[`${i.code} — ${i.name}`.toLowerCase(), i], [String(i.code).toLowerCase(), i]])), [items]);
+  /** Item of. */
   const itemOf = (text) => byLabel.get(text.trim().toLowerCase());
+  /** Rate of. */
   const rateOf = (l) => (l.rate !== '' ? Number(l.rate) : itemOf(l.text)?.mrp ?? 0);
+  /** Amount of. */
   const amountOf = (l) => Math.round((Number(l.qty) || 0) * rateOf(l) * 100) / 100;
   const total = lines.reduce((a, l) => a + amountOf(l), 0);
+  /** Update. */
   const update = (i, patch) => { setProblem(''); setLines(ls => ls.map((l, x) => (x === i ? { ...l, ...patch } : l))); };
+  /** Add row. */
   const addRow = () => setLines(ls => [...ls, blank()]);
 
+  /** Save. */
   const save = async () => {
     const used = lines.filter(l => l.text.trim() || l.qty);
     if (!used.length) return setProblem('Add at least one item.');
@@ -68,13 +77,16 @@ export default function Quotation() {
       void reload();
     }).catch(e => setProblem(errorText(e)));
   };
+  /** Reset form. */
   const resetForm = () => { setEditing(null); setDate(todayIso()); setCustomer('CASH'); setLines([blank()]); setRemarks(''); setProblem(''); };
+  /** Start edit. */
   const startEdit = (q) => {   // load a saved quotation into the form; saving rewrites it (the number stays)
     const cust = customers.find(c => (c.name || c.code) === q.customer || c.code === q.customer);
     setEditing({ id: q.id, doc_no: q.doc_no }); setDate(q.date); setCustomer(cust ? cust.code : 'CASH'); setRemarks(q.remarks || '');
     setLines(q.lines.map(l => ({ text: `${l.item_code} — ${l.item_name}`, qty: String(l.qty), rate: String(l.rate) }))); setProblem('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  /** Cancel doc. */
   const cancelDoc = async (q) => {
     if (!(await confirm(`Are you sure to CANCEL Quotation ${q.doc_no}?`))) return;
     if (!(await toastStore.defer('delete', `Quotation ${q.doc_no} will be cancelled when this closes.`, 'Cancel stopped. The quotation is unchanged.'))) return;
@@ -84,9 +96,11 @@ export default function Quotation() {
       setOpen(done); void reload();
     }).catch(e => setProblem(errorText(e)));
   };
+  /** Load all. */
   const loadAll = () => { setAll(null); listQuotations(days(365), todayIso()).then(setAll).catch(e => { setAll([]); setProblem(errorText(e)); }); };
   const walk = [...recent].reverse();   // oldest first, for First / Previous / Next / Last
   const at = open ? walk.findIndex(v => v.id === open.id) : -1;
+  /** Go to. */
   const goTo = (where) => {
     if (!walk.length) return;
     const to = where === 'first' ? 0 : where === 'last' ? walk.length - 1 : where === 'next' ? Math.min(walk.length - 1, at + 1) : Math.max(0, at < 0 ? walk.length - 1 : at - 1);

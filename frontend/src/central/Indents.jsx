@@ -9,6 +9,7 @@ import { field, fieldError, label, money, pageHeader, pageSub, pageTitle, panel,
 import DateInput from '../components/common/DateInput';
 
 
+/** Renders the indents component. */
 export default function Indents({ shops }) {
   const [client, setClient] = useState('');
   const [day, setDay] = useState(todayIso);
@@ -24,6 +25,7 @@ export default function Indents({ shops }) {
 
   useEffect(() => { load('', todayIso()); }, [load]);
 
+  /** Show. */
   const show = async () => {
     if (!day) {
       setDayError('Pick a day');

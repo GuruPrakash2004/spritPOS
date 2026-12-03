@@ -3,6 +3,7 @@ from app import db, master_watch, setup_db, sqlstore
 
 
 def _setup(monkeypatch):
+    """Setup."""
     state = {"print": {}, "reloads": 0}
     monkeypatch.setattr(db, "is_db_available", lambda: True)
     monkeypatch.setattr(setup_db, "is_ready", lambda: True)
@@ -14,6 +15,7 @@ def _setup(monkeypatch):
 
 
 def test_an_outside_change_reloads_once_and_bumps_the_version(monkeypatch):
+    """Test an outside change reloads once and bumps the version."""
     state = _setup(monkeypatch)
     state["print"] = {"MstITEM": (10, 111)}
     before = master_watch.VERSION
@@ -29,6 +31,7 @@ def test_an_outside_change_reloads_once_and_bumps_the_version(monkeypatch):
 
 
 def test_the_apps_own_master_save_is_not_an_outside_change(monkeypatch):
+    """Test the apps own master save is not an outside change."""
     state = _setup(monkeypatch)
     state["print"] = {"MstITEM": (10, 111)}
     master_watch._run()
@@ -42,6 +45,7 @@ def test_the_apps_own_master_save_is_not_an_outside_change(monkeypatch):
 
 
 def test_a_reload_waits_while_a_write_is_in_flight(monkeypatch):
+    """Test a reload waits while a write is in flight."""
     state = _setup(monkeypatch)
     monkeypatch.setattr(master_watch.time, "sleep", lambda s: None)
     ticks = iter(range(0, 1000))

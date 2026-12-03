@@ -351,6 +351,7 @@ export function getModelsForCategory(category) {
 /** Get or set default model for category in localStorage */
 const PREF_KEY_PREFIX = 'vlqms_print_pref_';
 
+/** Get saved model preference. */
 export function getSavedModelPreference(category) {
   const saved = localStorage.getItem(`${PREF_KEY_PREFIX}${category}`);
   if (saved && RPT_MODELS[saved]?.category === category) return saved;
@@ -358,6 +359,7 @@ export function getSavedModelPreference(category) {
   return def ? def.id : Object.values(RPT_MODELS).find(m => m.category === category)?.id ?? 'fmtSPInvPrint';
 }
 
+/** Save model preference. */
 export function saveModelPreference(category, modelId) {
   localStorage.setItem(`${PREF_KEY_PREFIX}${category}`, modelId);
 }

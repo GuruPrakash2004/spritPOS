@@ -45,6 +45,7 @@ def load(start: date, end: date) -> tuple[dict[str, list[float]], dict[str, bool
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
+    """Write csv."""
     if not rows:
         return
     with path.open("w", newline="", encoding="utf-8") as f:
@@ -54,6 +55,7 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 
 
 def main() -> int:
+    """Main."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--days", type=int, default=120, help="how far back origins go (90 to 180)")
     ap.add_argument("--step", type=int, default=7, help="days between origins")

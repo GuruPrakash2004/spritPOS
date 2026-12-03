@@ -16,7 +16,9 @@ export function noteDataVersion(value) {
   seen = value;
 }
 
+/** Subscribe data version. */
 export const subscribeDataVersion = (cb) => { listeners.add(cb); return () => listeners.delete(cb); };
+/** Get data version. */
 export const getDataVersion = () => snapshot;
 
 /** Re-renders when the master data changed outside the app; put the number in an effect's dependencies to read again. */

@@ -27,16 +27,19 @@ class VoucherIn(BaseModel):
 
 
 def _title(kind: str) -> str:
+    """Title."""
     return accounting._kind(kind)[1]
 
 
 @router.get("/ledgers", dependencies=[Depends(get_current_user)])
 def ledgers():
+    """Ledgers."""
     return accounting.ledgers()
 
 
 @router.get("/vouchers/{kind}")
 def list_vouchers(kind: str, from_date: date, to_date: date, user: dict = Depends(get_current_user)):
+    """List vouchers."""
     _require(user, _title(kind))
     if to_date < from_date:
         raise HTTPException(422, "The To date is before the From date")
@@ -45,12 +48,14 @@ def list_vouchers(kind: str, from_date: date, to_date: date, user: dict = Depend
 
 @router.get("/vouchers/{kind}/{voucher_id}")
 def get_voucher(kind: str, voucher_id: int, user: dict = Depends(get_current_user)):
+    """Get voucher."""
     _require(user, _title(kind))
     return accounting.get_voucher(kind, voucher_id)
 
 
 @router.post("/vouchers/{kind}", status_code=201)
 def create_voucher(kind: str, body: VoucherIn, user: dict = Depends(get_current_user)):
+    """Create voucher."""
     title = _title(kind)
     if not has_right(user, "add", title):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to add {title}")
@@ -59,6 +64,7 @@ def create_voucher(kind: str, body: VoucherIn, user: dict = Depends(get_current_
 
 @router.put("/vouchers/{kind}/{voucher_id}")
 def update_voucher(kind: str, voucher_id: int, body: VoucherIn, user: dict = Depends(get_current_user)):
+    """Update voucher."""
     title = _title(kind)
     if not has_right(user, "edit", title):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to edit {title}")
@@ -67,6 +73,7 @@ def update_voucher(kind: str, voucher_id: int, body: VoucherIn, user: dict = Dep
 
 @router.post("/vouchers/{kind}/{voucher_id}/cancel")
 def cancel_voucher(kind: str, voucher_id: int, user: dict = Depends(get_current_user)):
+    """Cancel voucher."""
     title = _title(kind)
     if not has_right(user, "delete", title):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to cancel {title}")
@@ -74,12 +81,14 @@ def cancel_voucher(kind: str, voucher_id: int, user: dict = Depends(get_current_
 
 
 def _require(user: dict, module: str) -> None:
+    """Require."""
     if not can_use(user, module):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to use {module}")
 
 
 @router.get("/general-ledger")
 def general_ledger(ledger_id: int, from_date: date, to_date: date, user: dict = Depends(get_current_user)):
+    """General ledger."""
     _require(user, "General Ledger")
     if to_date < from_date:
         raise HTTPException(422, "The To date is before the From date")
@@ -88,17 +97,20 @@ def general_ledger(ledger_id: int, from_date: date, to_date: date, user: dict = 
 
 @router.get("/outstanding")
 def outstanding(party: Literal["C", "S"] = "C", user: dict = Depends(get_current_user)):
+    """Outstanding."""
     _require(user, "Party wise OutStanding")
     return accounting.party_outstanding(party)
 
 
 @router.get("/bill-wise")
 def bill_wise(ac_type: Literal["", "R", "P"] = "", ledgers: str = "", user: dict = Depends(get_current_user)):
+    """Bill wise."""
     _require(user, "Bill wise OutStanding")
     return accounting.bill_wise(ac_type, ledgers)
 
 
 @router.get("/ageing")
 def ageing(ac_type: Literal["", "R", "P"] = "", ledgers: str = "", as_on: date | None = None, user: dict = Depends(get_current_user)):
+    """Ageing."""
     _require(user, "Bill wise Ageing")
     return accounting.ageing(ac_type, ledgers, as_on)

@@ -23,17 +23,20 @@ VOUCHERS = {
 
 
 def _kind(kind: str) -> tuple[str, str]:
+    """Kind."""
     if kind not in VOUCHERS:
         raise HTTPException(404, f"Unknown voucher '{kind}'")
     return VOUCHERS[kind]
 
 
 def _exists(table: str) -> bool:
+    """Exists."""
     row = db.fetchone("SELECT OBJECT_ID(?, 'U') AS x", (f"dbo.{table}",))
     return bool(row and row.get("x"))
 
 
 def _need(*tables: str) -> None:
+    """Need."""
     missing = [t for t in tables if not _exists(t)]
     if missing:
         raise HTTPException(404, "This database does not have the accounting tables: " + ", ".join(missing))
@@ -46,6 +49,7 @@ def _columns(table: str) -> set[str]:
 
 
 def money(v) -> float:
+    """Money."""
     return round(float(v or 0), 2)
 
 
@@ -65,10 +69,12 @@ def ledgers() -> list[dict]:
 # ─── Vouchers ──────────────────────────────────────────────────────────────────
 
 def _names(sh: str) -> dict:
+    """Names."""
     return {"hdr": f"TrnHdr{sh}", "dtl": f"TrnDtl{sh}", "id": f"{sh}ID", "no": f"{sh}NO", "print": f"Print{sh}NO", "date": f"{sh}Date", "amt": f"{sh}Amt"}
 
 
 def list_vouchers(kind: str, first: date, last: date) -> list[dict]:
+    """List vouchers."""
     sh, _ = _kind(kind)
     n = _names(sh)
     _need(n["hdr"], n["dtl"])
@@ -81,6 +87,7 @@ def list_vouchers(kind: str, first: date, last: date) -> list[dict]:
 
 
 def get_voucher(kind: str, voucher_id: int) -> dict:
+    """Get voucher."""
     sh, title = _kind(kind)
     n = _names(sh)
     _need(n["hdr"], n["dtl"])
@@ -107,6 +114,7 @@ def next_number(cur, hdr: str, no_col: str, prefix: str = "") -> tuple[str, str,
 
 
 def _insert(cur, table: str, values: dict, id_col: str | None = None) -> int | None:
+    """Insert."""
     cols = list(values)
     sql = f"SET NOCOUNT ON; INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})"
     if id_col:
@@ -144,12 +152,14 @@ def _header_values(sh: str, n: dict, body, dr: float, cr: float, have: set[str])
 
 
 def _insert_lines(cur, n: dict, vid: int, body) -> None:
+    """Insert lines."""
     for i, l in enumerate(body.lines, start=1):
         _insert(cur, n["dtl"], {n["id"]: vid, "SlNo": i, "AcLedID": l.ledger_id, n["amt"]: l.amount, "CrAmt": l.amount if l.side == "Cr" else 0,
                                 "DrAmt": l.amount if l.side == "Dr" else 0, "AmtType": l.side, "AgRefAmt": 0, "NewRefAmt": 0})
 
 
 def _insert_postings(cur, acc: int, body) -> None:
+    """Insert postings."""
     for l in body.lines:
         _insert(cur, "TrnDtlAcc", {"AccID": acc, "AcLedID": l.ledger_id, "DrAmt": l.amount if l.side == "Dr" else 0, "CrAmt": l.amount if l.side == "Cr" else 0})
 

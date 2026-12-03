@@ -31,6 +31,7 @@ const DOC_NAMES = {
   stock_deduction: 'Stock deductions', closing_stock: 'Closing stock entries', expense: 'Expenses',
 };
 
+/** Renders the merge items component. */
 export default function MergeItems({ mode }) {
   const t = TEXT[mode];
   const [items, setItems] = useState([]);
@@ -42,11 +43,14 @@ export default function MergeItems({ mode }) {
   const { confirm, dialog } = useConfirm();
   const { ask, dialog: passwordDialog } = useAdminPassword();
 
+  /** Load items. */
   const loadItems = () => getItems().then(setItems).catch(e => toastStore.add('error', errorText(e)));
   useEffect(() => { loadItems(); }, []);
 
   const choices = useMemo(() => items.filter(i => mode === 'replace' || i.active !== false), [items, mode]);
+  /** Label of. */
   const labelOf = (i) => (mode === 'merge' ? `${i.code} — ${i.name}` : `${i.name} (${i.code})`);
+  /** Pick. */
   const pick = (text) => choices.find(i => labelOf(i) === text || i.code === text.trim())?.code;
   const fromCode = pick(fromText);
   const toCode = pick(toText);
@@ -61,6 +65,7 @@ export default function MergeItems({ mode }) {
   }, [fromCode, toCode, mode]);
   const shown = preview && preview.from.code === fromCode && preview.to.code === toCode ? preview : null;
 
+  /** Merge. */
   const merge = async () => {
     const errs = {};
     if (!fromCode) errs.from = mode === 'merge' ? 'Select Merge Item...' : 'Please Select Item';
@@ -93,6 +98,7 @@ export default function MergeItems({ mode }) {
     }
   };
 
+  /** Side. */
   const side = (id, text, set, caption) => (
     <div className="flex-1">
       <label htmlFor={`mi-${id}`} className={label}>{caption}</label>

@@ -34,16 +34,30 @@ class RowUpdate:
 
 
 class SheetStore(Protocol):
-    def read_tab(self, tab: str) -> list[list] | None: ...
-    def write_new_tab(self, tab: str, rows: list[list], columns: int) -> None: ...
-    def swap_in(self, staging: str, live: str) -> None: ...
-    def apply_delta(self, tab: str, updates: list[RowUpdate], deletes: list[int], appends: list[list], columns: int) -> None: ...
-    def delete_tab(self, tab: str) -> None: ...
+    def read_tab(self, tab: str) -> list[list] | None:
+        """Read tab."""
+        ...
+    def write_new_tab(self, tab: str, rows: list[list], columns: int) -> None:
+        """Write new tab."""
+        ...
+    def swap_in(self, staging: str, live: str) -> None:
+        """Swap in."""
+        ...
+    def apply_delta(self, tab: str, updates: list[RowUpdate], deletes: list[int], appends: list[list], columns: int) -> None:
+        """Apply delta."""
+        ...
+    def delete_tab(self, tab: str) -> None:
+        """Delete tab."""
+        ...
 
 
 class CellCipher(Protocol):
-    def encrypt(self, plain: str, context: str) -> str: ...
-    def try_decrypt(self, text: str, context: str) -> str | None: ...
+    def encrypt(self, plain: str, context: str) -> str:
+        """Encrypt."""
+        ...
+    def try_decrypt(self, text: str, context: str) -> str | None:
+        """Try decrypt."""
+        ...
 
 
 @dataclass
@@ -69,11 +83,13 @@ class TabResult:
     warnings: list[str] = field(default_factory=list)    # data quality findings: shown, they do not stop the copy
 
     def check(self, name: str, passed: bool, detail: str = "") -> None:
+        """Check."""
         self.checks.append(Check(name, passed, detail))
         if not passed:
             self.ok = False
 
     def to_json(self) -> dict:
+        """To json."""
         return {"Tab": self.tab, "Ok": self.ok, "Skipped": self.skipped, "Mode": self.mode, "Reason": self.reason,
                 "Added": self.added, "Changed": self.changed, "Removed": self.removed, "Rows": self.rows,
                 "Seconds": round(self.seconds, 1),
@@ -82,6 +98,7 @@ class TabResult:
 
 
 def text(v) -> str:
+    """Text."""
     if v is None:
         return ""
     if isinstance(v, float):
@@ -92,6 +109,7 @@ def text(v) -> str:
 
 
 def key_of(row: list, key_idx: list[int]) -> str:
+    """Key of."""
     return SEP.join(text(row[i]) for i in key_idx)
 
 
@@ -112,6 +130,7 @@ def _normalise(v, kind: str):
 
 
 def same_cell(a, b) -> bool:
+    """Same cell."""
     if a is None or b is None:
         return False
     if isinstance(a, float) and isinstance(b, float):
@@ -122,6 +141,7 @@ def same_cell(a, b) -> bool:
 
 
 def _same_row(a: list, b: list) -> bool:
+    """Same row."""
     return all(same_cell(x, y) for x, y in zip(a, b))
 
 
@@ -151,6 +171,7 @@ class _Diff:
 
     @property
     def count(self) -> int:
+        """Count."""
         return len(self.added) + len(self.changed) + len(self.removed)
 
 
@@ -162,6 +183,7 @@ class TransferEngine:
         self.secret_columns = {t.lower(): {c.lower() for c in cols} for t, cols in (secret_columns or {}).items()}
 
     def sync(self, tab: str, key_columns: list[str], source: SheetTable, expected_rows: int, force: bool) -> TabResult:
+        """Sync."""
         res = TabResult(tab=tab, rows=len(source.rows))
         w = self._prepare(tab, key_columns, source, res)
         if w is None:
@@ -213,6 +235,7 @@ class TransferEngine:
     # ------------------------------------------------------------ source preparation
 
     def _prepare(self, tab, key_columns, source: SheetTable, res: TabResult) -> _Work | None:
+        """Prepare."""
         n = len(source.header)
         lowered = [h.lower() for h in source.header]
         res.check("no repeated column names", len(set(lowered)) == n, f"{n} columns")
@@ -241,6 +264,7 @@ class TransferEngine:
     # ------------------------------------------------------------ encrypt / decrypt
 
     def _encode(self, w: _Work, row: list) -> list:
+        """Encode."""
         out = list(row)
         k = key_of(row, w.key_idx)
         for c, v in enumerate(out):
@@ -249,6 +273,7 @@ class TransferEngine:
         return out
 
     def _decode(self, w: _Work, values: list[list]) -> _Live:
+        """Decode."""
         n = len(w.source.header)
         head = values[0] if values else []
         live = _Live(header_matches=len(head) == n and all(text(head[i]) == w.source.header[i] for i in range(n)))
@@ -273,6 +298,7 @@ class TransferEngine:
 
     @staticmethod
     def _compare(w: _Work, live: _Live) -> _Diff:
+        """Compare."""
         d = _Diff()
         in_sheet = set(live.keys)
         for k, row in zip(live.keys, live.rows):
@@ -285,6 +311,7 @@ class TransferEngine:
         return d
 
     def _apply_delta(self, w: _Work, live: _Live, d: _Diff) -> None:
+        """Apply delta."""
         position = {k: i for i, k in enumerate(live.keys)}
         updates = [RowUpdate(position[k], self._encode(w, w.by_key[k])) for k in d.changed]
         deletes = sorted((position[k] for k in d.removed), reverse=True)
@@ -292,6 +319,7 @@ class TransferEngine:
         self.store.apply_delta(w.tab, updates, deletes, appends, len(w.source.header))
 
     def _read_decoded(self, w: _Work, tab: str) -> _Live | None:
+        """Read decoded."""
         values = self.store.read_tab(tab)
         return None if values is None else self._decode(w, values)
 
@@ -317,11 +345,13 @@ class TransferEngine:
         return f"{d.count} rows differ" + (f" in {cols}" if cols else "")
 
     def _verify(self, res: TabResult, w: _Work, live: _Live | None) -> None:
+        """Verify."""
         failure = self._mismatch(w, live)
         res.check("every row and cell in the sheet matches the database", not failure,
                   failure or f"{len(w.keys)} rows, {len(w.source.header)} columns")
 
     def _full_refresh(self, w: _Work, res: TabResult) -> None:
+        """Full refresh."""
         n = len(w.source.header)
         staging = STAGING_PREFIX + w.tab
         rows = [list(w.source.header)] + [self._encode(w, r) for r in w.source.rows]

@@ -4,7 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ItemVsBrand from './ItemVsBrand'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+/** Item. */
 const item = (code, brand = '') => ({ code, name: `Item ${code}`, group: 'G', uom: 'BTL', brand })
 
 beforeEach(() => {

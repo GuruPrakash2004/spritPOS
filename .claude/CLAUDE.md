@@ -67,6 +67,10 @@ Frontend conventions (screen layout, URLs, Action bar and List window, auth, `sr
 
 ## Workflow
 
+- **Every source file stays under 500 lines (LOC rule).** Count lines of each `.py`, `.js`, `.jsx` and `.css` file you create or change. When a change would take a file to 500 or more, split it first (move a cohesive group of functions or components into a new module and import it) rather than adding to it. Do not merge code to get under the limit. 25 files were already over 500 lines on 2026-12-03 (for example `backend/app/sqlstore.py`, `backend/app/routers/masters.py`, `frontend/src/lib/api.js`, `frontend/src/components/transactions/SalesInvoice.jsx`). Do not add lines to those; split them when you next change them.
+
+- **Every function has a docstring (Python) or JSDoc (JS/JSX).** Python: a docstring as the first line of each `def`/`async def`, methods and nested functions included. JS/JSX: a `/** ... */` block directly above each named function or `const NAME = (...) =>` component. `.claude/hooks/check_docs.py` runs after every Edit/Write (wired in `.claude/settings.json`) and blocks with the list of missing ones until they are added.
+
 - **Never commit credentials.** DB host/IP, port, user, password, the legacy encrypted password, and JWT secrets go only in `backend/.env` (gitignored). Code gets no defaults for them; `.env.example` and docs get placeholders only. `SvtConn.ini` is gitignored for the same reason. Before a commit, grep the diff for IPs and passwords.
 - After changing a screen, endpoint or report, run the `parity-reviewer` agent.
 

@@ -16,6 +16,7 @@ const FALLBACK = [
   { key: 'prefix', label: 'Bill prefix', required: true },
 ];
 
+/** Renders the sales counter master component. */
 export default function SalesCounterMaster({ onSave, startNew = false }) {
   // Wait for the system name so the new-counter form opens already filled in.
   const [defaults, setDefaults] = useState(null);

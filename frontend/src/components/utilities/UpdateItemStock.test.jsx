@@ -9,6 +9,7 @@ import { toRows } from '../../lib/stockImportSheet'
 import { takeOpeningDraft } from '../../lib/billDraft'
 import { OPEN_MODULE } from '../../lib/nav'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 let posted
 
@@ -24,6 +25,7 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
+/** Sheet. */
 const sheet = (...lines) => new File([['hint,,,valid numbers only', 'ITEMCODE,ITEMNAME,UOMCode,Stock,Rate', ...lines].join('\n')], 'stock.csv', { type: 'text/csv' })
 
 describe('toRows', () => {

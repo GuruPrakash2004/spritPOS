@@ -16,12 +16,14 @@ _LINE = re.compile(r"^\s*([A-Z0-9_]+)\s*=")
 
 
 def _clean(value: str) -> str:
+    """Clean."""
     if "\n" in value or "\r" in value:
         raise ValueError("A setting can't contain a line break")
     return value.strip()
 
 
 def update(values: dict[str, str], remove: tuple[str, ...] = ("DB_PASSWORD",), path: Path | None = None) -> None:
+    """Update."""
     path = path or PATH
     values = {k: _clean(v) for k, v in values.items()}
     lines = path.read_text().splitlines() if path.exists() else []

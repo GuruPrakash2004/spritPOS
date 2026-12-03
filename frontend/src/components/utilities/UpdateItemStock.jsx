@@ -23,6 +23,7 @@ import BackToMaster from '../common/BackToMaster';
 // The grid: [heading, row key, the server's name for a wrong cell, align].
 const COLUMNS = [['ItemCode', 'code', 'code'], ['ItemName', 'name'], ['UOM', 'uom'], ['Stock', 'stock', 'stock', 'right'], ['Rate', 'rate', 'rate', 'right']];
 
+/** Renders the update item stock component. */
 export default function UpdateItemStock() {
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
@@ -31,19 +32,23 @@ export default function UpdateItemStock() {
   const [busy, setBusy] = useState(false);
   const picker = useRef(null);
 
+  /** Payload. */
   const payload = (list, dryRun, rate = includeRate) => ({
     rows: list.map(r => ({ item_code: r.code, stock: r.stock || '0', rate: r.rate })), include_rate: rate, dry_run: dryRun,
   });
+  /** Check. */
   const check = (list, rate = includeRate) => updateItemStock(payload(list, true, rate))
     .then(res => setRows(list.map((r, i) => ({ ...r, error: res.rows[i]?.error ?? '', fields: res.rows[i]?.fields ?? [] }))))
     .catch(e => setProblem(errorText(e)));
 
+  /** Pick. */
   const pick = (e) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (f) { setFile(f); setProblem(''); }
   };
 
+  /** Load. */
   const load = async () => {
     if (!file) { setProblem('Please select excel file path..'); picker.current?.click(); return; }
     setProblem(''); setBusy(true);
@@ -58,6 +63,7 @@ export default function UpdateItemStock() {
   };
 
   // The exe's Template button fills StockImport_Template.xlsx with every item (code, name, UOM): only Stock and Rate are typed.
+  /** Template. */
   const template = async () => {
     try {
       const items = await getItems();
@@ -72,6 +78,7 @@ export default function UpdateItemStock() {
   };
 
   const errors = rows.filter(r => r.error);
+  /** Remove errors. */
   const removeErrors = async () => {
     if (!(await toastStore.defer('delete', `${errors.length} erroneous record(s) will be removed when this closes.`, 'Cancelled. The records are still listed.'))) return;
     setRows(cur => cur.filter(r => !r.error));
@@ -79,6 +86,7 @@ export default function UpdateItemStock() {
   // "Import data to database": the rows (stock above zero) go onto a Purchase Bill from KSBCL, numbered in the OP series, and the Purchase Bill screen
   // opens with them. NOTHING IS SAVED HERE: the user enters the supplier invoice no., date and value there, and the bill saves when its total equals the
   // invoice value. The rate is the sheet's when Include Rate is ticked and it is above 0, else the item's purchase rate.
+  /** Do import. */
   const doImport = async () => {
     if (!rows.length) return setProblem('There is no data to import. Load the Excel file first.');
     if (errors.length) return setProblem('Importing of data is not allowed until all the data is correct.');
@@ -90,6 +98,7 @@ export default function UpdateItemStock() {
     setProblem(''); setBusy(true);
     try {
       const items = await loadStockItems();   // the purchase rate of an item whose sheet rate is not used
+      /** Rate of. */
       const rateOf = (code) => items.find(i => i.code === code)?.purchaseRate ?? 0;
       setOpeningDraft({ supplier: 'KSBCL', remarks: 'Opening stock (Update Item Stock)', lines: lines.map(l => ({ ...l, rate: l.rate ?? rateOf(l.item_code) })) });
       setRows([]); setFile(null);
@@ -98,8 +107,10 @@ export default function UpdateItemStock() {
       setProblem(errorText(e));
     } finally { setBusy(false); }
   };
+  /** Amount. */
   const amount = (r) => (Number(r.stock) || 0) * (Number(r.rate) || 0);
 
+  /** Export grid. */
   const exportGrid = () => downloadXls('Item_Stock_Import', 'Update Item Stock', file?.name ?? '',
     ['Slno', ...COLUMNS.map(c => c[0]), 'Amount', 'Error'].map((l, i) => ({ key: String(i), label: l })),
     rows.map((r, i) => [i + 1, ...COLUMNS.map(c => r[c[1]]), amount(r), r.error]),

@@ -4,11 +4,13 @@ from app import db, sqlstore
 
 
 async def test_disconnect_needs_an_admin_and_a_database(client, cashier_client):
+    """Test disconnect needs an admin and a database."""
     assert (await cashier_client.post("/utilities/database/disconnect")).status_code == 403
     assert (await client.post("/utilities/database/disconnect")).status_code == 409   # none set up in the tests
 
 
 def test_a_manual_disconnect_is_not_undone_by_itself(monkeypatch):
+    """Test a manual disconnect is not undone by itself."""
     monkeypatch.setattr(db, "READ_ONLY", False)   # the older saving mode
     monkeypatch.setattr(db, "configured", lambda: True)
     tried = []
@@ -22,6 +24,7 @@ def test_a_manual_disconnect_is_not_undone_by_itself(monkeypatch):
 
 
 async def test_dashboard_panels_can_be_hidden_per_role(client, cashier_client):
+    """Test dashboard panels can be hidden per role."""
     fr = (await client.get("/admin/field-rights")).json()
     assert "restock" in fr["masters"]["dashboard"]
     bad = await client.put("/admin/field-rights/Cashier", json={"masters": {"dashboard": {"restock": "readonly"}}})

@@ -24,10 +24,13 @@ const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.gif';
 const DOC_ACCEPT = '.pdf,.xlsx,.xls,.docx,.doc,.csv,.txt,.jpg,.jpeg,.png,.webp';
 const DOC_GROUPS = ['Excise', 'Taxation', 'KSBCL', 'Licence', 'Bank', 'Other'];
 
+/** Content url. */
 const contentUrl = (f, download = false) => companyFileUrl(f.id, download);
+/** Size text. */
 const sizeText = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 // The API takes base64 JSON, so read the file as a data URL and keep only the payload.
+/** To base64. */
 const toBase64 = (file) => new Promise((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
@@ -37,6 +40,7 @@ const toBase64 = (file) => new Promise((resolve, reject) => {
 
 
 
+/** Use company files. */
 function useCompanyFiles(kind) {
   const [files, setFiles] = useState(null);
   const [toast, setToast] = useState(null);
@@ -54,6 +58,7 @@ function useCompanyFiles(kind) {
 
   useEffect(() => { reload(); }, [reload]);
 
+  /** Save. */
   const save = async (d) => {
     if (d.file && !d.editing && d.file.size > MAX_MB * 1024 * 1024) throw new Error(`File is larger than ${MAX_MB} MB.`);
     if (kind === 'document' && !String(d.group ?? '').trim()) throw new Error('Group name cannot be empty!');
@@ -70,6 +75,7 @@ function useCompanyFiles(kind) {
     reload();
   };
 
+  /** Remove. */
   const remove = async (f) => {
     if (!(await confirm(`Delete ${f.file_name}? This cannot be undone.`))) return;
     if (!(await toastStore.defer('delete', `${f.file_name} will be deleted when this closes.`, 'Delete cancelled. Nothing was removed.'))) return;
@@ -82,6 +88,7 @@ function useCompanyFiles(kind) {
 }
 
 // Upload / edit dialog shared by both tabs.
+/** Renders the file dialog component. */
 function FileDialog({ kind, draft, setDraft, onSave, onClose }
 
 ) {
@@ -127,17 +134,22 @@ function FileDialog({ kind, draft, setDraft, onSave, onClose }
   );
 }
 
+/** Use draft. */
 function useDraft(kind, save, onError) {
   const [draft, setDraft] = useState(null);
   const input = useRef(null);
 
+  /** Pick. */
   const pick = (file) => {
     if (!file) return;
     const preview = kind === 'image' || file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
     setDraft({ file, preview, title: file.name.replace(/\.[^.]+$/, ''), group: '', remarks: '', show_on_pos: true });
   };
+  /** Edit. */
   const edit = (f) => setDraft({ editing: f, title: f.title, group: f.group, remarks: f.remarks, show_on_pos: f.show_on_pos });
+  /** Close. */
   const close = () => { if (draft?.preview) URL.revokeObjectURL(draft.preview); setDraft(null); };
+  /** Submit. */
   const submit = () => {
     if (!draft) return;
     save(draft).then(close).catch(e => { onError(errorText(e)); close(); });
@@ -149,6 +161,7 @@ function useDraft(kind, save, onError) {
   return { draft, setDraft, edit, close, submit, openPicker: () => input.current?.click(), fileInput };
 }
 
+/** Renders the company images component. */
 export function CompanyImages({ canEdit }) {
   const { files, toast, setToast, save, remove, dialog } = useCompanyFiles('image');
   const d = useDraft('image', save, text => setToast({ kind: 'error', text }));
@@ -191,10 +204,12 @@ export function CompanyImages({ canEdit }) {
   );
 }
 
+/** Renders the company documents component. */
 export function CompanyDocuments({ canEdit }) {
   const { files, toast, setToast, save, remove, dialog } = useCompanyFiles('document');
   const d = useDraft('document', save, text => setToast({ kind: 'error', text }));
 
+  /** Export list. */
   const exportList = async () => {
     if (!files?.length) return;
     if (!(await toastStore.defer('ok', `${files.length} documents will be exported to Excel when this closes.`, 'Export cancelled.'))) return;

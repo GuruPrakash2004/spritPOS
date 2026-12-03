@@ -6,11 +6,13 @@ import { ChevronDown } from 'lucide-react';
 import DropdownMenu from '../common/DropdownMenu';
 import { field } from '../../lib/styles';
 
+/** Renders the multi select dropdown component. */
 export default function MultiSelectDropdown({ id, options, value, onChange, allLabel = 'All' }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const names = Object.fromEntries(options.map(o => [o.value, o.label]));
   const text = !value.length ? allLabel : value.length === 1 ? names[value[0]] || value[0] : `${value.length} selected`;
+  /** Toggle. */
   const toggle = v => onChange(value.includes(v) ? value.filter(x => x !== v) : [...value, v]);
   return (
     <>

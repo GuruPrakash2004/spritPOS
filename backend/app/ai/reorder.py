@@ -29,6 +29,7 @@ STATUS_ORDER = {NOW: 0, SOON: 1, INSUFFICIENT: 2, MONITOR: 3}
 
 
 def _env_float(key: str, default: float) -> float:
+    """Env float."""
     try:
         return float(os.environ.get(key, "").split("#")[0].strip() or default)
     except ValueError:
@@ -45,6 +46,7 @@ class ReorderConfig:
 
     @classmethod
     def from_env(cls) -> "ReorderConfig":
+        """From env."""
         d = cls()
         return cls(_env_float("AI_LEAD_TIME_DAYS", d.lead_time_days), _env_float("AI_SAFETY_DAYS", d.safety_days),
                    _env_float("AI_COVER_DAYS", d.cover_days), _env_float("AI_SOON_DAYS", d.soon_days),
@@ -113,6 +115,7 @@ def _cases(raw: float, qoh: float, bpc: int, max_level: float | None) -> int:
 def recommend(fc: Forecast, qoh: float, bottles_per_case: int = 12, rol: float = 0, roq: float = 0,
               min_level: float | None = None, max_level: float | None = None,
               cfg: ReorderConfig | None = None) -> Recommendation:
+    """Recommend."""
     cfg = cfg or ReorderConfig()
     bpc = max(int(bottles_per_case or 1), 1)
     stock = max(qoh, 0.0)
@@ -123,6 +126,7 @@ def recommend(fc: Forecast, qoh: float, bottles_per_case: int = 12, rol: float =
     left = days_of_stock(daily, stock)
 
     def result(status, bottles, reason, rp=0.0, target=0.0):
+        """Result."""
         cases = bottles // bpc
         return Recommendation(status, qoh, None if left is None else round(left, 1), round(rp, 1), round(target, 1),
                               cases * bpc, cases, reason, fc.item_class, fc.method)

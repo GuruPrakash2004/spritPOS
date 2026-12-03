@@ -5,6 +5,7 @@ import Pager from './Pager'
 import { usePage } from './usePage'
 
 const rows = Array.from({ length: 250 }, (_, i) => i)
+/** Renders the list component. */
 function List() {
   const p = usePage(rows, 100)
   return <><ul>{p.slice.map(r => <li key={r}>{r}</li>)}</ul><Pager p={p} /></>

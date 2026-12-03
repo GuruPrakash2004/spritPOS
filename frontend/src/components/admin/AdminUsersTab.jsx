@@ -30,6 +30,7 @@ const bad = '!border-red-500 !ring-2 !ring-red-500/20 dark:!border-red-400 dark:
 
 const required = <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>;
 
+/** Renders the admin users tab component. */
 export default function AdminUsersTab({ users, roles, currentUser, userForm, errors, onNew, onEdit, onDelete, onChange, onFocusField, onCancel, onSave }) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">

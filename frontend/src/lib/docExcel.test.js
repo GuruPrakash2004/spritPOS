@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readDocLines } from './docExcel';
 
+/** File. */
 const file = (text, name = 'lines.csv') => new File([text], name, { type: 'text/csv' });
 
 describe('readDocLines', () => {

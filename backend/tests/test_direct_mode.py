@@ -7,15 +7,18 @@ from test_sqlstore import FakeCursor, FakeMeta, _sell, _tables, sql  # noqa: F40
 
 @pytest.fixture(autouse=True)
 def direct(monkeypatch):
+    """Direct."""
     monkeypatch.setattr(db, "USE_WEB_TABLES", False)
 
 
 def _no_web_table(log):
+    """No web table."""
     touched = [s for s, _ in log if "Web_" in s]
     assert not touched, touched
 
 
 async def test_a_sale_goes_to_the_desktops_tables_and_to_no_web_table(client, sql):
+    """Test a sale goes to the desktops tables and to no web table."""
     log, _ = sql
     res = await _sell(client)
     assert res.status_code == 201, res.text
@@ -26,6 +29,7 @@ async def test_a_sale_goes_to_the_desktops_tables_and_to_no_web_table(client, sq
 
 
 async def test_cancelling_it_updates_the_header_and_takes_its_stock_rows_out(client, sql):
+    """Test cancelling it updates the header and takes its stock rows out."""
     log, _ = sql
     doc_no = (await _sell(client)).json()["doc_no"]
     log.clear()
@@ -36,6 +40,7 @@ async def test_cancelling_it_updates_the_header_and_takes_its_stock_rows_out(cli
 
 
 async def test_a_purchase_bill_goes_to_the_desktops_tables_and_to_no_web_table(client, sql):
+    """Test a purchase bill goes to the desktops tables and to no web table."""
     log, _ = sql
     res = await client.post("/transactions/purchase-bill", json={
         "date": "2026-10-31", "supplier": next(iter(store.SUPPLIERS)), "supplier_inv_no": "X1", "supplier_inv_date": "2026-10-31",
@@ -48,6 +53,7 @@ async def test_a_purchase_bill_goes_to_the_desktops_tables_and_to_no_web_table(c
 
 
 async def test_a_held_bill_is_kept_in_memory_and_writes_nothing(client, sql):
+    """Test a held bill is kept in memory and writes nothing."""
     log, _ = sql
     res = await client.post("/transactions/sales-invoice", json={
         "date": "2026-10-31", "counter": "counter10", "customer": "CASH", "payment_type": "CASH", "salesperson": "GURU", "hold": True,
@@ -58,6 +64,7 @@ async def test_a_held_bill_is_kept_in_memory_and_writes_nothing(client, sql):
 
 
 async def test_a_setting_has_no_desktop_table_so_the_change_is_refused_and_undone(client, sql, monkeypatch):
+    """Test a setting has no desktop table so the change is refused and undone."""
     log, _ = sql
     reloaded = []
     monkeypatch.setattr(sqlstore, "reload", lambda: reloaded.append(True))
@@ -68,6 +75,7 @@ async def test_a_setting_has_no_desktop_table_so_the_change_is_refused_and_undon
 
 
 def test_the_desktops_global_settings_are_read(monkeypatch):
+    """Test the desktops global settings are read."""
     rows = [{"SetName": "FreezeDate", "SetValue": "30 Jun 2026"}, {"SetName": "SPID", "SetValue": "y"}, {"SetName": "Colour", "SetValue": "blue"}]
     monkeypatch.setattr(db, "fetchall", lambda sql, params=(): rows)
     assert gsettings.load_from_db() == 3   # a setting only the desktop has is read too
@@ -81,12 +89,17 @@ async def test_a_global_setting_edit_is_written_to_the_desktop_table(client, mon
 
     class Cur:
         def execute(self, sql, params=()):
+            """Execute."""
             sent.append((sql.split()[0], params))
             return 1
 
     class Tx:
-        def __enter__(self): return Cur()
-        def __exit__(self, *a): return False
+        def __enter__(self):
+            """Enter."""
+            return Cur()
+        def __exit__(self, *a):
+            """Exit."""
+            return False
 
     monkeypatch.setattr(db, "configured", lambda: True)
     monkeypatch.setattr(db, "transaction", lambda: Tx())
@@ -110,6 +123,7 @@ async def test_a_customer_needs_a_gstin_and_a_currency_except_the_cash_customer(
 
 
 async def test_the_desktops_dash_counts_as_a_customer_gstin(client):
+    """Test the desktops dash counts as a customer gstin."""
     r = await client.post("/masters/customers", json={"code": "C10", "name": "Old Customer", "gstin": "-", "currency": "Rupees"})
     assert r.status_code == 201 and r.json()["gstin"] == "-"
 
@@ -124,12 +138,17 @@ def test_a_password_change_is_written_to_the_desktop_user_table(monkeypatch):
 
     class Cur:
         def execute(self, sql, params=()):
+            """Execute."""
             sent.append((sql.split()[0], params))
             return 1
 
     class Tx:
-        def __enter__(self): return Cur()
-        def __exit__(self, *a): return False
+        def __enter__(self):
+            """Enter."""
+            return Cur()
+        def __exit__(self, *a):
+            """Exit."""
+            return False
 
     monkeypatch.setattr(db, "configured", lambda: True)
     monkeypatch.setattr(db, "transaction", lambda: Tx())

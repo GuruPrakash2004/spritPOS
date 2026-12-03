@@ -35,10 +35,12 @@ def use_model() -> bool:
 
 
 def model_name() -> str:
+    """Model name."""
     return os.environ.get("AI_FORECAST_MODEL", "").strip() or DEFAULT_MODEL
 
 
 def _load():
+    """Load."""
     global _pipeline, _failed
     with _lock:
         if _pipeline is None and _failed is None:
@@ -54,6 +56,7 @@ def _load():
 
 
 def available() -> bool:
+    """Available."""
     return _load() is not None
 
 

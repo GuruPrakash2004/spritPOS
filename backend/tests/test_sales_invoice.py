@@ -18,12 +18,14 @@ def bill(**overrides) -> dict:
 
 
 async def qoh(client, code: str = ITEM) -> float:
+    """Qoh."""
     res = await client.get(f"/masters/items/{code}")
     assert res.status_code == 200
     return res.json()["qoh"]
 
 
 async def test_saving_a_bill_takes_the_stock(client):
+    """Test saving a bill takes the stock."""
     before = await qoh(client)
 
     res = await client.post("/transactions/sales-invoice", json=bill())
@@ -37,6 +39,7 @@ async def test_saving_a_bill_takes_the_stock(client):
 
 
 async def test_held_bill_does_not_move_stock(client):
+    """Test held bill does not move stock."""
     before = await qoh(client)
 
     res = await client.post("/transactions/sales-invoice", json=bill(hold=True))
@@ -48,6 +51,7 @@ async def test_held_bill_does_not_move_stock(client):
 
 
 async def test_cancelling_a_bill_puts_the_stock_back(client):
+    """Test cancelling a bill puts the stock back."""
     before = await qoh(client)
     doc_no = (await client.post("/transactions/sales-invoice", json=bill())).json()["doc_no"]
 
@@ -59,6 +63,7 @@ async def test_cancelling_a_bill_puts_the_stock_back(client):
 
 
 async def test_deleting_a_bill_puts_the_stock_back_and_marks_it_deleted(client):
+    """Test deleting a bill puts the stock back and marks it deleted."""
     before = await qoh(client)
     doc_no = (await client.post("/transactions/sales-invoice", json=bill())).json()["doc_no"]
 
@@ -72,6 +77,7 @@ async def test_deleting_a_bill_puts_the_stock_back_and_marks_it_deleted(client):
 
 
 async def test_a_frozen_date_stops_a_delete(client):
+    """Test a frozen date stops a delete."""
     from app import gsettings
     doc_no = (await client.post("/transactions/sales-invoice", json=bill())).json()["doc_no"]
     gsettings.store.GSETTINGS["FreezeDate"] = {"caption": "Freeze Date", "kind": "date", "value": "2999-01-01", "group": "Transaction"}
@@ -80,6 +86,7 @@ async def test_a_frozen_date_stops_a_delete(client):
 
 
 async def test_cannot_cancel_twice(client):
+    """Test cannot cancel twice."""
     doc_no = (await client.post("/transactions/sales-invoice", json=bill())).json()["doc_no"]
     await client.post(f"/transactions/sales-invoice/{doc_no}/cancel", json={"remarks": "Wrong item"})
 
@@ -95,6 +102,7 @@ async def test_cannot_cancel_twice(client):
     ({"lines": [{"item_code": ITEM, "bottles": 100_000}]}, "Stock is Less... Cannot Proceed.."),
 ])
 async def test_invalid_bills_are_rejected(client, overrides, message):
+    """Test invalid bills are rejected."""
     before = await qoh(client)
 
     res = await client.post("/transactions/sales-invoice", json=bill(**overrides))
@@ -127,9 +135,11 @@ async def test_bill_gst_follows_the_designers_formulas(client, monkeypatch):
 
 
 async def test_a_formula_that_fails_leaves_the_built_in_maths(client, monkeypatch):
+    """Test a formula that fails leaves the built in maths."""
     from app import doc_engine
 
     def broken(kind, doc):
+        """Broken."""
         raise RuntimeError("bad formula")
     plain = (await client.post("/transactions/sales-invoice", json=bill(hold=True))).json()
     _designer_has_formulas(monkeypatch)
@@ -174,6 +184,7 @@ async def test_litre_limit_per_bill(client):
 
 
 async def test_denomination_config_and_bill_denominations(client):
+    """Test denomination config and bill denominations."""
     cfg = (await client.get("/transactions/denominations/config")).json()
     assert cfg["values"] == ["2000", "500", "200", "100", "50", "20", "10", "coins"]   # the desktop's Denomination window: seven notes and coins
     res = await client.post("/transactions/sales-invoice", json=bill(denominations=[{"cur": "500", "nos": 1}, {"cur": "100", "nos": 0}, {"cur": "coins", "nos": 35}]))
@@ -183,6 +194,7 @@ async def test_denomination_config_and_bill_denominations(client):
 
 
 async def test_today_totals_counts_saved_bills_only(client):
+    """Test today totals counts saved bills only."""
     before = (await client.get("/transactions/today-totals")).json()
     res = await client.post("/transactions/sales-invoice", json=bill())
     assert res.status_code == 201
@@ -209,5 +221,6 @@ async def test_the_shops_loyalty_rule_earns_whole_points_at_or_above_its_thresho
 
 
 def test_header_gets_the_finyear_and_the_running_number():
+    """Test header gets the finyear and the running number."""
     from app.sqlstore import _finyear_and_running_no
     assert _finyear_and_running_no("26/c10-0083754") == {"FINYEAR": 26, "InvCNo": 83754}

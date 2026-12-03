@@ -57,10 +57,12 @@ class Forecast:
 
     @property
     def total(self) -> float:
+        """Total."""
         return sum(self.daily)
 
     @property
     def avg_daily(self) -> float:
+        """Avg daily."""
         return self.total / len(self.daily) if self.daily else 0.0
 
 
@@ -79,6 +81,7 @@ def sigma_of(series: list[float]) -> float:
 
 
 def classify(series: list[float], is_accessory: bool = False) -> str:
+    """Classify."""
     d = demand(series)
     if len(d) < MIN_HISTORY_DAYS or sum(1 for x in d if x > 0) < MIN_DEMAND_DAYS:
         return INSUFFICIENT

@@ -7,6 +7,7 @@ import ReportEmailDialog from './ReportEmailDialog'
 import { toastStore } from '../common/toastStore'
 
 const REQUEST = { name: 'Sales - Day Wise Report', from_date: '2026-09-01', to_date: '2026-09-28', ledger: [], supplier: ['KSBCL'], group: [] }
+/** Json. */
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 

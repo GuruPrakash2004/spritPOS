@@ -11,6 +11,7 @@ import { encryptSecret } from '../lib/secureField';
 import { panel, primaryButton } from '../lib/styles';
 
 
+/** Renders the central login component. */
 export default function CentralLogin({ onSignedIn, reason }) {
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
@@ -18,6 +19,7 @@ export default function CentralLogin({ onSignedIn, reason }) {
   const [serverError, setServerError] = useState(reason ?? '');
   const [busy, setBusy] = useState(false);
 
+  /** Submit. */
   const submit = async (e) => {
     e.preventDefault();
     const found = {};

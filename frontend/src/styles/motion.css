@@ -1,0 +1,149 @@
+/* ────────────────────────────────────────────────
+   KEYFRAME ANIMATIONS
+   ──────────────────────────────────────────────── */
+@keyframes kenBurns {
+	0%   { transform: scale(1) translate(0, 0); }
+	100% { transform: scale(1.12) translate(-1.5%, -1%); }
+}
+
+@keyframes shimmer {
+	0%   { transform: translateX(0); }
+	50%  { transform: translateX(400%); }
+	100% { transform: translateX(400%); }
+}
+
+@keyframes liquidDrop {
+	0%   { transform: translateY(-10px) scaleY(0.5); opacity: 0; }
+	5%   { opacity: 0.8; }
+	15%  { transform: translateY(8vh)  scaleY(1.2); opacity: 0.7; }
+	50%  { transform: translateY(45vh) scaleY(1.4); opacity: 0.5; }
+	85%  { transform: translateY(80vh) scaleY(1.6); opacity: 0.3; }
+	95%  { opacity: 0.1; }
+	100% { transform: translateY(100vh) scaleY(0.3); opacity: 0; }
+}
+
+@keyframes fadeInUp {
+	from { opacity: 0; transform: translateY(var(--rise)); }
+	to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes float {
+	0%, 100% { transform: translateY(0px); }
+	50%      { transform: translateY(-12px); }
+}
+
+@keyframes pulseGold {
+	0%, 100% { box-shadow: 0 0 20px rgba(212, 168, 71, 0.08), 0 4px 16px rgba(0,0,0,0.2); }
+	50%      { box-shadow: 0 0 40px rgba(212, 168, 71, 0.20), 0 8px 24px rgba(0,0,0,0.3); }
+}
+
+@keyframes pulseBurgundy {
+	0%, 100% { box-shadow: 0 4px 12px rgba(27, 43, 75, 0.12); }
+	50%      { box-shadow: 0 8px 24px rgba(27, 43, 75, 0.22); }
+}
+
+@keyframes waveFlow {
+	0%   { transform: translateX(0) translateZ(0); }
+	100% { transform: translateX(-50%) translateZ(0); }
+}
+
+/* ────────────────────────────────────────────────
+   PRESERVED UTILITY RULES
+   ──────────────────────────────────────────────── */
+table input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+table input[type='number']::-webkit-inner-spin-button,
+table input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+table, .tabular-nums { font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+	outline: 2px solid var(--ds-accent);
+	outline-offset: 2px;
+}
+
+/* Reduced motion: nothing moves. Entrances end at once in their final state, endless decorations (login
+   waterfall, Ken Burns, float, shimmer) stop, smooth scrolling and the screen cross-fade are off. */
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-delay: 0s !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+	}
+	.ken-burns, .animate-float, .animate-pulse-gold, .btn-gold-shimmer::after, .btn-burgundy-shimmer::after, .skeleton { animation: none !important; }
+	.sv-marquee-track, .sv-ribbon::before, .sv-ribbon::after, .sv-halo, .sv-spark { animation: none !important; }
+	::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ────────────────────────────────────────────────
+   SMOOTHNESS POLISH
+   Short, opacity/colour-only motion so a keyboard biller is never kept waiting: nothing here delays focus or input.
+   ──────────────────────────────────────────────── */
+
+/* Screen switch. Browsers with the View Transitions API (lib/viewTransition.js, used by App.jsx) cross-fade the old
+   and new screen and lift the new one 12px; the rest get a plain fade of the new screen. Both are short on
+   purpose: a biller who opens a screen and types at once is never kept waiting, and focus is never delayed. */
+@keyframes screenIn { from { opacity: 0; transform: translateY(var(--rise)); } to { opacity: 1; transform: translateY(0); } }
+@keyframes screenOut { from { opacity: 1; } to { opacity: 0; } }
+@supports not (view-transition-name: none) {
+	.screen-enter { animation: screenIn var(--dur-base) var(--ease-out) both; }
+}
+.screen-enter { view-transition-name: screen; }
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+aside[aria-label='Main navigation'] { view-transition-name: nav; }
+::view-transition-group(nav) { animation-duration: var(--dur-base); animation-timing-function: var(--ease-out); }
+::view-transition-group(screen) { animation-duration: var(--dur-base); animation-timing-function: var(--ease-out); }
+::view-transition-old(screen) { animation: screenOut var(--dur-fast) var(--ease-in) both; }
+::view-transition-new(screen) { animation: screenIn var(--dur-base) var(--ease-out) both; }
+
+/* Controls glide between hover / focus / pressed states instead of snapping. */
+button, a, select, input, textarea, [role='button'], [role='tab'], [role='menuitem'] {
+	transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+	            color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out),
+	            opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+button:not(:disabled):active, [role='button']:not([aria-disabled='true']):active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; }
+
+/* Table rows follow the pointer / arrow-key highlight smoothly. */
+tbody tr { transition: background-color var(--dur-fast) var(--ease-out); }
+
+/* Light/dark switch cross-fades the big surfaces. */
+body, .app-shell, header, main, footer, aside { transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
+
+/* Quiet, thin scrollbars in the app's own palette; the page keeps its width when a scrollbar appears. */
+* { scrollbar-width: thin; scrollbar-color: var(--ds-line-strong) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--ds-line-strong); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--gold); background-clip: content-box; }
+main { scrollbar-gutter: stable; overscroll-behavior: contain; }
+html { scroll-behavior: smooth; }
+
+::selection { background: var(--ds-accent-soft); color: inherit; }
+
+/* Skeleton placeholder for data that is still loading (use instead of an empty gap or a jumping layout). */
+@keyframes skeletonPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.skeleton { background: var(--ds-muted); border-radius: 0.5rem; animation: skeletonPulse 1.2s var(--ease-in-out) infinite; }
+
+@media print {
+  @page { margin: 0; }
+  body { padding: 10mm; }
+}
+
+@media print {
+  body:has(.print-area) * { visibility: hidden; }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * { visibility: visible; }
+  body:has(.print-area) .print-area { position: absolute; inset: 0 auto auto 0; width: 80mm; border: 0; }
+}
+
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+}
+input[type='date']::-webkit-date-and-time-value { text-align: left; }

@@ -11,11 +11,13 @@ HDR, DTL = "TrnHdrQTN", "TrnDtlQTN"
 
 
 def _need() -> None:
+    """Need."""
     if not (accounting._exists(HDR) and accounting._exists(DTL)):
         raise HTTPException(404, "This database does not have the quotation tables (TrnHdrQTN, TrnDtlQTN)")
 
 
 def list_quotations(first: date, last: date) -> list[dict]:
+    """List quotations."""
     _need()
     rows = db.fetchall(f"""SELECT QTNID, PrintQTNNO, QTNDate, PartyName, TOTQTY, GRNDTOT, Cancelled, AddedBy FROM {HDR} WITH (NOLOCK)
                            WHERE QTNDate >= ? AND QTNDate < ? ORDER BY QTNID DESC""", (first.isoformat(), (last + timedelta(days=1)).isoformat()))
@@ -25,6 +27,7 @@ def list_quotations(first: date, last: date) -> list[dict]:
 
 
 def get_quotation(qid: int) -> dict:
+    """Get quotation."""
     _need()
     h = db.fetchone(f"SELECT * FROM {HDR} WITH (NOLOCK) WHERE QTNID = ?", (qid,))
     if not h:
@@ -59,6 +62,7 @@ def _prepare(body) -> tuple[dict | None, list[tuple], float, float]:
 
 
 def _content(body, cust, total_qty: float, total: float) -> dict:
+    """Content."""
     return {"QTNDate": body.date.isoformat(), "QTNDateYear": date(body.date.year, 1, 1).isoformat(),
             "QTNDateMonth": date(body.date.year, body.date.month, 1).isoformat(), "CUSTID": int(cust["CUSTID"]) if cust else 0,
             "PartyName": (cust["CUSTNAME"].strip() if cust else "CASH")[:150], "TOTQTY": total_qty,
@@ -66,6 +70,7 @@ def _content(body, cust, total_qty: float, total: float) -> dict:
 
 
 def _insert_lines(cur, qid: int, lines: list[tuple]) -> None:
+    """Insert lines."""
     cur.execute("SELECT COLUMNPROPERTY(OBJECT_ID('TrnDtlQTN'), 'QTNDtlID', 'IsIdentity')")
     ident = cur.fetchone()[0] == 1
     for i, (code, uom_id, qty, rate, amount) in enumerate(lines, start=1):
@@ -78,6 +83,7 @@ def _insert_lines(cur, qid: int, lines: list[tuple]) -> None:
 
 
 def create_quotation(body, user: str) -> dict:
+    """Create quotation."""
     _need()
     gsettings.check_not_frozen(body.date, "This quotation")
     cust, lines, total_qty, total = _prepare(body)

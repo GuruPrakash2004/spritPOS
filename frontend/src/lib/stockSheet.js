@@ -17,6 +17,7 @@ import { parseCsv } from './csv';
 
 
 
+/** Read xml. */
 function readXml(text) {
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length) throw new Error('The file is not a readable Excel XML workbook.');
@@ -42,6 +43,7 @@ export function readSheet(fileName, text) {
   return { name: fileName, rows };
 }
 
+/** Find. */
 const find = (cells, re, not) =>
   cells.findIndex(c => re.test(c.trim()) && !(not && not.test(c.trim())));
 
@@ -63,6 +65,7 @@ export function guessColumns(sheet) {
   return { header: 0, code: 0, name: 1, qty: 2, value: 3 };
 }
 
+/** Num. */
 const num = (s) => {
   const n = Number(String(s ?? '').replace(/[₹,\s]/g, ''));
   return Number.isFinite(n) ? n : 0;
@@ -85,6 +88,7 @@ export function sheetItems(sheet, cols) {
   return [...byKey.values()];
 }
 
+/** Round. */
 const round = (n, d = 3) => Math.round(n * 10 ** d) / 10 ** d;
 
 /** One row per item in either sheet, with the desktop screen's statuses. */

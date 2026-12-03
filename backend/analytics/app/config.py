@@ -15,6 +15,7 @@ SETTINGS_FILE = Path(os.environ.get("MD_SETTINGS") or ROOT / "config" / "setting
 
 
 def path_in_module(value: str) -> Path:
+    """Path in module."""
     p = Path(value)
     return p if p.is_absolute() else ROOT / p
 
@@ -67,12 +68,15 @@ class Settings:
 
     @property
     def sheet_url(self) -> str:
+        """Sheet url."""
         return f"https://docs.google.com/spreadsheets/d/{self.spreadsheet_id}/edit" if self.spreadsheet_id else ""
 
     def link_secret(self) -> bytes:
+        """Link secret."""
         return self.link_secret_file.read_text(encoding="ascii").strip().encode("ascii")
 
     def service_account_email(self) -> str:
+        """Service account email."""
         try:
             return json.loads(self.google_key.read_text(encoding="utf-8")).get("client_email", "")
         except (OSError, ValueError):
@@ -95,10 +99,12 @@ def parse_sheet(value: str) -> str:
 
 
 def _hex(value: str, default: str) -> str:
+    """Hex."""
     return value if re.fullmatch(r"#[0-9a-fA-F]{6}", value or "") else default
 
 
 def load_settings(file: Path = SETTINGS_FILE) -> Settings:
+    """Load settings."""
     s = Settings()
     if not file.exists():
         s.problems.append(f"config/settings.toml is missing: copy config/settings.example.toml and fill it in.")
@@ -171,6 +177,7 @@ def load_settings(file: Path = SETTINGS_FILE) -> Settings:
 
 
 def load_datasets(file: Path) -> list[Dataset]:
+    """Load datasets."""
     raw = json.loads(file.read_text(encoding="utf-8"))
     if not isinstance(raw, list):
         raise ValueError("datasets.json must be a list of tables.")

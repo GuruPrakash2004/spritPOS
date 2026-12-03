@@ -9,6 +9,7 @@ import { getDesignerSnapshot, subscribeDesigner } from '../../lib/designerStore'
 import { sortOptions } from '../../lib/optionOrder';
 import { useDataVersion } from '../../lib/dataVersion';
 
+/** Renders the lookup select component. */
 export default function LookupSelect({ id, docId, code, value, onChange, disabled, className = '', invalid, order, ...rest }) {   // order: 'name' | 'numeric' | undefined (the server's order)
   const { changes } = useSyncExternalStore(subscribeDesigner, getDesignerSnapshot);
   const [choices, setChoices] = useState(null);

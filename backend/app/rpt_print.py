@@ -54,6 +54,7 @@ def company_values() -> dict[str, str]:
 
 
 def header_table(short_form: str) -> str:
+    """Header table."""
     return f"TrnHdr{short_form}"
 
 

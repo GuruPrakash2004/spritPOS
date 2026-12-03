@@ -16,6 +16,7 @@ text = src.read_text(encoding="utf-8-sig")
 
 
 def block(name: str, add: str) -> list[str]:
+    """Block."""
     m = re.search(rf"Sub {name}\(\)(.*?)End Sub", text, re.S | re.I)
     if not m:
         sys.exit(f"{name} not found in {src}")

@@ -1,9 +1,11 @@
 // What the "Add to Item Master" window starts with for a bill line that matched no item: the bill's data worked into Item Master's fields, and the
 // choices guessed from the shop's own lists (group, UOM, package, brand). The bill has no MRP, group or item code, so those are left for the user.
 
+/** Upper. */
 const upper = (s) => String(s || '').toUpperCase();
 
 // "Breezer Tangy Cranberry Flavour 275MLx24Btls(0057)" -> "BREEZER TANGY CRANBERRY FLAVOUR 275ML": the shop's item names end with the size.
+/** Item name from bill. */
 export const itemNameFromBill = (description, packMl) => {
   let name = upper(description).replace(/(\d+(?:\.\d+)?)\s*ML\s*X\s*\d+\s*BTLS?\s*(?:\(\s*\d+\s*\))?/, '$1ML').replace(/\s+/g, ' ').trim();
   if (packMl && !new RegExp(`\\b${Math.round(packMl)}\\s*ML\\b`).test(name)) name = `${name} ${Math.round(packMl)}ML`;
@@ -11,9 +13,11 @@ export const itemNameFromBill = (description, packMl) => {
 };
 
 // The Item Type (Wine / Beer / IML / Others) a bill line most likely is.
+/** Item type of. */
 export const itemTypeOf = (description) => (/\bBEER|LAGER|STOUT|CIDER\b/i.test(description) ? 'Beer' : /\bWINE\b/i.test(description) ? 'Wine' : 'IML');
 
 // lists = { groups: [{ code, name, active }], uoms: [...], packages: [{ code, litres_per_bottle }], brands: [{ code, name }] }
+/** New item defaults. */
 export function newItemDefaults(line, rate, lists) {
   const text = upper(line.description);
   const type = itemTypeOf(line.description);

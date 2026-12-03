@@ -32,6 +32,7 @@ KIND_ORDER = {"purchase": 0, "sales-return": 1, "sale-cancel": 2, "opening": 3, 
 
 
 def _web_docs(doc_kind: str) -> dict[str, dict]:
+    """Web docs."""
     return {no: d for no, d in store.DOCS.get(doc_kind, {}).items() if not d.get("origin")}
 
 
@@ -41,6 +42,7 @@ def _doc_moves(doc_kind: str, doc: dict) -> list[dict]:
     out = []
 
     def add(code: str, qty: float, kind: str, rate: float) -> None:
+        """Add."""
         out.append({"item": code, "qty": qty, "kind": kind, "doc_no": no, "date": on, "rate": rate})
 
     for line in doc.get("lines", []):
@@ -71,10 +73,12 @@ def _rebuildable(move: dict) -> bool:
 
 
 def _item_name(code: str) -> str:
+    """Item name."""
     return (store.ITEMS.get(code) or {}).get("name", code)
 
 
 def _rows(expected: dict[str, float], actual: dict[str, float]) -> list[dict]:
+    """Rows."""
     rows = []
     for code in sorted(set(expected) | set(actual)):
         trn, sys = round(expected.get(code, 0), 3), round(actual.get(code, 0), 3)
@@ -118,6 +122,7 @@ class RewriteRefused(Exception):
     """Re-Write would leave items with negative stock; nothing was changed."""
 
     def __init__(self, items: list[dict]):
+        """Init."""
         self.items = items
         names = ", ".join(f"{i['item_name']} ({i['qoh']:g})" for i in items[:10])
         super().__init__(f"Re-Write stopped: these items would go negative, nothing was changed: {names}"

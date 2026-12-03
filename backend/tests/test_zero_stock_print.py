@@ -3,6 +3,7 @@ from app import rpt_bridge, rpt_zeroitems
 
 
 async def test_zero_stock_formats_lists_only_the_rpt_that_is_in_the_folder(client, monkeypatch):
+    """Test zero stock formats lists only the rpt that is in the folder."""
     monkeypatch.setattr(rpt_bridge, "rpt_files", lambda: ["RptDSR.rpt"])
     res = await client.get("/print/zero-stock-formats")
     assert res.status_code == 200
@@ -12,11 +13,13 @@ async def test_zero_stock_formats_lists_only_the_rpt_that_is_in_the_folder(clien
 
 
 async def test_zero_stock_print_needs_the_database(client):
+    """Test zero stock print needs the database."""
     res = await client.post("/print/zero-stock", json={})
     assert res.status_code == 409   # the tests run with no database: Crystal would have nothing to read
 
 
 async def test_zero_stock_job_is_the_rpt_with_no_selection(monkeypatch):
+    """Test zero stock job is the rpt with no selection."""
     seen = {}
     monkeypatch.setattr(rpt_zeroitems.sqlstore, "enabled", lambda: True)
     monkeypatch.setattr(rpt_bridge, "rpt_files", lambda: ["RptZBItem.rpt"])
@@ -29,6 +32,7 @@ async def test_zero_stock_job_is_the_rpt_with_no_selection(monkeypatch):
 
 
 def test_print_settings_entry_for_the_zero_stock_report_gives_printer_and_copies():
+    """Test print settings entry for the zero stock report gives printer and copies."""
     from app import rpt_zeroitems, store
     store.UTL_OPTIONS.append({"DocID": 999, "OptionOrder": 1, "OptionName": "Zero Stock", "CrptFileName": "RptZBItem.rpt",
                               "DirectPrinterName": "HP Office", "NoOfCopies": 2, "InActive": "N"})

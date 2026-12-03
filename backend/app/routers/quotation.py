@@ -24,12 +24,14 @@ class QuotationIn(BaseModel):
 
 
 def _use(user: dict) -> None:
+    """Use."""
     if not can_use(user, "Quotation"):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to use Quotation")
 
 
 @router.get("")
 def list_quotations(from_date: date, to_date: date, user: dict = Depends(get_current_user)):
+    """List quotations."""
     _use(user)
     if to_date < from_date:
         raise HTTPException(422, "The To date is before the From date")
@@ -38,12 +40,14 @@ def list_quotations(from_date: date, to_date: date, user: dict = Depends(get_cur
 
 @router.get("/{qid}")
 def get_quotation(qid: int, user: dict = Depends(get_current_user)):
+    """Get quotation."""
     _use(user)
     return quotation.get_quotation(qid)
 
 
 @router.post("", status_code=201)
 def create_quotation(body: QuotationIn, user: dict = Depends(get_current_user)):
+    """Create quotation."""
     if not has_right(user, "add", "Quotation"):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to add Quotation")
     return quotation.create_quotation(body, user["user"])
@@ -51,6 +55,7 @@ def create_quotation(body: QuotationIn, user: dict = Depends(get_current_user)):
 
 @router.put("/{qid}")
 def update_quotation(qid: int, body: QuotationIn, user: dict = Depends(get_current_user)):
+    """Update quotation."""
     if not has_right(user, "edit", "Quotation"):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to edit Quotation")
     return quotation.update_quotation(qid, body, user["user"])
@@ -58,6 +63,7 @@ def update_quotation(qid: int, body: QuotationIn, user: dict = Depends(get_curre
 
 @router.post("/{qid}/cancel")
 def cancel_quotation(qid: int, user: dict = Depends(get_current_user)):
+    """Cancel quotation."""
     if not has_right(user, "delete", "Quotation"):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to cancel Quotation")
     return quotation.cancel_quotation(qid, user["user"])

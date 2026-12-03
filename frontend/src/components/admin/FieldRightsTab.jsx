@@ -18,8 +18,10 @@ const MASTER_NAMES = {
   'sales-counters': 'Sales Counter Master', 'sales-persons': 'Sales Person Master', dashboard: 'Dashboard',
   ...Object.fromEntries(SIMPLE_MASTERS.map(m => [m.path, m.title])),
 };
+/** Caption. */
 const caption = (f) => f.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 
+/** Renders the field rights tab component. */
 export default function FieldRightsTab({ roles }) {
   const choices = roles.filter(r => r.name !== ADMIN_ROLE);
   const [data, setData] = useState(null);
@@ -34,6 +36,7 @@ export default function FieldRightsTab({ roles }) {
   useEffect(() => { load(); }, [load]);
 
   const current = draft ?? data?.roles[role] ?? {};
+  /** Set mode. */
   const setMode = (f, mode) => {
     const next = { ...current, [master]: { ...(current[master] ?? {}) } };
     if (mode === 'normal') delete next[master][f];
@@ -41,6 +44,7 @@ export default function FieldRightsTab({ roles }) {
     setDraft(next);
   };
 
+  /** Save. */
   const save = async () => {
     if (!role) return;
     const body = { masters: current };

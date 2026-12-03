@@ -3,6 +3,7 @@ from app import schema_meta as sm
 
 
 def col(name, type_="varchar", length=50, nullable=True, identity=False, scale=0):
+    """Col."""
     return {"name": name, "type": type_, "max_length": length, "precision": 0, "scale": scale, "is_nullable": nullable,
             "is_identity": identity, "is_computed": False, "column_id": 1}
 
@@ -13,11 +14,13 @@ HDR = [col("ID", "int", 4, False, True), col("ITEMNAME", "varchar", 60, False), 
 
 
 def row(code, order, **kw):
+    """Row."""
     return {"FldCode": code, "FldCaption": code.title(), "FldSection": "Header", "FldOrderBy": order, "FldDataType": "Text",
             "FldDataWidth": 20, **kw}
 
 
 def test_designer_fields_follow_order_and_flags():
+    """Test designer fields follow order and flags."""
     rows = [row("ROL", 20, FldDataType="Numeric", FldNumDecimals=3, FldBlnMandatory="Y"), row("ITEMNAME", 10, FLdBlnHide="Y")]
     s = sm.build_screen(DOC, rows, HDR, [])
     designer = [f for f in s["fields"] if not f["standard"]]
@@ -27,6 +30,7 @@ def test_designer_fields_follow_order_and_flags():
 
 
 def test_column_added_to_the_table_appears_and_audit_ones_are_hidden():
+    """Test column added to the table appears and audit ones are hidden."""
     s = sm.build_screen(DOC, [row("ROL", 20)], HDR, [])
     by = {f["code"]: f for f in s["fields"]}
     assert by["NEWCOL"]["standard"] and by["NEWCOL"]["width"] == 30 and not by["NEWCOL"]["hidden"]
@@ -35,11 +39,13 @@ def test_column_added_to_the_table_appears_and_audit_ones_are_hidden():
 
 
 def test_column_dropped_from_the_table_disappears():
+    """Test column dropped from the table disappears."""
     s = sm.build_screen(DOC, [row("GONE", 5), row("ROL", 20)], HDR, [])
     assert "GONE" not in {f["code"] for f in s["fields"]}
 
 
 def test_caption_override_and_conditional_rule():
+    """Test caption override and conditional rule."""
     rows = [row("ROL", 20, FLdBlnHide="Y", FldHideCompareVal="#ITEMNAME#", FldHideOperator="=", FldHideWithVal="X")]
     s = sm.build_screen(DOC, rows, HDR, [], {"rol": "Re-order level"})
     f = next(f for f in s["fields"] if f["code"] == "ROL")
@@ -48,11 +54,13 @@ def test_caption_override_and_conditional_rule():
 
 
 def test_table_name_is_never_unsafe():
+    """Test table name is never unsafe."""
     assert sm._safe("MstITEM; DROP TABLE x") == ""
     assert sm._safe("MstITEM") == "MstITEM"
 
 
 def test_clean_extras_converts_drops_and_keeps_defaults(monkeypatch):
+    """Test clean extras converts drops and keeps defaults."""
     cols = [col("ID", "int", 4, False, True), col("QTY", "int", 4, True), col("NOTE", "varchar", 5, True),
             col("WHEN", "datetime", 8, True), col("DUEDATE", "date", 3, False), col("TS", "timestamp", 8, False),
             col("QOH2", "int", 4, True)]
@@ -68,6 +76,7 @@ def test_clean_extras_converts_drops_and_keeps_defaults(monkeypatch):
 
 
 def test_review_flags_what_an_administrator_should_look_at():
+    """Test review flags what an administrator should look at."""
     rows = [row("ITEMNAME", 10, FldBlnMandatory="Y", FLdBlnHide="Y"), row("ITEMNAME", 11), row("GONE", 12),
             row("ID", 13, FldBlnMandatory="Y"), row("NEWCOL", 14, FldDataWidth=99),
             row("ROL", 15, FldDataType="Numeric", FldNumDecimals=2, FldFormula="#A#*2")]
@@ -84,5 +93,6 @@ def test_review_flags_what_an_administrator_should_look_at():
 
 
 def test_review_of_a_clean_screen_has_no_warnings():
+    """Test review of a clean screen has no warnings."""
     msgs = sm.review(DOC, [row("ITEMNAME", 10), row("ROL", 20, FldDataType="Numeric")], HDR, [], "items")
     assert not [m for m in msgs if m["level"] in ("error", "warn")]

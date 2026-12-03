@@ -17,10 +17,12 @@ _state: dict = {"state": "idle", "file": "", "network_file": "", "message": "", 
 
 
 def status() -> dict:
+    """Status."""
     return dict(_state)
 
 
 def _setting(name: str) -> str:
+    """Setting."""
     rows = db.fetchall("SELECT SetValue FROM dbo.UtlGSettings WHERE UPPER(LTRIM(RTRIM(SetGroup))) = 'DATABASE' AND UPPER(LTRIM(RTRIM(SetName))) = ?", (name.upper(),))
     return str(rows[0]["SetValue"]).strip() if rows and rows[0]["SetValue"] else ""
 
@@ -42,6 +44,7 @@ def start() -> dict:
 
 
 def _run(name: str, target: str) -> None:
+    """Run."""
     conn = None
     try:
         s = db.settings()

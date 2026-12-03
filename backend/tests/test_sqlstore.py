@@ -16,9 +16,11 @@ class FakeCursor:
     bills: set = set()   # SINVNOs "inserted" so far (a later SELECT SINVID finds them)
 
     def __init__(self, log, fail_on=None):
+        """Init."""
         self.log, self.fail_on, self.last, self.params = log, fail_on, "", ()
 
     def execute(self, sql, params=()):
+        """Execute."""
         if self.fail_on and self.fail_on in sql:
             raise RuntimeError("simulated SQL Server error")
         self.log.append((sql, params))
@@ -28,9 +30,11 @@ class FakeCursor:
         return 0   # no row updated: upserts insert
 
     def execute_raw(self, sql):
+        """Execute raw."""
         return self.execute(sql)
 
     def fetchone(self):
+        """Fetchone."""
         if "OUTPUT INSERTED" in self.last or "MAX(" in self.last:
             return (1,)
         if "ITEMID, UOMID FROM dbo.MstITEM" in self.last:
@@ -42,6 +46,7 @@ class FakeCursor:
 
 class FakeMeta(dict):
     def get(self, key, default=None):
+        """Get."""
         return {"name": key, "type": "varchar", "max_length": -1, "is_identity": 0, "is_computed": 0,
                 "is_nullable": 1, "has_default": 1}
 
@@ -60,6 +65,7 @@ def sql(monkeypatch):
 
     @contextmanager
     def transaction():
+        """Transaction."""
         yield FakeCursor(log, state["fail_on"])
     monkeypatch.setattr(db, "transaction", transaction)
     monkeypatch.setattr(db, "is_db_available", lambda: True)
@@ -72,16 +78,19 @@ def sql(monkeypatch):
 
 
 def _tables(log, verb="INSERT INTO"):
+    """Tables."""
     return [s.split(verb, 1)[1].split("(", 1)[0].strip() for s, _ in log if s.lstrip().startswith(verb)]
 
 
 async def _sell(client, qty=2):
+    """Sell."""
     return await client.post("/transactions/sales-invoice", json={
         "date": TODAY, "counter": "counter10", "customer": "CASH", "payment_type": "CASH", "salesperson": "GURU",
         "lines": [{"item_code": "VIN-750", "cases": 0, "bottles": qty}]})
 
 
 def test_prefix_of_a_document_number():
+    """Test prefix of a document number."""
     assert sqlstore._prefix("26/c10-0083718") == "c10"
     assert sqlstore._prefix("26/PB-0000001") == "PB"
     assert sqlstore._prefix("2600202") == "" and sqlstore._prefix("26CSE00001") == "CSE" and sqlstore._print_no("2600202") == "26//00202" and sqlstore._print_no("26/c10-0000001") == "26/c10-0000001"
@@ -89,6 +98,7 @@ def test_prefix_of_a_document_number():
 
 
 def test_fit_cuts_strings_to_the_column_and_drops_unknown_columns(monkeypatch):
+    """Test fit cuts strings to the column and drops unknown columns."""
     monkeypatch.setitem(sqlstore._cols, "X", {
         "name": {"name": "Name", "type": "varchar", "max_length": 5, "is_identity": 0, "is_computed": 0},
         "id": {"name": "ID", "type": "int", "max_length": 4, "is_identity": 1, "is_computed": 0},
@@ -97,6 +107,7 @@ def test_fit_cuts_strings_to_the_column_and_drops_unknown_columns(monkeypatch):
 
 
 async def test_a_sale_is_written_in_legacy_format_with_its_stock_row(client, sql):
+    """Test a sale is written in legacy format with its stock row."""
     log, _ = sql
     res = await _sell(client)
     assert res.status_code == 201, res.text
@@ -111,6 +122,7 @@ async def test_a_sale_is_written_in_legacy_format_with_its_stock_row(client, sql
 
 
 async def test_only_what_changed_is_written_again(client, sql):
+    """Test only what changed is written again."""
     log, _ = sql
     doc_no = (await _sell(client)).json()["doc_no"]
     log.clear()
@@ -125,6 +137,7 @@ async def test_only_what_changed_is_written_again(client, sql):
 
 
 async def test_a_failed_save_answers_503_and_reloads(client, sql, monkeypatch):
+    """Test a failed save answers 503 and reloads."""
     log, state = sql
     reloaded = []
     monkeypatch.setattr(sqlstore, "reload", lambda: reloaded.append(True))
@@ -135,6 +148,7 @@ async def test_a_failed_save_answers_503_and_reloads(client, sql, monkeypatch):
 
 
 async def test_without_a_database_nothing_is_written(client, monkeypatch):
+    """Test without a database nothing is written."""
     calls = []
     monkeypatch.setattr(db, "transaction", lambda: calls.append(1))
     assert (await _sell(client)).status_code == 201
@@ -146,17 +160,21 @@ async def test_without_a_database_nothing_is_written(client, monkeypatch):
 class _Cur:
     """A cursor that answers 'SELECT TOP 1 <id>' with a row id (or nothing) and records every statement."""
     def __init__(self, found=None, used_by=None):
+        """Init."""
         self.log, self.found, self.used_by, self.last = [], found, used_by or (), ""
 
     def execute(self, sql, params=()):
+        """Execute."""
         self.log.append((sql, params))
         self.last = sql
         return 1
 
     def execute_raw(self, sql):
+        """Execute raw."""
         return self.execute(sql)
 
     def fetchone(self):
+        """Fetchone."""
         if any(k in self.last.upper() for k in ("TOP 1 [CUSTID]", "TOP 1 [ITEMID]", "TOP 1 [USERID]")):
             return (7,) if self.found else None
         if any(t in self.last for t in self.used_by):
@@ -165,11 +183,13 @@ class _Cur:
 
 
 def _update_columns(cur):
+    """Update columns."""
     sql = next(s for s, _ in cur.log if s.startswith("UPDATE"))
     return sql.split("SET", 1)[1].split("WHERE", 1)[0].lower()   # FakeMeta lower-cases the column names
 
 
 def test_editing_a_customer_leaves_the_columns_the_loader_never_read(monkeypatch):
+    """Test editing a customer leaves the columns the loader never read."""
     monkeypatch.setattr(sqlstore, "_meta", lambda table: FakeMeta())
     cur = _Cur(found=True)
     # db_store.load_customers fills name, mobile, loyalty_card_no, send_sms and points: nothing about City/GSTNO/InActive.
@@ -180,6 +200,7 @@ def test_editing_a_customer_leaves_the_columns_the_loader_never_read(monkeypatch
 
 
 def test_a_users_first_web_login_does_not_wipe_the_desktop_profile(monkeypatch):
+    """Test a users first web login does not wipe the desktop profile."""
     monkeypatch.setattr(sqlstore, "_meta", lambda table: FakeMeta())
     cur = _Cur(found=True)
     # db_store.load_users fills only full_name and active (plus the web's own fields, which have no column).
@@ -190,6 +211,7 @@ def test_a_users_first_web_login_does_not_wipe_the_desktop_profile(monkeypatch):
 
 
 def test_a_master_that_old_bills_use_cannot_be_deleted(monkeypatch):
+    """Test a master that old bills use cannot be deleted."""
     monkeypatch.setattr(sqlstore, "_meta", lambda table: FakeMeta())
     cur = _Cur(found=True, used_by=("TrnDtlSINV",))
     with pytest.raises(ValueError, match="TrnDtlSINV"):

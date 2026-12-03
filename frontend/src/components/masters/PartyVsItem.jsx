@@ -25,10 +25,13 @@ const WORDS = {
   customers: { title: 'Customer Vs Item Master', party: 'Customer', master: 'Customer Master', load: getCustomers },
   suppliers: { title: 'Supplier Vs Item Master', party: 'Supplier', master: 'Supplier Master', load: getSuppliers },
 };
+/** Blank. */
 const blank = () => ({ item_code: '', item_name: '', uom: '', rate: '', eff_from: '', eff_to: '', remarks: '' });
+/** Is empty. */
 const isEmpty = (r) => !r.item_code.trim();
 
 // The exe's Import Item Details window: file with ItemCode, Rate; every row is checked (code empty / does not exist / listed twice) and errors show in red.
+/** Renders the import dialog component. */
 function ImportDialog({ items, existing, onClose, onTransfer }) {
   const [rows, setRows] = useState(null);
   const [mode, setMode] = useState('append');
@@ -37,6 +40,7 @@ function ImportDialog({ items, existing, onClose, onTransfer }) {
   const { confirm, dialog } = useConfirm();
   const byCode = useMemo(() => new Map(items.map(i => [i.code.toUpperCase(), i])), [items]);
 
+  /** Checked. */
   const checked = (list) => {
     const seen = new Set();
     return list.map(r => {
@@ -51,6 +55,7 @@ function ImportDialog({ items, existing, onClose, onTransfer }) {
     });
   };
 
+  /** Load. */
   const load = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -60,6 +65,7 @@ function ImportDialog({ items, existing, onClose, onTransfer }) {
       const table = await readTableFile(file);
       const head = (table[0] ?? []).slice(0, 2).map(h => h.trim().toUpperCase()).join(',');
       if (head !== 'ITEMCODE,RATE') { setRows(null); return setProblem('Please select the valid template'); }
+      /** Col. */
       const col = (n) => (table[0] ?? []).findIndex(h => h.trim().toLowerCase() === n);
       const list = table.slice(1).filter(r => `${r[0] ?? ''}${r[1] ?? ''}`.trim() !== '').map(r => ({
         ...blank(), item_code: r[0] ?? '', rate: String(r[1] ?? '').trim(), eff_from: (r[col('from')] ?? '').trim(), eff_to: (r[col('to')] ?? '').trim(), remarks: (r[col('remarks')] ?? '').trim() }));
@@ -69,6 +75,7 @@ function ImportDialog({ items, existing, onClose, onTransfer }) {
   };
 
   const errors = (rows ?? []).filter(r => r.err);
+  /** Remove errors. */
   const removeErrors = async () => {
     if (!(await confirm('Do you want to Remove ALL Erroneous Records ?'))) return;
     const bad = rows.filter(r => r.err);
@@ -77,6 +84,7 @@ function ImportDialog({ items, existing, onClose, onTransfer }) {
       downloadXls('Errorneous_Records', 'Errorneous Records', '', [{ key: 'item_code', label: 'ItemCode' }, { key: 'rate', label: 'Rate' }, { key: 'err', label: 'Error Record' }], bad);
     }
   };
+  /** Transfer. */
   const transfer = () => {
     if (!rows?.length) return setProblem('No records found in the selected excel file!');
     if (errors.length) return setProblem('Please Remove Errorneous Data!!');
@@ -84,6 +92,7 @@ function ImportDialog({ items, existing, onClose, onTransfer }) {
     toastStore.add('ok', ' Item Details Imported Successfully!');
     onClose();
   };
+  /** Template. */
   const template = () => downloadXlsRows('Template', [['ItemCode', 'Rate']]);
   void existing;
 
@@ -124,6 +133,7 @@ function ImportDialog({ items, existing, onClose, onTransfer }) {
   );
 }
 
+/** Renders the party vs item component. */
 function PartyVsItem({ party }) {
   const w = WORDS[party];
   const [parties, setParties] = useState([]);
@@ -146,6 +156,7 @@ function PartyVsItem({ party }) {
   }, [w, party]);
 
   const byCode = useMemo(() => new Map(items.map(i => [i.code.toLowerCase(), i])), [items]);
+  /** Name of. */
   const nameOf = (c) => byCode.get(String(c).trim().toLowerCase())?.name ?? '';
 
   // the pick list: ask the server, as the exe's list does, a moment after typing stops
@@ -157,6 +168,7 @@ function PartyVsItem({ party }) {
     return () => clearTimeout(t);
   }, [pick?.q, party]);
 
+  /** Load. */
   const load = async () => {
     if (!code) return setProblem(`Please Select ${w.party}`);
     setProblem('');
@@ -167,16 +179,20 @@ function PartyVsItem({ party }) {
     } catch (e) { setProblem(errorText(e)); }
   };
 
+  /** Edit. */
   const edit = (i, patch) => { setRows(rs => rs.map((r, j) => (j === i ? { ...r, ...patch } : r))); setDirty(true); };
+  /** Type item. */
   const typeItem = (i, text) => {
     edit(i, { item_code: text, item_name: '', uom: '' });
     setPick({ row: i, q: text, list: [], idx: 0 });
   };
+  /** Choose. */
   const choose = (i, it) => {
     edit(i, { item_code: it.item_code, item_name: it.item_name, uom: it.uom });
     setPick(null);
     setTimeout(() => document.getElementById(`pv-rate-${i}`)?.focus(), 0);
   };
+  /** Item key. */
   const itemKey = (i, e) => {
     if (pick?.row === i && pick.list.length) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setPick(p => ({ ...p, idx: Math.min(p.idx + 1, p.list.length - 1) })); return; }
@@ -191,7 +207,9 @@ function PartyVsItem({ party }) {
       setProblem(''); choose(i, { item_code: it.code, item_name: it.name, uom: it.uom });
     }
   };
+  /** Add. */
   const add = () => { setRows(rs => [...(rs ?? []), blank()]); setDirty(true); setTimeout(() => document.getElementById(`pv-item-${(rows?.length ?? 0)}`)?.focus(), 0); };
+  /** Remove current. */
   const removeCurrent = async () => {
     const r = rows?.[cur];
     if (!r) return;
@@ -201,12 +219,14 @@ function PartyVsItem({ party }) {
     toastStore.add('ok', 'Click on save to update new item list');
   };
 
+  /** Export xl. */
   const exportXl = () => {
     if (!rows?.some(r => r.item_code.trim())) return;
     downloadXls(`${w.title.replace(/\s+/g, '_')}_${code}`, w.title, code, [{ key: 'item_code', label: 'Item Code' }, { key: 'item_name', label: 'Item Name' }, { key: 'uom', label: 'UOM' },
       { key: 'rate', label: 'Rate' }, { key: 'eff_from', label: 'From' }, { key: 'eff_to', label: 'To' }, { key: 'remarks', label: 'Remarks' }], rows);
   };
 
+  /** Validate. */
   const validate = (list) => {
     if (!code) return `${w.party} Name should not be blank!!`;
     if (!list.length) return 'Details section should not be Empty....';
@@ -222,6 +242,7 @@ function PartyVsItem({ party }) {
     return '';
   };
 
+  /** Save. */
   const save = async () => {
     if (!rows || !canEdit) return;
     const list = rows.filter(r => !isEmpty(r));   // the exe drops the empty rows first
@@ -238,11 +259,13 @@ function PartyVsItem({ party }) {
     } catch (e) { setProblem(errorText(e)); }
   };
 
+  /** Cancel. */
   const cancel = async () => {
     if (dirty && !(await confirm('Throw away the changes?'))) return;
     setRows(null); setDirty(false); setProblem(''); setPick(null);
   };
 
+  /** Transfer. */
   const transfer = (list, append) => {
     setRows(rs => {
       const keep = append ? (rs ?? []).filter(r => !isEmpty(r)) : [];
@@ -330,6 +353,8 @@ function PartyVsItem({ party }) {
   );
 }
 
+/** Renders the customer vs item component. */
 export const CustomerVsItem = () => <PartyVsItem party="customers" />;
+/** Renders the supplier vs item component. */
 export const SupplierVsItem = () => <PartyVsItem party="suppliers" />;
 export default PartyVsItem;

@@ -26,23 +26,28 @@ DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 MAX_PAGES = 10
 TEXT_PER_PAGE = 200   # fewer characters than this per page on average: treat the PDF as a scan
 TIMEOUT = 90
+PICK_TIMEOUT = 30   # the optional second call must not stretch a /parse past what a proxy or browser will wait for
 
 
 def api_key() -> str:
+    """Api key."""
     return (os.environ.get("OPENROUTER_API_KEY") or os.environ.get("Open_Router_API_KEY") or "").strip()
 
 
 def model() -> str:
+    """Model."""
     return (os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL).strip()
 
 
 def configured() -> bool:
+    """Configured."""
     return bool(api_key())
 
 
 # ---------- what the model must return ----------
 
 def _num(v) -> float:
+    """Num."""
     if v is None or v == "":
         return 0.0
     if isinstance(v, (int, float)):
@@ -72,11 +77,13 @@ class BillLine(BaseModel):
     @field_validator("sl_no", "aroed_per_bottle", "pack_ml", "cases", "bottles", "total_bottles", "bottles_per_case", "rate_per_bottle", "rate_per_case", "amount", mode="before")
     @classmethod
     def _n(cls, v):
+        """N."""
         return _num(v)
 
     @field_validator("description", "brand", "hsn", mode="before")
     @classmethod
     def _s(cls, v):
+        """S."""
         return "" if v is None else str(v).strip()
 
 
@@ -93,11 +100,13 @@ class BillHeader(BaseModel):
     @field_validator("invoice_value", "tcs", "cess", mode="before")
     @classmethod
     def _n(cls, v):
+        """N."""
         return _num(v)
 
     @field_validator("supplier_name", "supplier_gstin", "invoice_no", "invoice_date", mode="before")
     @classmethod
     def _s(cls, v):
+        """S."""
         return "" if v is None else str(v).strip()
 
 
@@ -176,7 +185,8 @@ def _pdf_parts(pdf: bytes) -> tuple[str, list[str], list[str]]:
         doc.close()
 
 
-def _ask(messages: list[dict], json_mode: bool = True) -> str:
+def _ask(messages: list[dict], json_mode: bool = True, timeout: float = TIMEOUT) -> str:
+    """Ask."""
     key = api_key()
     if not key:
         raise HTTPException(503, "AI import is not set up: add OPENROUTER_API_KEY to backend/.env and restart the backend")
@@ -184,7 +194,7 @@ def _ask(messages: list[dict], json_mode: bool = True) -> str:
     if json_mode:
         body["response_format"] = {"type": "json_object"}
     try:
-        res = httpx.post(URL, json=body, timeout=TIMEOUT,
+        res = httpx.post(URL, json=body, timeout=timeout,
                          headers={"Authorization": f"Bearer {key}", "X-Title": "vLQMS Purchase Import"})
     except httpx.HTTPError as exc:
         logger.warning("OpenRouter call failed: %s", type(exc).__name__)
@@ -282,7 +292,7 @@ def pick(lines: list[dict]) -> dict[int, str | None]:
               "Answer ONLY JSON: {\"picks\": [{\"index\": <line index>, \"code\": \"<candidate code or empty if none fits>\"}]}\n\n"
               + json.dumps(lines, ensure_ascii=False))
     try:
-        data = _json_from(_ask([{"role": "user", "content": prompt}]))
+        data = _json_from(_ask([{"role": "user", "content": prompt}], timeout=PICK_TIMEOUT))
     except HTTPException:
         return {}
     out: dict[int, str | None] = {}

@@ -3,12 +3,14 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LookupSelect from './LookupSelect'
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 const ROWS = [{ value: 1, label: '1000ML' }, { value: 2, label: '180ML' }, { value: 3, label: '750ML' }, { value: 4, label: '2' }]
 
 beforeEach(() => { vi.stubGlobal('fetch', vi.fn(async () => json(ROWS))) })
 afterEach(() => vi.unstubAllGlobals())
 
+/** Labels. */
 const labels = () => screen.getAllByRole('option').map(o => o.textContent).filter(Boolean)
 
 describe('LookupSelect order', () => {

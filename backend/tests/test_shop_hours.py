@@ -6,10 +6,12 @@ from app import shop_hours, store
 
 
 def _utc(local: str) -> datetime:   # a time in India, as UTC
+    """Utc."""
     return datetime.fromisoformat(local).replace(tzinfo=timezone.utc) - timedelta(minutes=330)
 
 
 def test_open_between_ten_and_ten_every_day():
+    """Test open between ten and ten every day."""
     for day in ("2026-10-05", "2026-10-04"):   # a Monday and a Sunday
         assert shop_hours.status(_utc(f"{day}T10:00"))["open_now"] is True
         assert shop_hours.status(_utc(f"{day}T21:59"))["open_now"] is True
@@ -20,6 +22,7 @@ def test_open_between_ten_and_ten_every_day():
 
 
 def test_closed_all_day_on_a_holiday(monkeypatch):
+    """Test closed all day on a holiday."""
     monkeypatch.setitem(store.HOLIDAYS, "2026-10-05", {"code": "2026-10-05", "name": "Gandhi Jayanti"})
     out = shop_hours.status(_utc("2026-10-05T12:00"))
     assert out["open_now"] is False and out["holiday"] == "Gandhi Jayanti" and "Gandhi Jayanti" in out["today"]
@@ -27,6 +30,7 @@ def test_closed_all_day_on_a_holiday(monkeypatch):
 
 
 def test_the_timings_can_be_changed_in_env(monkeypatch):
+    """Test the timings can be changed in env."""
     monkeypatch.setenv("SHOP_OPEN_TIME", "09:00")
     monkeypatch.setenv("SHOP_CLOSE_TIME", "23:30")
     assert shop_hours.status(_utc("2026-10-05T09:00"))["open_now"] is True
@@ -37,6 +41,7 @@ def test_the_timings_can_be_changed_in_env(monkeypatch):
 
 
 async def test_company_hours_endpoint(client):
+    """Test company hours endpoint."""
     res = await client.get("/company/hours")
     assert res.status_code == 200 and res.json()["open_now"] in (True, False)
 
@@ -45,6 +50,7 @@ EMBED = "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3888"
 
 
 async def test_the_map_is_kept_as_the_pasted_frame_link(client):
+    """Test the map is kept as the pasted frame link."""
     body = {**(await client.get("/masters/company")).json()}
     body.pop("fin_years", None)
     iframe = f'<iframe src="{EMBED}" width="600" height="450" style="border:0;" loading="lazy"></iframe>'

@@ -40,16 +40,19 @@ _DUMMY_HASH = passwords.hash_password("not-a-real-password-1")
 
 @app.exception_handler(Unavailable)
 async def _unavailable(request: Request, exc: Unavailable):
+    """Unavailable."""
     return JSONResponse({"detail": str(exc)}, status_code=503)
 
 
 @app.on_event("startup")
 def _startup() -> None:
+    """Startup."""
     config.connect()
 
 
 @app.middleware("http")
 async def limit_body_and_headers(request: Request, call_next):
+    """Limit body and headers."""
     length = request.headers.get("content-length")
     if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
         return JSONResponse({"detail": "The push is too large"}, status_code=413)
@@ -63,6 +66,7 @@ async def limit_body_and_headers(request: Request, call_next):
 
 @app.get("/")
 def health():
+    """Health."""
     return {"service": "vLQMS central", "store": config.REPO.kind}
 
 
@@ -80,6 +84,7 @@ class StockPush(BaseModel):
 
 @app.post("/sync")
 def sync_day(body: DayPush, client: dict = Depends(auth.pushing_client)):
+    """Sync day."""
     if body.day > date.today() + timedelta(days=1):   # a day of slack for clocks and time zones
         raise HTTPException(422, "That day hasn't come yet")
     try:
@@ -93,6 +98,7 @@ def sync_day(body: DayPush, client: dict = Depends(auth.pushing_client)):
 
 @app.post("/sync/stock")
 def sync_stock(body: StockPush, client: dict = Depends(auth.pushing_client)):
+    """Sync stock."""
     try:
         rows = T.clean_stock(body.items)
         config.REPO.replace_stock(client["id"], rows)
@@ -121,6 +127,7 @@ def transport_key():
 
 @app.post("/auth/login")
 def login(body: LoginIn, request: Request):
+    """Login."""
     name = body.user.strip().upper()
     password = secure_fields.decrypt(body.password, "login")
     user_key, addr_key = f"user:{name}", f"addr:{auth.address(request)}"
@@ -138,6 +145,7 @@ def login(body: LoginIn, request: Request):
 
 @app.post("/auth/change-password")
 def change_password(body: ChangePasswordIn, request: Request, user: dict = Depends(auth.signed_in_user)):
+    """Change password."""
     current = secure_fields.decrypt(body.current_password, "current", "Current password") or ""
     new = secure_fields.decrypt(body.new_password, "new", "New password") or ""
     user_key, addr_key = f"user:{user['user']}", f"addr:{auth.address(request)}"
@@ -156,6 +164,7 @@ def change_password(body: ChangePasswordIn, request: Request, user: dict = Depen
 
 @app.get("/auth/me")
 def me(user: dict = Depends(auth.signed_in_user)):
+    """Me."""
     return {"user": user["user"], "role": user["role"], "must_change": user["must_change"]}
 
 
@@ -174,6 +183,7 @@ def _clients(user: dict, code: str | None) -> list[dict]:
 
 @app.get("/clients")
 def clients(user: dict = Depends(auth.current_user)):
+    """Clients."""
     return _clients(user, None)
 
 
@@ -273,6 +283,7 @@ def stock(q: str = Query("", max_length=60), client: str | None = None, limit: i
 
 @app.get("/indents")
 def indents(day: date, client: str | None = None, user: dict = Depends(auth.current_user)):
+    """Indents."""
     shops = _clients(user, client)
     by_id = {c["id"]: c for c in shops}
     rows = config.REPO.day_rows(list(by_id), day.isoformat())

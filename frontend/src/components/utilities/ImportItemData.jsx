@@ -31,9 +31,12 @@ const COLUMNS = [
 // The server names a wrong cell by the item field; the grid's extra columns are keyed by their database column.
 const FIELD_OF = { PKGITEM: 'pkg_item', NONSTKABLE: 'non_stockable' };
 // Is this cell one the server's check refused?
+/** Is wrong. */
 const isWrong = (r, c) => r.fields.includes(c[2]) || r.fields.includes(FIELD_OF[c[2]]);
+/** Value of. */
 const valueOf = (record, [, where, key]) => String((where === 'x' ? record.extras[key] : record.row[key]) ?? '');
 
+/** Renders the import item data component. */
 export default function ImportItemData() {
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);       // [{ record: { row, extras }, error }]
@@ -46,12 +49,14 @@ export default function ImportItemData() {
 
   const errors = rows.filter(r => r.error);
 
+  /** Pick. */
   const pick = (e) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (f) { setFile(f); setProblem(''); }
   };
 
+  /** Load. */
   const load = async () => {
     if (!file) { setProblem('Please select excel file path..'); picker.current?.click(); return; }
     setProblem(''); setBusy(true);
@@ -69,6 +74,7 @@ export default function ImportItemData() {
     } finally { setBusy(false); }
   };
 
+  /** Template. */
   const template = () => {
     const link = document.createElement('a');
     link.href = `${import.meta.env.BASE_URL}ItemImport_Template.xlsx`;
@@ -76,11 +82,13 @@ export default function ImportItemData() {
     document.body.appendChild(link); link.click(); link.remove();
   };
 
+  /** Remove errors. */
   const removeErrors = async () => {
     if (!(await toastStore.defer('delete', `${errors.length} erroneous record(s) will be removed when this closes.`, 'Cancelled. The records are still listed.'))) return;
     setRows(cur => cur.filter(r => !r.error));
   };
 
+  /** Do import. */
   const doImport = async () => {
     if (!rows.length) return setProblem('There is no data to import. Load the Excel file first.');
     if (errors.length) return setProblem('Importing of data is not allowed until all the data is correct.');
@@ -99,11 +107,13 @@ export default function ImportItemData() {
       .finally(() => setBusy(false));
   };
 
+  /** Export grid. */
   const exportGrid = () => downloadXls('Item_Import', 'Import Item Data From Excel', file?.name ?? '',
     ['Slno', ...COLUMNS.map(c => c[0]), 'Error'].map((l, i) => ({ key: String(i), label: l })),
     rows.map((r, i) => [i + 1, ...COLUMNS.map(c => valueOf(r.record, c)), r.error]),
     rows.map(r => COLUMNS.flatMap((c, n) => (isWrong(r, c) ? [n + 1] : []))));   // the refused cells are painted red in the sheet (column 0 is Slno)
 
+  /** On scroll. */
   const onScroll = (e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) setLimit(l => (l < rows.length ? l + PAGE : l)); };
   useEffect(() => {   // a tall window can hold PAGE rows without a scrollbar: keep adding until it fills or the sheet ends
     const el = grid.current;

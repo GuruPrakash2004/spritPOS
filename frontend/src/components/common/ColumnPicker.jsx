@@ -16,17 +16,20 @@ import { useDialogKeys } from './useDialogKeys';
 
 const small = 'inline-flex items-center gap-1 rounded-full border border-[#E3D9CD] px-3 py-1 text-[11px] font-semibold text-[#70675F] transition hover:bg-[#F3EEE6] disabled:pointer-events-none disabled:opacity-40 dark:border-[#2A2A2A] dark:text-stone-300 dark:hover:bg-[#1C1C1C]';
 
+/** Renders the column picker component. */
 export default function ColumnPicker({ columns, order, visible, defaults, reorder = true, onApply, onClose }) {   // reorder={false}: a fixed template, only ticking
   const titleId = useId();
   const ref = useRef(null);
   useDialogKeys(ref, onClose);
   const byKey = useMemo(() => new Map(columns.map(c => [c.key, c])), [columns]);
+  /** Complete. */
   const complete = (list) => [...list.filter(k => byKey.has(k)), ...columns.map(c => c.key).filter(k => !list.includes(k))];
   const [keys, setKeys] = useState(() => complete(order));
   const [ticked, setTicked] = useState(() => new Set(visible));
   const [current, setCurrent] = useState(keys[0] ?? '');
   const [find, setFind] = useState('');
 
+  /** Move. */
   const move = (how) => setKeys(list => {
     const i = list.indexOf(current);
     if (i < 0) return list;
@@ -35,12 +38,16 @@ export default function ColumnPicker({ columns, order, visible, defaults, reorde
     out.splice(at, 0, current);
     return out;
   });
+  /** Toggle. */
   const toggle = (k) => setTicked(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const shown = keys.filter(k => (byKey.get(k)?.label ?? k).toLowerCase().includes(find.trim().toLowerCase()));
   const index = keys.indexOf(current);
+  /** Apply. */
   const apply = () => { if (ticked.size) onApply({ order: keys, visible: keys.filter(k => ticked.has(k)) }); };
+  /** Reset. */
   const reset = () => { const d = complete(defaults); setKeys([...d]); setTicked(new Set(defaults)); setCurrent(d[0] ?? ''); };
 
+  /** On key down. */
   const onKeyDown = (e) => {
     if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') { e.preventDefault(); apply(); } return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

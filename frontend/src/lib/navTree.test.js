@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { MODULE_GROUPS, NAV_TREE } from './modules'
 
+/** Find. */
 const find = (nodes, label) => {
   for (const n of nodes) {
     if (typeof n === 'string' || n.name) continue
@@ -11,7 +12,9 @@ const find = (nodes, label) => {
   }
   return null
 }
+/** Names. */
 const names = (node) => node.children.map(c => (typeof c === 'string' ? c : c.name ?? c.label))
+/** Leaves. */
 const leaves = (nodes) => nodes.flatMap(n => (typeof n === 'string' ? [n] : n.name ? [n.name] : leaves(n.children ?? [])))
 
 describe('sidebar order (the desktop menu)', () => {

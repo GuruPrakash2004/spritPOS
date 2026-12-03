@@ -26,10 +26,12 @@ DUPLICATE_MINUTES = 10
 
 
 def _returned(doc_no: str) -> bool:
+    """Returned."""
     return any(r.get("against_invoice") == doc_no for r in store.DOCS["sales_return"].values())
 
 
 def _row(d: dict) -> dict:
+    """Row."""
     tot = d.get("totals") or {}
     return {
         "doc_no": d["doc_no"], "date": d["date"], "time": d.get("time", ""),
@@ -43,11 +45,13 @@ def _row(d: dict) -> dict:
 
 
 def _signature(d: dict) -> tuple:
+    """Signature."""
     return (d["date"], d.get("counter"), round(float((d.get("totals") or {}).get("net", 0)), 2),
             tuple(sorted((l.get("item_code"), l.get("qty")) for l in d.get("lines", []))))
 
 
 def _minutes(t: str) -> float | None:
+    """Minutes."""
     try:
         h, m, *s = (int(x) for x in t.split(":"))
         return h * 60 + m + (s[0] / 60 if s else 0)
@@ -56,6 +60,7 @@ def _minutes(t: str) -> float | None:
 
 
 def listing(from_date: date, to_date: date, invoice_no: str | None = None, only_duplicates: bool = False) -> list[dict]:
+    """Listing."""
     saved = [d for d in store.DOCS["sales_invoice"].values() if d.get("status") == "SAVED"]
     if invoice_no and invoice_no.strip():
         # As the desktop (frmUtlDelDupInvoice): an invoice number is matched exactly and the dates are ignored;

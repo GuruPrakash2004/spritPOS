@@ -49,6 +49,7 @@ const POUR_BEADS = [
 
 // The stream as a shape in a 100 x 100 box (the box is stretched down the way to the surface): the mouth at (80, 0),
 // drifting left as it falls, like a parabola, and thinning from about 7 px to 3.5 px as gravity stretches it.
+/** Renders the stream component. */
 const STREAM = (() => {
   const left = [], right = [], mid = [];
   for (let i = 0; i <= 24; i++) {
@@ -66,6 +67,7 @@ const BOTTLE_OUTER = 'M33.5 5H46.5V50C46.5 66 70 72 70 104V212Q70 224 58 224H22Q
 const BOTTLE_INNER = 'M35.5 6H44.5V50C44.5 68 66 74 66 104V210Q66 220 57 220H23Q14 220 14 210V104C14 74 35.5 68 35.5 50Z';
 const LEVEL_FRAME = { transformBox: 'view-box', transformOrigin: '40px 0px' };
 
+/** Renders the pouring bottle component. */
 const PouringBottle = () => (
   <>
     <div className="absolute" style={{ left: POUR_LEFT, top: POUR_TOP }}>
@@ -181,6 +183,7 @@ const WAVE_LAYERS = [
     glow: 0.3, line: 0.9, animation: 'roamingLiquidSlosh3 5.2s ease-in-out infinite alternate' },
 ];
 
+/** Renders the liquid droplet waterfall component. */
 const LiquidDropletWaterfall = () => {
   // All drops are one size; only the column, the fall time and the start delay differ.
   const drops = [
@@ -340,6 +343,7 @@ const LiquidDropletWaterfall = () => {
   );
 };
 
+/** Renders the login component. */
 export default function Login({ onLogin, notice = '' }) {
   const { company } = useCompanyProfile();
   const [user, setUser] = useState('');
@@ -358,6 +362,7 @@ export default function Login({ onLogin, notice = '' }) {
   useEffect(() => { loadPasswordRules().then(r => setOfferRemember(r.show_remember_me)); }, []);
   // One-time Database setup / database offline (backend routers/setup.py).
   const [dbState, setDbState] = useState(null);
+  /** Load db state. */
   const loadDbState = () => getSetupStatus().then(setDbState).catch(() => setDbState(null));
   useEffect(() => { loadDbState(); }, []);
   const [editingDb, setEditingDb] = useState(false);
@@ -385,6 +390,7 @@ export default function Login({ onLogin, notice = '' }) {
     localStorage.setItem('theme', dark ? 'dark' : 'light');
   }, [dark]);
 
+  /** Submit. */
   const submit = (e) => {
     e.preventDefault();
     if (!user.trim() || !password) return setError('Enter user name and password.');

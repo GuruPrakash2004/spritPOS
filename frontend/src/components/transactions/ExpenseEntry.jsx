@@ -16,9 +16,11 @@ import { field, label, money, pageSub, pageTitle, panel, primaryButton, secondar
 import DateInput from '../common/DateInput';
 
 
+/** Blank. */
 const blank = () => ({ ledger: '', amount: '', narration: '' });
 
 // Expense Entry posts amounts against ledgers from Ledger Master; cash expenses reduce the DSR cash balance.
+/** Renders the expense entry component. */
 export default function ExpenseEntry() {
   const [date, setDate] = useState(todayIso());
   const [paidFrom, setPaidFrom] = useState('CASH');
@@ -29,6 +31,7 @@ export default function ExpenseEntry() {
   const [opening, setOpening] = useState(null);   // Day's OP-Balance dialog: { amount } while open
   const { confirm, dialog: confirmDialog } = useConfirm();
   // A row with something on it asks first; an empty row goes without asking.
+  /** Remove row. */
   const removeRow = async (i) => {
     const l = lines[i];
     if ((l.ledger || l.amount || l.narration) && !(await confirm(`Are you sure you want to delete row ${i + 1}${l.amount ? ` (₹ ${l.amount})` : ''}?`))) return;
@@ -47,9 +50,11 @@ export default function ExpenseEntry() {
   const expenseLedgers = ledgers.filter(l => !/cash|bank/i.test(l.group));
   const filled = lines.filter(l => l.ledger);
   const total = filled.reduce((acc, l) => acc + (Number(l.amount) || 0), 0);
+  /** Update. */
   const update = (i, patch) => setLines(lines.map((l, x) => (x === i ? { ...l, ...patch } : l)));
 
   // List → Edit Selected: the saved entry goes onto the screen. Only its expense lines are editable (receipts into the petty cash fund stay as they were).
+  /** Load for edit. */
   const loadForEdit = async (saved) => {
     if (filled.length && !(await confirm(`Open ${saved.doc_no} for editing? What is on the screen is cleared.`))) return;
     const own = (saved.lines ?? []).filter(l => Number(l.amount) > 0);
@@ -59,12 +64,15 @@ export default function ExpenseEntry() {
     setEditing({ no: saved.doc_no });
     setToast({ kind: 'ok', text: `Editing expense ${saved.doc_no}. Save updates it.` });
   };
+  /** New entry. */
   const newEntry = () => { setEditing(null); setLines([blank()]); };
+  /** Stop editing. */
   const stopEditing = async () => {
     if (filled.length && !(await confirm(`Stop editing ${editing.no}? Your changes are thrown away.`))) return;
     newEntry();
   };
 
+  /** Save. */
   const save = async () => {
     if (!filled.length) return setToast({ kind: 'error', text: 'Add at least one expense line.' });
     if (filled.some(l => !(Number(l.amount) > 0))) return setToast({ kind: 'error', text: 'Every line needs an amount above zero.' });
@@ -85,7 +93,9 @@ export default function ExpenseEntry() {
   };
 
   // Day's OP-Balance (legacy frmUtlDaysExpOPBalance): the cash in hand at the start of the chosen date.
+  /** Open opening. */
   const openOpening = () => getExpenseOpening(date).then(r => setOpening({ amount: String(r.amount ?? 0) })).catch(e => setToast({ kind: 'error', text: errorText(e) }));
+  /** Save opening. */
   const saveOpening = async () => {
     const amount = Number(opening.amount);
     if (!(amount >= 0)) return;

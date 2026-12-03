@@ -17,6 +17,7 @@ const KINDS = [
 ];
 const MAX = 100;
 
+/** Renders the pdf generator component. */
 export default function PdfGenerator() {
   const [kind, setKind] = useState(KINDS[0].id);
   const [from, setFrom] = useState(todayIso);
@@ -41,6 +42,7 @@ export default function PdfGenerator() {
     return () => { live = false; };
   }, [kind]);
 
+  /** Load. */
   const load = async () => {
     setProblem(''); setDocs(null);
     try {
@@ -52,8 +54,10 @@ export default function PdfGenerator() {
 
   const q = find.trim().toLowerCase();
   const shown = useMemo(() => (docs ?? []).filter(d => !q || d.doc_no.toLowerCase().includes(q) || String(d.customer ?? d.supplier ?? '').toLowerCase().includes(q)), [docs, q]);
+  /** Toggle. */
   const toggle = (no) => setTicked(cur => { const n = new Set(cur); if (n.has(no)) n.delete(no); else n.add(no); return n; });
 
+  /** Generate. */
   const generate = async () => {
     if (printTypes.length && !printType) return setProblem('Please select Print Type');
     if (!ticked.size) return setProblem('Please select at least one document.');

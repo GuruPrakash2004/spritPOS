@@ -33,13 +33,17 @@ const ItemSearchBox = forwardRef(function ItemSearchBox(
   const open = !closed && matches.length > 0 && (typed || browse);
   const at = Math.min(highlight, shown.length - 1);
 
+  /** Close. */
   const close = () => { setClosed(true); setBrowse(false); };
+  /** Pick. */
   const pick = (item) => { close(); onPick(item); };
+  /** Show. */
   const show = () => {
     if (onBrowse) { onBrowse(); return; }   // the Sales Invoice opens the desktop's "Please Select Item" window instead of a dropdown
     setClosed(false); setBrowse(true); setHighlight(0);
   };
 
+  /** Key down. */
   const keyDown = (e) => {
     if (!open && !typed && e.key === 'ArrowDown' && (listOnArrow || e.altKey)) {
       e.preventDefault();

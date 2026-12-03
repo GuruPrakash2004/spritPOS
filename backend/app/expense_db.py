@@ -11,6 +11,7 @@ from . import accounting, db, db_store, formulas, gsettings, store
 
 
 def create_expense(body, user: str) -> dict:
+    """Create expense."""
     accounting._need("TrnHdrEXP", "TrnDtlEXP", "MstLed")
     gsettings.check_not_frozen(body.date, "This expense entry")
     codes = sorted({l.ledger for l in body.lines})

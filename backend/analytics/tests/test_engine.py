@@ -8,6 +8,7 @@ from tests.fakes import FakeStore
 
 
 def table(n=10, start=1):
+    """Table."""
     t = SheetTable(["ID", "NAME", "AMOUNT", "JOINED", "BANK"], ["n", "s", "n", "d", "s"])
     for i in range(start, start + n):
         t.rows.append([float(i), f"Person {i}", 1000.5 * i, "2026-01-0" + str(i % 9 + 1), f"ACC{i:06d}"])
@@ -15,11 +16,13 @@ def table(n=10, start=1):
 
 
 def make(cipher=None):
+    """Make."""
     store = FakeStore()
     return store, TransferEngine(store, cipher, {"people": ["BANK"]})
 
 
 def test_first_run_is_full_then_unchanged():
+    """Test first run is full then unchanged."""
     store, eng = make()
     r = eng.sync("people", ["ID"], table(), 10, False)
     assert r.ok and r.mode == "full" and "first run" in r.reason
@@ -30,6 +33,7 @@ def test_first_run_is_full_then_unchanged():
 
 
 def test_small_change_is_a_delta():
+    """Test small change is a delta."""
     store, eng = make()
     eng.sync("people", ["ID"], table(40), 40, False)
     t = table(40)
@@ -43,6 +47,7 @@ def test_small_change_is_a_delta():
 
 
 def test_many_changes_rebuild_in_full():
+    """Test many changes rebuild in full."""
     store, eng = make()
     eng.sync("people", ["ID"], table(10), 10, False)
     r = eng.sync("people", ["ID"], table(10, start=100), 10, False)
@@ -50,6 +55,7 @@ def test_many_changes_rebuild_in_full():
 
 
 def test_edit_in_the_sheet_is_repaired():
+    """Test edit in the sheet is repaired."""
     store, eng = make()
     eng.sync("people", ["ID"], table(40), 40, False)
     store.tabs["people"][3][2] = 999999.0          # someone typed over a cell
@@ -58,6 +64,7 @@ def test_edit_in_the_sheet_is_repaired():
 
 
 def test_count_mismatch_leaves_the_sheet_alone():
+    """Test count mismatch leaves the sheet alone."""
     store, eng = make()
     eng.sync("people", ["ID"], table(), 10, False)
     before = [list(r) for r in store.tabs["people"]]
@@ -66,6 +73,7 @@ def test_count_mismatch_leaves_the_sheet_alone():
 
 
 def test_duplicate_keys_are_refused():
+    """Test duplicate keys are refused."""
     store, eng = make()
     t = table(3)
     t.rows.append(list(t.rows[0]))
@@ -74,6 +82,7 @@ def test_duplicate_keys_are_refused():
 
 
 def test_failed_delta_falls_back_to_full():
+    """Test failed delta falls back to full."""
     store, eng = make()
     eng.sync("people", ["ID"], table(40), 40, False)
     store.fail_delta = True
@@ -84,6 +93,7 @@ def test_failed_delta_falls_back_to_full():
 
 
 def test_columns_changed_rebuilds():
+    """Test columns changed rebuilds."""
     store, eng = make()
     eng.sync("people", ["ID"], table(), 10, False)
     t = table()
@@ -93,6 +103,7 @@ def test_columns_changed_rebuilds():
 
 
 def test_secret_column_is_encrypted_and_round_trips():
+    """Test secret column is encrypted and round trips."""
     cipher = SensitiveCipher(os.urandom(64))
     store, eng = make(cipher)
     r = eng.sync("people", ["ID"], table(), 10, False)
@@ -103,6 +114,7 @@ def test_secret_column_is_encrypted_and_round_trips():
 
 
 def test_encrypted_cell_moved_to_another_row_is_caught():
+    """Test encrypted cell moved to another row is caught."""
     cipher = SensitiveCipher(os.urandom(64))
     store, eng = make(cipher)
     eng.sync("people", ["ID"], table(40), 40, False)
@@ -113,6 +125,7 @@ def test_encrypted_cell_moved_to_another_row_is_caught():
 
 
 def test_cipher_matches_softpay_format():
+    """Test cipher matches softpay format."""
     key = bytes(range(64))
     c = SensitiveCipher(key)
     token = c.encrypt("1234", "people\x1fBANK\x1f7")

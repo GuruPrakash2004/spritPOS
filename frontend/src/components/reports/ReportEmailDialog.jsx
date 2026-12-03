@@ -19,6 +19,7 @@ const MAX_RECIPIENTS = 5;
 
 
 
+/** Renders the report email dialog component. */
 export default function ReportEmailDialog({ request, defaultTo, onClose }
 
 ) {
@@ -27,6 +28,7 @@ export default function ReportEmailDialog({ request, defaultTo, onClose }
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
 
+  /** Submit. */
   const submit = async (e) => {
     e.preventDefault();
     const list = to.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean);

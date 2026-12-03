@@ -26,6 +26,7 @@ PEOPLE_VIEW = {"key": "c", "name": "Customers", "charts": [
 
 
 def config(access, views=None):
+    """Config."""
     return {"filters": [{"id": "month", "label": "Month", "type": "month", "columns": {"orders": "order_date"}},
                         {"id": "region", "label": "Region", "column": "region"},
                         {"id": "status", "label": "Status", "columns": {"orders": "status"}}],
@@ -41,6 +42,7 @@ ACCESS = {"minGroup": 3, "subjects": {"orders": "customer_id", "customers": "id"
 
 @pytest.fixture()
 def acc(env):  # noqa: F811
+    """Acc."""
     s, client, sheet = env
     s.dashboard_file.write_text(json.dumps(config(ACCESS)), encoding="utf-8")
     sheetdata._cache.clear()
@@ -51,26 +53,31 @@ def acc(env):  # noqa: F811
 
 
 def as_role(client, *roles, sub="u-" + "x"):
+    """As role."""
     sign_in_as(client, list(roles), sub)
 
 
 def sign_in_as(client, roles, sub):
+    """Sign in as."""
     from tests.test_app import link
     r = client.get("/analytics/auth", params={"t": link(roles, sub=sub)}, follow_redirects=False)
     assert r.status_code == 303
 
 
 def screen(client, view="o", **filters):
+    """Screen."""
     return client.post("/analytics/api/dashboard/screen", headers=HDR, json={"query": {"View": view, "Filters": filters}}).json()
 
 
 def post(client, path, **body):
+    """Post."""
     return client.post("/analytics/api" + path, headers=HDR, json=body).json()
 
 
 # ------------------------------------------------------------ PIN rules
 
 def test_pin_rules(env):  # noqa: F811
+    """Test pin rules."""
     assert pins.problem("12a4") and pins.problem("123") and pins.problem("1111") and pins.problem("1234")
     assert pins.problem("9876") and pins.problem("1212") and pins.problem("1122") and pins.problem("8901")
     assert pins.problem("4719") == ""
@@ -90,6 +97,7 @@ def test_pin_rules(env):  # noqa: F811
 # ------------------------------------------------------------ levels
 
 def test_admin_and_named_see_everything(acc):
+    """Test admin and named see everything."""
     _, client, _ = acc
     r = screen(client)
     assert {c["Title"] for c in r["Charts"]} >= {"Largest order", "Order sizes"} and r["Grids"]
@@ -97,6 +105,7 @@ def test_admin_and_named_see_everything(acc):
 
 
 def test_totals_level_hides_records_and_single_figures(acc):
+    """Test totals level hides records and single figures."""
     _, client, _ = acc
     as_role(client, "VIEWER")
     r = screen(client)
@@ -108,6 +117,7 @@ def test_totals_level_hides_records_and_single_figures(acc):
 
 
 def test_none_level_hides_the_tab(acc):
+    """Test none level hides the tab."""
     _, client, _ = acc
     as_role(client, "GUEST")
     r = screen(client)
@@ -126,6 +136,7 @@ def every_screen(client):
 
 
 def test_small_groups_never_reach_any_total(acc):
+    """Test small groups never reach any total."""
     s, client, sheet = acc
     as_role(client, "VIEWER")
     before = every_screen(client)
@@ -152,6 +163,7 @@ def test_small_groups_never_reach_any_total(acc):
 
 
 def test_groups_of_three_are_counted(acc):
+    """Test groups of three are counted."""
     _, client, _ = acc
     as_role(client, "VIEWER")
     total_viewer = screen(client)["Cards"][1]["Value"]
@@ -163,6 +175,7 @@ def test_groups_of_three_are_counted(acc):
 # ------------------------------------------------------------ columns and confidential details
 
 def test_column_rules_and_locked_cells(acc):
+    """Test column rules and locked cells."""
     _, client, _ = acc
     as_role(client, "MANAGER", sub="m1")
     g = screen(client, view="c")["Grids"][0]
@@ -186,6 +199,7 @@ def test_column_rules_and_locked_cells(acc):
 
 
 def test_pin_unlocks_confidential_columns(acc):
+    """Test pin unlocks confidential columns."""
     _, client, _ = acc
     as_role(client, "MANAGER", sub="m1")
     q = {"View": "c", "Filters": {}}
@@ -204,6 +218,7 @@ def test_pin_unlocks_confidential_columns(acc):
 
 
 def test_confidential_needs_permission_even_with_pin(acc):
+    """Test confidential needs permission even with pin."""
     _, client, _ = acc
     as_role(client, "VIEWER", sub="v2")
     store.add_request("v2", "V", "named:customers", "testing", 4)
@@ -217,6 +232,7 @@ def test_confidential_needs_permission_even_with_pin(acc):
 # ------------------------------------------------------------ requests
 
 def test_request_and_approval(acc):
+    """Test request and approval."""
     _, client, _ = acc
     as_role(client, "VIEWER", sub="v3")
     assert not post(client, "/requests/ask", permission="named:secret_tab", reason="because", hours=4)["Ok"]
@@ -241,6 +257,7 @@ def test_request_and_approval(acc):
 
 
 def test_nobody_decides_their_own_request(acc):
+    """Test nobody decides their own request."""
     _, client, _ = acc
     as_role(client, "MANAGER", sub="m5")
     assert post(client, "/requests/ask", permission="confidential", reason="audit check", hours=1)["Ok"]
@@ -250,6 +267,7 @@ def test_nobody_decides_their_own_request(acc):
 
 
 def test_grants_run_out(acc):
+    """Test grants run out."""
     _, client, _ = acc
     store.add_request("v7", "V", "named:orders", "testing", 1)
     rid = store.pending_requests()[0]["RequestID"]
@@ -261,6 +279,7 @@ def test_grants_run_out(acc):
 
 
 def test_audit_is_admin_only(acc):
+    """Test audit is admin only."""
     _, client, _ = acc
     assert post(client, "/audit")["Items"][-1]["Action"] in ("Transfer started",)
     as_role(client, "MANAGER", sub="m1")
@@ -268,6 +287,7 @@ def test_audit_is_admin_only(acc):
 
 
 def test_access_config_mistakes():
+    """Test access config mistakes."""
     from app.dashboard_config import DashboardConfigError, parse
     with pytest.raises(DashboardConfigError, match="defaultLevel"):
         parse(config({"defaultLevel": "all"}))
@@ -278,6 +298,7 @@ def test_access_config_mistakes():
 
 
 def test_safe_dimensions_keep_more_people_and_stay_safe(acc):
+    """Test safe dimensions keep more people and stay safe."""
     s, client, sheet = acc
     strict = None
     as_role(client, "VIEWER", sub="v8")
@@ -290,6 +311,7 @@ def test_safe_dimensions_keep_more_people_and_stay_safe(acc):
     assert any("Status does not apply" in n for n in r["Notes"])
 
     def left(notes):
+        """Left."""
         n = next((x for x in notes if "left out of the orders" in x), "0 people")
         return int(n.split(", ")[1].split()[0]) if ", " in n else 0
     assert left(screen(client)["Notes"]) < left(strict)

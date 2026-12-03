@@ -29,6 +29,7 @@ _cache: tuple[float, dict] | None = None
 
 
 def reset_cache() -> None:
+    """Reset cache."""
     global _cache
     _cache = None
 
@@ -59,10 +60,12 @@ def settings(max_age: float = 5.0) -> dict:
 
 
 def is_default(st: dict) -> bool:
+    """Is default."""
     return not st["reset"] and not st["counter"] and st["format"] == DEFAULT_FORMAT
 
 
 def _year(key: str) -> str:
+    """Year."""
     m = re.match(r"(\d{4})", str(store.COMPANY.get(key) or ""))
     return m.group(1) if m else ""
 
@@ -84,10 +87,12 @@ def build(st: dict, running: int, counter_prefix: str, on: date) -> str:
 
 
 def _fin_year() -> int:
+    """Fin year."""
     return int(store.FY_PREFIX) if str(store.FY_PREFIX).isdigit() else 0
 
 
 def _same(doc: dict, st: dict, counter: str, on: date) -> bool:
+    """Same."""
     d = str(doc.get("date") or "")
     if doc.get("status") == "HOLD" or not doc.get("inv_cno") or len(d) < 10:
         return False

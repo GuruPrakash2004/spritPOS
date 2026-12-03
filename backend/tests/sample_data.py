@@ -53,6 +53,7 @@ _BRANDS = {b: {"code": b, "name": b} for b in [
 
 
 def _item(code, name, group, brand, pkg, liqtype, mrp, pur, qoh, bpc=12, gst=0.0):
+    """Item."""
     return {
         "code": code, "name": name, "short_name": code, "hsn_code": "2208", "group": group, "brand": brand,
         "liqtype": liqtype, "uom": "BTL", "package": pkg, "bottles_per_case": bpc, "mrp": mrp, "purchase_rate": pur,
@@ -107,6 +108,7 @@ _SALES_PERSONS = {p: {"code": p, "name": p, "active": True} for p in ["GURU", "P
 
 
 def _user(name: str, password: str, role: str) -> dict:
+    """User."""
     return {"user": name, "password_hash": hash_password(password), "role": role, "active": True, "pwv": 1,
             "password_set_on": date.today().isoformat()}
 
@@ -127,6 +129,7 @@ _LAST_PURCHASE = {
 
 
 def _seed_sales_history():
+    """Seed sales history."""
     from datetime import timedelta
     import random
     rng = random.Random(42)  # Deterministic seed

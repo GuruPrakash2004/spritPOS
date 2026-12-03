@@ -1,6 +1,7 @@
 // Minimal CSV reader/writer (handles quoted fields and embedded commas/quotes).
 // Used by the Item Master import and the report "Export CSV" buttons.
 
+/** Parse csv. */
 export function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -26,16 +27,19 @@ export function parseCsv(text) {
   return rows;
 }
 
+/** Escape. */
 const escape = (v) => {
   const s = String(v ?? '');
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+/** To csv. */
 export function toCsv(rows) {
   return rows.map(r => r.map(escape).join(',')).join('\r\n');
 }
 
 // Hand a text file to the browser's download (no server involved).
+/** Download text. */
 export function downloadText(filename, text, type = 'text/csv') {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');

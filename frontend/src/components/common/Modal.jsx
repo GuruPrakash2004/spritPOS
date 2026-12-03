@@ -10,6 +10,7 @@ import { iconButton } from '../../lib/styles';
 import { useDialogKeys } from './useDialogKeys';
 import { useExitGhost } from './useExitGhost';
 
+/** Renders the modal component. */
 export default function Modal({ title, onClose, children, footer, wide = false }
 
 ) {

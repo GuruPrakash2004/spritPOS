@@ -36,9 +36,11 @@ const TONES = {
   danger: 'bg-[#F5E5E2] text-[#823D38] dark:bg-red-500/12 dark:text-red-300',
   info: 'bg-[#F3EEE6] text-[#70675F] dark:bg-stone-500/15 dark:text-stone-300',
 };
+/** Badge. */
 export const badge = (tone = 'neutral') => `inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${TONES[tone]}`;
 
 // Indian-format rupee amount; "—" for a value the server hid from this role (null) or doesn't have.
+/** Money. */
 export const money = (n) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
 
@@ -46,4 +48,5 @@ export const money = (n) =>
 // A field that is both is read-only, so blue wins. `fieldTone(required, readOnly)` gives the text colour classes.
 export const toneMandatory = 'text-red-600 dark:text-red-400';
 export const toneReadonly = 'text-blue-600 dark:text-blue-400';
+/** Field tone. */
 export const fieldTone = (required, readOnly) => (readOnly ? toneReadonly : required ? toneMandatory : '');

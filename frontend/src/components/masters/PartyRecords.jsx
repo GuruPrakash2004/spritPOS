@@ -18,6 +18,7 @@ const TABS = [
   { id: 'activities', title: 'Notes', captions: { Notes: 'Note' } },
 ];
 
+/** Renders the party records component. */
 export default function PartyRecords({ party, code, name, canEdit, onClose }) {
   const [tab, setTab] = useState('contacts');
   const [data, setData] = useState({ columns: [], rows: [] });
@@ -29,18 +30,23 @@ export default function PartyRecords({ party, code, name, canEdit, onClose }) {
   const load = useCallback(() => getPartyRecords(party, code, tab).then(r => { setError(''); setData(r); }).catch(e => setError(errorText(e))), [party, code, tab]);
   useEffect(() => { load(); }, [load]);
 
+  /** Edit. */
   const edit = (i, key, value) => setData(d => ({ ...d, rows: d.rows.map((r, j) => (j === i ? { ...r, [key]: value } : r)) }));
+  /** Add. */
   const add = () => setData(d => ({ ...d, rows: [...d.rows, Object.fromEntries(d.columns.map(c => [c.key, c.type === 'yn' ? false : '']))] }));
+  /** Remove. */
   const remove = async (i) => {
     if (!(await confirm('Are you sure you want to delete this row?'))) return;
     setData(d => ({ ...d, rows: d.rows.filter((_, j) => j !== i) }));
   };
 
+  /** Save. */
   const save = async () => {
     setError('');
     if (!(await toastStore.defer('ok', `The ${spec.title.toLowerCase()} of ${name || code} will be saved when this closes.`, 'Save cancelled. Nothing was changed.'))) return;
     try { setData(await savePartyRecords(party, code, tab, data.rows)); } catch (e) { setError(errorText(e)); }
   };
+  /** Add note. */
   const addNote = async () => {
     if (!note.trim()) { setError('Enter the note'); return; }
     if (!(await toastStore.defer('ok', 'The note will be added when this closes.', 'Cancelled. No note was added.'))) return;

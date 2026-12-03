@@ -11,8 +11,10 @@ let values = null;
 let loadedAt = 0;
 let inflight = null;
 
+/** Setting code. */
 const settingCode = (path) => `AttachFile_${String(path).replace(/-/g, '_')}`;
 
+/** Load. */
 function load(force = false) {
   if (!force && values && Date.now() - loadedAt < CACHE_MS) return Promise.resolve(values);
   inflight ??= getSettingValues()
@@ -22,14 +24,18 @@ function load(force = false) {
   return inflight;
 }
 
+/** Attachment enabled in. */
 export const attachmentEnabledIn = (vals, path) => String(vals?.[settingCode(path)] ?? 'Y').trim().toUpperCase() !== 'N';
 
+/** Use attachment enabled. */
 export function useAttachmentEnabled(path) {
   const [on, setOn] = useState(() => attachmentEnabledIn(values, path));
   useEffect(() => {
     let live = true;
+    /** Refresh. */
     const refresh = (force) => load(force).then(v => { if (live) setOn(attachmentEnabledIn(v, path)); });
     refresh(false);
+    /** On focus. */
     const onFocus = () => refresh(true);
     window.addEventListener('focus', onFocus);
     return () => { live = false; window.removeEventListener('focus', onFocus); };

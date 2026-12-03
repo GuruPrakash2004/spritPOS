@@ -15,6 +15,7 @@ _KEYS = {"SuggestionID": "id", "ItemID": "item_id", "ItemCode": "item_code", "It
 
 
 def _row(r: dict) -> dict:
+    """Row."""
     out = {}
     for col, key in _KEYS.items():
         v = r.get(col)
@@ -44,6 +45,7 @@ def create_drafts(recs: list[dict], user: str) -> list[int]:
 
 
 def list_(status: str | None = None, limit: int = 500) -> list[dict]:
+    """List."""
     sql = f"SELECT TOP {int(limit)} {COLUMNS} FROM ai.IndentSuggestion WITH (NOLOCK)"
     params: tuple = ()
     if status:
@@ -52,6 +54,7 @@ def list_(status: str | None = None, limit: int = 500) -> list[dict]:
 
 
 def get(suggestion_id: int) -> dict | None:
+    """Get."""
     rows = db.fetchall(f"SELECT {COLUMNS} FROM ai.IndentSuggestion WHERE SuggestionID = ?", (suggestion_id,))
     return _row(rows[0]) if rows else None
 
@@ -65,10 +68,12 @@ def _decide(suggestion_id: int, status: str, user: str, doc_no: str | None) -> b
 
 
 def mark_approved(suggestion_id: int, user: str, doc_no: str) -> bool:
+    """Mark approved."""
     return _decide(suggestion_id, "approved", user, doc_no)
 
 
 def mark_rejected(suggestion_id: int, user: str) -> bool:
+    """Mark rejected."""
     return _decide(suggestion_id, "rejected", user, None)
 
 

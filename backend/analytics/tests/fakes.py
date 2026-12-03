@@ -15,6 +15,7 @@ def _as_google(v):
 
 class FakeStore:
     def __init__(self):
+        """Init."""
         self.tabs: dict[str, list[list]] = {}
         self.calls: list[str] = []
         self.fail_delta = False
@@ -22,12 +23,15 @@ class FakeStore:
         self.protected: set[str] = set()
 
     def title(self):
+        """Title."""
         return "Fake sheet"
 
     def test_write_access(self):
+        """Test write access."""
         self.calls.append("access-test")
 
     def read_tab(self, tab):
+        """Read tab."""
         if tab not in self.tabs:
             return None
         out = []
@@ -41,18 +45,22 @@ class FakeStore:
         return copy.deepcopy(out)
 
     def read_tabs(self, tabs):
+        """Read tabs."""
         return {t: self.read_tab(t) for t in tabs if t in self.tabs}
 
     def write_new_tab(self, tab, rows, columns):
+        """Write new tab."""
         self.calls.append(f"write:{tab}")
         self.tabs[tab] = [list(r) for r in rows]
 
     def swap_in(self, staging, live):
+        """Swap in."""
         self.calls.append(f"swap:{live}")
         self.tabs[live] = self.tabs.pop(staging)
         self.header_styled.add(live)
 
     def apply_delta(self, tab, updates: list[RowUpdate], deletes, appends, columns):
+        """Apply delta."""
         self.calls.append(f"delta:{tab}")
         if self.fail_delta:
             raise RuntimeError("simulated failure")
@@ -64,16 +72,20 @@ class FakeStore:
         rows.extend(list(r) for r in appends)
 
     def delete_tab(self, tab):
+        """Delete tab."""
         self.tabs.pop(tab, None)
 
     # finishing touches used by the job
     def protect(self, tabs):
+        """Protect."""
         self.protected.update(tabs)
 
     def style_headers(self, tabs):
+        """Style headers."""
         self.header_styled.update(tabs)
 
     def remove_empty_default_tabs(self, keep):
+        """Remove empty default tabs."""
         kept = {k.lower() for k in keep}
         for t in [t for t in self.tabs if t.lower() not in kept and t.lower().startswith("sheet")]:
             if all(v in ("", None) for r in self.tabs[t] for v in r) and len(self.tabs) > 1:

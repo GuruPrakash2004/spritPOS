@@ -44,16 +44,19 @@ def problem(pin: str) -> str:
 
 def _hash(user_id: str, pin: str, salt: bytes, iterations: int) -> bytes:
     # the user id is part of what is hashed, so a hash copied to another user does not work there
+    """Hash."""
     return hashlib.pbkdf2_hmac("sha256", f"{user_id}:{pin}".encode(), salt, iterations, 32)
 
 
 def _locked_minutes(row) -> int:
+    """Locked minutes."""
     if row is None or not row[1] or row[1] <= time.time():
         return 0
     return max(1, -(-(int(row[1]) - int(time.time())) // 60))
 
 
 def status(user_id: str) -> dict:
+    """Status."""
     with store.connect() as c:
         row = c.execute("SELECT hash, locked_until FROM pins WHERE user_id = ?", (user_id,)).fetchone()
     return {"HasPin": bool(row and row[0]), "LockedMinutes": _locked_minutes(row)}
@@ -73,10 +76,12 @@ def _take_attempt(c, user_id: str) -> int:
 
 
 def _passed(c, user_id: str) -> None:
+    """Passed."""
     c.execute("UPDATE pins SET fail_count = 0, locked_until = NULL WHERE user_id = ?", (user_id,))
 
 
 def _wrong(what: str, attempt: int) -> Outcome:
+    """Wrong."""
     if attempt >= MAX_TRIES:
         return Outcome(False, f"Wrong {what}. Locked for {LOCK_MINUTES} minutes after {MAX_TRIES} wrong attempts.")
     left = MAX_TRIES - attempt
@@ -84,16 +89,19 @@ def _wrong(what: str, attempt: int) -> Outcome:
 
 
 def _locked(c, user_id: str) -> Outcome:
+    """Locked."""
     row = c.execute("SELECT hash, locked_until FROM pins WHERE user_id = ?", (user_id,)).fetchone()
     return Outcome(False, f"Too many wrong attempts. Try again in {max(1, _locked_minutes(row))} minutes.")
 
 
 def _matches(c, user_id: str, pin: str) -> bool:
+    """Matches."""
     salt, stored, rounds = c.execute("SELECT salt, hash, iterations FROM pins WHERE user_id = ?", (user_id,)).fetchone()
     return hmac.compare_digest(_hash(user_id, pin or "", salt, rounds), stored)
 
 
 def check(user_id: str, pin: str) -> Outcome:
+    """Check."""
     with store.connect() as c:
         row = c.execute("SELECT hash FROM pins WHERE user_id = ?", (user_id,)).fetchone()
         if not row or not row[0]:

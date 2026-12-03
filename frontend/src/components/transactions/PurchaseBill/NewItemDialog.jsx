@@ -10,8 +10,10 @@ import { field, primaryButton, secondaryButton } from '../../../lib/styles';
 import { newItemDefaults } from './newItemDefaults';
 
 const TYPES = ['IML', 'Beer', 'Wine', 'Others'];
+/** Num. */
 const num = (v) => Number(v) || 0;
 
+/** Renders the field component. */
 function Field({ label, children, required }) {
   return (
     <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-300">
@@ -21,6 +23,7 @@ function Field({ label, children, required }) {
   );
 }
 
+/** Renders the new item dialog component. */
 export default function NewItemDialog({ line, rate, onSaved, onClose }) {
   const [lists, setLists] = useState(null);
   const [f, setF] = useState(null);
@@ -37,8 +40,10 @@ export default function NewItemDialog({ line, rate, onSaved, onClose }) {
       .catch(e => setError(errorText(e)));
   }, [line, rate]);
 
+  /** Set. */
   const set = (k) => (e) => { setF(x => ({ ...x, [k]: e.target.value })); setError(''); };
 
+  /** Save. */
   const save = async () => {
     if (!f.code.trim()) return setError('Enter an item code.');
     if (!f.name.trim()) return setError('Enter the item name.');

@@ -14,6 +14,7 @@ import DateInput from '../common/DateInput';
 
 const MAX = 250;
 
+/** Renders the send tab component. */
 function SendTab({ info }) {
   const [customers, setCustomers] = useState([]);
   const [numbers, setNumbers] = useState('');
@@ -29,6 +30,7 @@ function SendTab({ info }) {
     return customers.filter(c => !t || c.name.toLowerCase().includes(t) || c.mobile.includes(t)).slice(0, 200);
   }, [customers, find]);
 
+  /** Send. */
   const send = async () => {
     const typed = numbers.split(/[\s,;]+/).filter(Boolean);
     const fromCustomers = customers.filter(c => chosen.includes(c.code)).map(c => c.mobile);
@@ -89,6 +91,7 @@ function SendTab({ info }) {
   );
 }
 
+/** Renders the history tab component. */
 function HistoryTab() {
   const [from, setFrom] = useState(todayIso);
   const [to, setTo] = useState(todayIso);
@@ -122,11 +125,13 @@ function HistoryTab() {
   );
 }
 
+/** Renders the sms screen component. */
 export default function SmsScreen() {
   const [tab, setTab] = useState('send');
   const admin = getAuthRole() === 'Administrator';   // the providers' URLs hold gateway keys
   const [info, setInfo] = useState({ enabled: true, providers: [] });
   useEffect(() => { getSmsProviders().then(setInfo).catch(() => {}); }, []);
+  /** Tab btn. */
   const tabBtn = (id, text) => (
     <button role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
       className={`rounded-md px-4 py-1.5 text-sm font-semibold ${tab === id ? 'bg-surface shadow-card' : 'text-stone-600 hover:text-stone-900 dark:text-stone-300'}`}>{text}</button>

@@ -81,6 +81,7 @@ def forget() -> None:
 
 
 def _run() -> None:
+    """Run."""
     global _base, _rebase, VERSION
     from . import setup_db, sqlstore
     if not _lock.acquire(blocking=False):
@@ -128,6 +129,7 @@ def start() -> None:
     _started = True
 
     def loop() -> None:
+        """Loop."""
         while True:
             time.sleep(INTERVAL)
             _run()   # never raises

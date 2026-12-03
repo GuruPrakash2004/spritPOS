@@ -20,6 +20,7 @@ MODULE = "Purchase Indent"
 
 
 def _on() -> None:
+    """On."""
     if not enabled():
         raise HTTPException(404, "AI forecasting is switched off (AI_FORECAST_ENABLED)")
 
@@ -69,6 +70,7 @@ def generate(user: dict = Depends(require_module(MODULE))):
 
 @router.get("/suggestions", dependencies=[Depends(require_module(MODULE))])
 def list_suggestions(status: str | None = Query(None, pattern="^(draft|approved|rejected)$")):
+    """List suggestions."""
     return _reconciled(suggestions.list_(status))
 
 
@@ -101,6 +103,7 @@ def approve(suggestion_id: int, body: ApproveIn, user: dict = Depends(require_ri
 
 @router.post("/suggestions/{suggestion_id}/reject", dependencies=[Depends(require_right("add", MODULE, "Purchase Bill"))])
 def reject(suggestion_id: int, user: dict = Depends(require_module(MODULE))):
+    """Reject."""
     s = suggestions.get(suggestion_id)
     if not s:
         raise HTTPException(404, "Suggestion not found")

@@ -1,0 +1,178 @@
+
+/* ────────────────────────────────────────────────
+   MOTION TOKENS — one easing and duration language for the whole app.
+   Everything that moves uses these; nothing is slower than --dur-slow. Only transform and opacity animate.
+   ──────────────────────────────────────────────── */
+:root {
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+	--ease-in: cubic-bezier(0.4, 0, 1, 1);
+	--dur-fast: 150ms;
+	--dur-base: 250ms;
+	--dur-slow: 400ms;
+	--rise: 12px;       /* entrance travel */
+	--stagger: 50ms;    /* delay between neighbours in a list */
+}
+/* Tailwind's `transition`, `ease-out` and `ease-in-out` utilities read the same values. */
+@theme {
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+	--default-transition-duration: 150ms;
+	--default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * DUAL LUXURY THEME SYSTEM
+ * ─────────────────────────
+ * Light → Heritage Luxury Light: warm parchment (#F5F1E9), burgundy brand (#64283A), gold minimal accent (#B08A45)
+ * Dark  → Dark Luxury Enterprise: true black (#0A0A0A), charcoal surfaces, rich gold accent (#D4A847)
+ *
+ * The stone/slate scales resolve through --ms-* variables. `inline` makes
+ * utilities read the variable where they are used, so `.dark` overrides work.
+ */
+@theme inline {
+	--font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+
+	--color-stone-50: var(--ms-50);
+	--color-stone-100: var(--ms-100);
+	--color-stone-200: var(--ms-200);
+	--color-stone-300: var(--ms-300);
+	--color-stone-400: var(--ms-400);
+	--color-stone-500: var(--ms-500);
+	--color-stone-600: var(--ms-600);
+	--color-stone-700: var(--ms-700);
+	--color-stone-800: var(--ms-800);
+	--color-stone-900: var(--ms-900);
+	--color-stone-950: var(--ms-950);
+
+	--color-slate-50: var(--ms-50);
+	--color-slate-100: var(--ms-100);
+	--color-slate-200: var(--ms-200);
+	--color-slate-300: var(--ms-300);
+	--color-slate-400: var(--ms-400);
+	--color-slate-500: var(--ms-500);
+	--color-slate-600: var(--ms-600);
+	--color-slate-700: var(--ms-700);
+	--color-slate-800: var(--ms-800);
+	--color-slate-900: var(--ms-900);
+	--color-slate-950: var(--ms-950);
+
+	/* Semantic tokens (4-layer system):
+	   canvas = app background, surface = panels/cards/inputs, subtle = table heads/hover,
+	   muted = chips/tracks, line = borders. Switch automatically under .dark. */
+	--color-canvas: var(--ds-canvas);
+	--color-surface: var(--ds-surface);
+	--color-subtle: var(--ds-subtle);
+	--color-muted: var(--ds-muted);
+	--color-line: var(--ds-line);
+	--color-line-soft: var(--ds-line-soft);
+	--color-line-strong: var(--ds-line-strong);
+	--color-accent: var(--ds-accent);
+	--color-accent-strong: var(--ds-accent-strong);
+	--color-accent-ink: var(--ds-accent-ink);
+	--color-accent-soft: var(--ds-accent-soft);
+	--color-overlay: var(--ds-overlay);
+
+	--shadow-card: 0 1px 2px var(--ds-shadow), 0 1px 3px var(--ds-shadow);
+	--shadow-pop: 0 12px 32px -8px var(--ds-shadow-strong), 0 2px 6px var(--ds-shadow);
+}
+
+/* ═══════════════════════════════════════════════════
+   LIGHT MODE — HERITAGE LUXURY
+   SpiritPOS · Navy brand · Amber accent
+   ═══════════════════════════════════════════════════ */
+:root {
+	color-scheme: light;
+
+	/* Heritage warm neutral scale */
+	--ms-50:  #FFFCF7;
+	--ms-100: #FAF6EF;
+	--ms-200: #F0EBE3;
+	--ms-300: #E3D9CD;
+	--ms-400: #958B81;
+	--ms-500: #70675F;
+	--ms-600: #5A524D;
+	--ms-700: #453E3A;
+	--ms-800: #29231F;
+	--ms-900: #1F1B19;
+	--ms-950: #141110;
+
+	/* Surfaces — warm parchment layers */
+	--ds-canvas:       #F5F1E9;
+	--ds-surface:      #FFFCF7;
+	--ds-subtle:       #F3EEE6;
+	--ds-muted:        #EEE9E1;
+	--ds-line:         #E3D9CD;
+	--ds-line-soft:    #EEE7DD;
+	--ds-line-strong:  #D4C8BA;
+
+	/* Brand — Navy primary (SpiritPOS logo) */
+	--ds-accent:       #64283A;
+	--ds-accent-strong:#542030;
+	--ds-accent-ink:   #64283A;
+	--ds-accent-soft:  #F0E2E6;
+
+	--ds-overlay:      rgb(41 35 31 / 0.45);
+	--ds-shadow:       rgb(72 53 38 / 0.06);
+	--ds-shadow-strong:rgb(72 53 38 / 0.14);
+
+	/* Luxury gold — used sparingly for labels, icons, dividers */
+	--gold:       #B08A45;
+	--gold-light: #D3BB89;
+	--gold-dark:  #8E6C32;
+	--gold-glow:  rgba(217, 154, 43, 0.10);
+
+	/* Heritage status colours (muted, warm) */
+	--status-success: #55745A;
+	--status-warning: #A87532;
+	--status-danger:  #9A4B45;
+	--status-info:    #70675F;
+}
+
+/* ═══════════════════════════════════════════════════
+   DARK MODE — BLACK + GOLD LUXURY
+   True black canvas · Rich gold accent
+   ═══════════════════════════════════════════════════ */
+.dark {
+	color-scheme: dark;
+
+	/* True-black neutral scale */
+	--ms-50:  #F5F0E8;
+	--ms-100: #E8DFD0;
+	--ms-200: #C4B89E;
+	--ms-300: #9E9580;
+	--ms-400: #7A7264;
+	--ms-500: #5C554A;
+	--ms-600: #3D3832;
+	--ms-700: #2A2520;
+	--ms-800: #1A1714;
+	--ms-900: #111111;
+	--ms-950: #0A0A0A;
+
+	/* Layered dark surfaces */
+	--ds-canvas:       #0A0A0A;
+	--ds-surface:      #141414;
+	--ds-subtle:       #1C1C1C;
+	--ds-muted:        #262626;
+	--ds-line:         #2A2A2A;
+	--ds-line-soft:    #1E1E1E;
+	--ds-line-strong:  #3A3A3A;
+
+	/* Rich Gold accent */
+	--ds-accent:       #D4A847;
+	--ds-accent-strong:#C8952E;
+	--ds-accent-ink:   #E8C36A;
+	--ds-accent-soft:  rgba(212, 168, 71, 0.12);
+
+	--ds-overlay:      rgb(0 0 0 / 0.75);
+	--ds-shadow:       rgb(0 0 0 / 0.45);
+	--ds-shadow-strong:rgb(0 0 0 / 0.70);
+
+	--gold:       #D4A847;
+	--gold-light: #E8C36A;
+	--gold-dark:  #C8952E;
+	--gold-glow:  rgba(212, 168, 71, 0.15);
+}

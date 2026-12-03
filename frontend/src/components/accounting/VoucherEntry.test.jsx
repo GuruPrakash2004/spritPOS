@@ -6,6 +6,7 @@ import { setAuthRights } from '../../lib/api'
 import { toastStore } from '../common/toastStore'
 import VoucherEntry from './VoucherEntry'
 
+/** Json. */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 let posted
 let sent
@@ -28,6 +29,7 @@ beforeEach(() => {
 })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
+/** Fill. */
 async function fill(user, dr, cr) {
   await screen.findAllByRole('option', { name: /Cash/, hidden: true })
   await user.selectOptions(screen.getByLabelText('Ledger row 1'), '2'); await user.type(screen.getByLabelText('Amount row 1'), String(dr))

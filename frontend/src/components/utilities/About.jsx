@@ -13,10 +13,12 @@ import { toastStore } from '../common/toastStore';
 import DevelopedBy from '../layout/DevelopedBy';
 import VlqmsLogo from '../layout/VlqmsLogo';
 
+/** Renders the about component. */
 export default function About() {
   const [about, setAbout] = useState(null);
   // The confidential connection details (server, port, login) stay masked until their eye is pressed.
   const [shown, setShown] = useState(new Set());
+  /** Toggle. */
   const toggle = (k) => setShown(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const [error, setError] = useState('');
 
@@ -26,6 +28,7 @@ export default function About() {
   useEffect(() => { getAbout().then(setAbout).catch(e => setError(errorText(e))); }, []);
 
   // Read the Doc Designer's latest print options and screens (it writes them into the database, not into this app).
+  /** Refresh designer. */
   const refreshDesigner = async () => {
     if (!(await toastStore.defer('refresh', 'The Doc Designer settings will be read again when this closes.', 'Cancelled. Nothing was refreshed.'))) return;
     setBusy(true);

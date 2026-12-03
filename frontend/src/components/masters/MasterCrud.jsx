@@ -65,8 +65,10 @@ const LEGACY_FORM_COLUMNS = {
 
 
 // The exe's tick box is "Inactive" (chkInactive): the Active field is shown, in View and Edit mode alike, as Inactive, ticked when the record is not active.
+/** Shown label. */
 const shownLabel = (f) => (f.type === 'bool' && f.key === 'active' ? 'Inactive' : f.label);
 
+/** Blank. */
 const blank = (fields) => {
   const base = Object.fromEntries(fields.filter(f => !f.extra).map(f => [f.key, f.default ?? (f.type === 'bool' ? false : f.type === 'lines' ? [] : f.type === 'number' ? 0 : '')]));
   const extras = Object.fromEntries(fields.filter(f => f.extra).map(f => [f.key, f.default ?? (f.type === 'bool' ? false : '')]));
@@ -84,6 +86,7 @@ const blank = (fields) => {
 };
 
 const NO_KEYS = [];   // a stable default for hideKeys
+/** Renders the master crud component. */
 export default function MasterCrud({ title, path, fields: baseFields = [], options: extraOptions = [], reloadKey = 0, onSaved, newDefaults, startNew = false, hideExtras = false, hideKeys = NO_KEYS, arrange }
 
 
@@ -188,12 +191,14 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
     }
     return { ...form0, ...typed, extras };
   }, [newDefaults]);
+  /** Start new record. */
   const startNewRecord = () => {
     setForm(withFormulas(withDefaults(fields)));
     setFormErrors({});
     setMode('New');
     setTimeout(() => { const first = fields[0]?.key; if (first) document.getElementById(`mc-${path}-${first}`)?.focus(); }, 50);
   };
+  /** Start edit record. */
   const startEditRecord = () => {
     setFormErrors({});
     setMode('Edit');
@@ -209,6 +214,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   }, [startNew, loaded, fields, withDefaults]);
 
   const readOnly = mode === 'View';
+  /** Is remarks. */
   const isRemarks = f => f.extra && String(f.key).toLowerCase() === 'inactivermks';   // Not Active Remarks (a database column)
   const inactiveNow = form.active === false || form.inactive === true;
   const listFields = fields.filter(f => !f.designerHidden && f.showInList !== false).slice(0, 4);
@@ -216,6 +222,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   // window's search (the record picker beside the form is gone — the bottom bar's List button covers the same job).
   const visible = rows;
 
+  /** Select. */
   const select = (row) => {
     setSelected(String(row.code));
     setForm(withFormulas(row));   // a rate the database holds may be behind its inputs (changed there): show the formula's
@@ -226,6 +233,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   // Record navigation (the desktop's Move First / Previous / Next / Last): through the records in the list's order (the search
   // filter applies), showing the page the record is on.
   const selectedAt = visible.findIndex(r => String(r.code) === selected);
+  /** Go to. */
   const goTo = (where) => {
     if (!visible.length) return;
     const to = where === 'first' ? 0 : where === 'last' ? visible.length - 1
@@ -235,9 +243,11 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
 
   // The designer's formula fields (e.g. Item Selling Rate = (MRP - Comp.Cess) / (100 + CGST + SGST + Cess) * 100) are worked out again
   // as soon as a field they use changes, as the desktop does while typing.
+  /** With formulas. */
   const withFormulas = (next) => {
     const formulaFields = allFields.filter(f => f.formula && isSupported(f.formula));
     if (!formulaFields.length) return next;
+    /** Code of. */
     const codeOf = f => String(f.column ?? f.key);
     const inputs = Object.fromEntries(allFields.filter(f => !f.formula).map(f => [codeOf(f), valueOf(next, f)]));
     const worked = compute(formulaFields.map(f => ({ code: codeOf(f), formula: f.formula, decimals: f.decimals ?? 2, section: 'Header', type: 'number' })), inputs, [], {});
@@ -264,6 +274,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
     // eslint-disable-next-line react-hooks/exhaustive-deps -- withFormulas is rebuilt every render; its inputs are allFields and the record
   }, [mode, selected, rows, allFields]);
 
+  /** Handle field change. */
   const handleFieldChange = (key, rawValue) => {
     if (path === 'items' && typeof rawValue === 'string') rawValue = rawValue.replace(/'/g, '');   // the exe's boxes refuse an apostrophe
     const extraField = allFields.find(f => f.extra && f.key === key);
@@ -316,6 +327,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
 
   // frmMstItem LostFocus / Validating: in Add mode leaving Item Code copies it into Item Name, leaving Item Name copies it into HotKey;
   // leaving Item Code asks about similar codes (ItemCodeClean), unless codes are generated.
+  /** Handle blur. */
   const handleBlur = async (f) => {
     if (mode === 'View') return;
     // The exe rounds a numeric header field to its decimals once it is edited (SVTROUND, shown as 0.00).
@@ -323,6 +335,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
       const rounded = Math.round(Number(form[f.key]) * 10 ** f.decimals) / 10 ** f.decimals;
       if (rounded !== Number(form[f.key])) handleFieldChange(f.key, String(rounded));
     }
+    /** Col of. */
     const colOf = x => String(x.column ?? x.key).toLowerCase();
     if (exeForm && f.key === 'code' && mode === 'New') setForm(prev => ({ ...prev, name: String(prev.code ?? '') }));
     if (path === 'items' && f.key === 'name' && mode === 'New') {
@@ -338,6 +351,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
       if (city) {
         const hit = scc.find(r => String(r.code).toLowerCase() === city.toLowerCase());
         if (hit) {
+          /** Fill. */
           const fill = (prev, col, v) => { const t = allFields.find(x => colOf(x) === col && !x.designerHidden); return t ? withValue(prev, t, v) : prev; };
           setForm(prev => fill(fill(prev, 'country', String(hit.country ?? '')), 'state', String(hit.name ?? '')));
         } else if (await confirm('City Not found! Do you want to add city ??')) {
@@ -360,6 +374,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   // Copy From (Add mode): take every detail of another item except its code.
   // As frmMstItem.btnCopyFrom_Click → FillDocDetails(id, True): everything but the code (and the new record's own
   // opening stock) comes over, aliases and the extra columns included; the cursor goes back to the code box.
+  /** Copy from. */
   const copyFrom = (row) => {
     setForm(prev => ({
       ...row,
@@ -383,6 +398,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
       .sort((a, b) => String(a.code).localeCompare(String(b.code)) || String(a.name ?? '').localeCompare(String(b.name ?? '')))
       .slice(0, 200);
   }, [rows, copyFilter]);
+  /** On copy key. */
   const onCopyKey = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setCopyAt(i => Math.min(i + 1, copyRows.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setCopyAt(i => Math.max(i - 1, 0)); }
@@ -390,7 +406,9 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   };
 
   // frmMstParty.lblAddress_DoubleClick: the party's name and address lines, city, state and PIN on the clipboard.
+  /** Copy address. */
   const copyAddress = async () => {
+    /** Col. */
     const col = (c) => { const x = allFields.find(y => String(y.column ?? y.key).toLowerCase() === c && !y.designerHidden); return x ? String(valueOf(form, x) ?? '').trim() : ''; };
     const lines = [form.name, col('badd1') || form.address, col('badd2'), col('badd3'), col('badd4'), col('city') || form.city, col('state') || form.state, col('pincode') || form.pin]
       .map(x => String(x ?? '').trim()).filter(Boolean);
@@ -399,11 +417,13 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   };
 
   // Closing while adding or editing asks first (the exe's FormClosing).
+  /** Close screen. */
   const closeScreen = async () => {
     if (exeForm && mode !== 'View' && !(await confirm('Are you sure you want to exit the form without saving?!'))) return;
     goHome();
   };
 
+  /** Focus field. */
   const focusField = (key) => {
     const target = fields.find(f => f.key === key);
     if (target) setActiveTab(target.tab ?? '');   // the field may be on another tab
@@ -416,6 +436,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
     }, 0);
   };
 
+  /** Save. */
   const save = async () => {
     // Amazon-style validation: collect all missing required fields
     const newErrors = {};
@@ -507,6 +528,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
     });
   };
 
+  /** Remove. */
   const remove = async () => {
     if (!canDelete) {
       setToast({ kind: 'error', text: `Your role is not allowed to delete in ${title}.` });
@@ -525,6 +547,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
       .catch(e => setToast({ kind: 'error', text: errorText(e) }));
   };
 
+  /** Cancel. */
   const cancel = () => {
     setFormErrors({});
     const current = rows.find(r => String(r.code) === selected);
@@ -533,6 +556,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
 
   // Keyboard navigation for Mac & Windows
   useEffect(() => {
+    /** Handle key down. */
     const handleKeyDown = (e) => {
       if (document.querySelector('[role="dialog"]')) return;
       const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
@@ -606,6 +630,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   // When the exact legacy column set is known (LEGACY_FORM_COLUMNS, title match) it overrides both of
   // those: a field outside it never appeared on the exe's own form, however this web app models it.
   const legacyFormColumns = LEGACY_FORM_COLUMNS[title];
+  /** On legacy form. */
   const onLegacyForm = f => legacyFormColumns && f.column && legacyFormColumns.has(String(f.column).toLowerCase());
   const rightFields = fields.filter(f => !f.designerHidden && ((f.tab ?? '') !== '' ||
     (legacyFormColumns && f.column ? !onLegacyForm(f) : (f.extra && !f.standard))));
@@ -614,6 +639,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   const tabNames = [...new Set(rightFields.map(f => f.tab ?? ''))];
   const [activeTab, setActiveTab] = useState('');
   const shownTab = tabNames.includes(activeTab) ? activeTab : (tabNames[0] ?? '');
+  /** Group by section. */
   const groupBySection = list => {
     const out = [];
     for (const f of list) {
@@ -659,6 +685,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   // stacked blocks and the "Additional Information" panel's compact rows (vLQMS.exe's right-hand tab grid).
   // The legacy form's inputs sit on light-blue fill, not white, against its light-blue body.
   const fieldCls = legacySkin ? cn(field, '!bg-[#FFFCF7] dark:!bg-[#1A1A1A]') : field;
+  /** Render field control. */
   const renderFieldControl = (f, ctx) => {
     const { id, value, locked, hasError, required, opts, compact } = ctx;
     if (readOnly) {
@@ -740,6 +767,7 @@ export default function MasterCrud({ title, path, fields: baseFields = [], optio
   // One titled box of fields; `nested` drops the box's own border/background and draws a compact label-left/
   // value-right row per field (vLQMS.exe's right-hand "Additional Fields" grid) instead of the left column's
   // stacked label-above-value blocks.
+  /** Render section. */
   const renderSection = (sec, i, nested = false) => (
     <GroupBox key={`${nested ? 'r' : 'l'}${i}-${sec.title || 'main'}`} title={sec.title} className={nested ? '!border-0 !bg-transparent' : undefined}>
       <div className={nested && legacySkin ? 'overflow-hidden rounded-sm border border-[#E3D9CD] text-xs dark:border-[#2A2A2A]'

@@ -18,6 +18,7 @@ DAY = "2026-10-01"
 
 @pytest.fixture
 def repo(monkeypatch):
+    """Repo."""
     r = crepo.MemoryRepo()
     monkeypatch.setattr(config, "REPO", r)
     cauth.clear_failures()
@@ -40,10 +41,12 @@ def shops(repo):
 
 
 def _client() -> httpx.AsyncClient:
+    """Client."""
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=central.app), base_url="http://central")
 
 
 async def _signed_in(c: httpx.AsyncClient, user: str, password: str = "Start123") -> httpx.AsyncClient:
+    """Signed in."""
     res = await c.post("/auth/login", json={"user": user, "password": enc(password)})
     assert res.status_code == 200, res.text
     c.headers["Authorization"] = f"Bearer {res.json()['access_token']}"
@@ -51,6 +54,7 @@ async def _signed_in(c: httpx.AsyncClient, user: str, password: str = "Start123"
 
 
 def _day(sales: float, bills: int = 1, group_amt: float = 100.0) -> dict:
+    """Day."""
     return {"day": DAY, "tables": {
         "RptDSRSmry": [{"TotBills": bills, "TotSalesAmt": sales, "LastPurBillNo": "PB-1", "LastPurDate": DAY}],
         "RptDSRGroupWiseSales": [{"slno": 1, "GroupName": "BEER", "TotQty": 2, "TotAmt": group_amt}],
@@ -59,6 +63,7 @@ def _day(sales: float, bills: int = 1, group_amt: float = 100.0) -> dict:
 
 
 def test_schema_file_matches_the_table_list():
+    """Test schema file matches the table list."""
     sql = SCHEMA.read_text()
     for name, columns in {**T.DAY_TABLES, T.STOCK_TABLE: T.STOCK_COLUMNS}.items():
         block = re.search(rf"CREATE TABLE dbo\.{name} \((.*?)\n\);", sql, re.S)
@@ -70,6 +75,7 @@ def test_schema_file_matches_the_table_list():
 
 
 async def test_a_push_needs_a_valid_key(shops):
+    """Test a push needs a valid key."""
     async with _client() as c:
         assert (await c.post("/sync", json=_day(500))).status_code == 401
         assert (await c.post("/sync", json=_day(500), headers={"Authorization": "Bearer nope"})).status_code == 401
@@ -79,6 +85,7 @@ async def test_a_push_needs_a_valid_key(shops):
 
 
 async def test_wrong_keys_are_rate_limited(shops):
+    """Test wrong keys are rate limited."""
     async with _client() as c:
         for _ in range(cauth.MAX_FAILS_PER_ADDRESS):
             await c.post("/sync", json=_day(1), headers={"Authorization": "Bearer wrong"})
@@ -87,6 +94,7 @@ async def test_wrong_keys_are_rate_limited(shops):
 
 
 async def test_a_push_replaces_only_that_shops_day(shops):
+    """Test a push replaces only that shops day."""
     async with _client() as c:
         h1 = {"Authorization": f"Bearer {shops['SHOP1']}"}
         h2 = {"Authorization": f"Bearer {shops['SHOP2']}"}
@@ -108,12 +116,14 @@ async def test_a_push_replaces_only_that_shops_day(shops):
     {"day": "2999-01-01", "tables": {}},
 ])
 async def test_a_bad_push_is_refused(shops, bad):
+    """Test a bad push is refused."""
     async with _client() as c:
         res = await c.post("/sync", json=bad, headers={"Authorization": f"Bearer {shops['SHOP1']}"})
         assert res.status_code == 422
 
 
 async def test_an_oversized_push_is_refused(shops):
+    """Test an oversized push is refused."""
     async with _client() as c:
         res = await c.post("/sync", content=b"{}", headers={"Authorization": f"Bearer {shops['SHOP1']}",
                                                               "Content-Type": "application/json",
@@ -122,6 +132,7 @@ async def test_an_oversized_push_is_refused(shops):
 
 
 async def test_login_needs_an_encrypted_password_and_a_new_user_must_change_it(repo, strict_encryption):
+    """Test login needs an encrypted password and a new user must change it."""
     repo.add_user("NEWBIE", passwords.hash_password("Temp1234"), cauth.OWNER)
     async with _client() as c:
         assert (await c.post("/auth/login", json={"user": "NEWBIE", "password": "Temp1234"})).status_code in (400, 422)
@@ -142,6 +153,7 @@ async def test_login_needs_an_encrypted_password_and_a_new_user_must_change_it(r
 
 
 async def test_five_wrong_passwords_lock_the_user(shops):
+    """Test five wrong passwords lock the user."""
     async with _client() as c:
         for _ in range(cauth.MAX_FAILS_PER_USER):
             await c.post("/auth/login", json={"user": "OWNER", "password": enc("nope")})
@@ -149,6 +161,7 @@ async def test_five_wrong_passwords_lock_the_user(shops):
 
 
 async def test_an_owner_sees_only_their_shops(shops):
+    """Test an owner sees only their shops."""
     async with _client() as push:
         await push.post("/sync", json=_day(500), headers={"Authorization": f"Bearer {shops['SHOP1']}"})
         await push.post("/sync", json=_day(300), headers={"Authorization": f"Bearer {shops['SHOP2']}"})
@@ -161,6 +174,7 @@ async def test_an_owner_sees_only_their_shops(shops):
 
 
 async def test_all_shops_add_up(shops):
+    """Test all shops add up."""
     async with _client() as push:
         await push.post("/sync", json=_day(500, group_amt=100), headers={"Authorization": f"Bearer {shops['SHOP1']}"})
         await push.post("/sync", json=_day(300, bills=2, group_amt=40), headers={"Authorization": f"Bearer {shops['SHOP2']}"})
@@ -175,6 +189,7 @@ async def test_all_shops_add_up(shops):
 
 
 async def test_stock_across_shops(shops):
+    """Test stock across shops."""
     item = {"ItemCode": "KF-650", "ItemName": "KINGFISHER", "ItemGroupName": "BEER", "Brand": "Kingfisher",
             "Package": "650ml", "QOH": 10, "MinLevel": 12, "MRP": 180, "Active": True}
     async with _client() as push:
@@ -195,13 +210,16 @@ class _DownDb:
     DB_NAME = "x"
 
     def is_db_available(self):
+        """Is db available."""
         return False
 
     def reconnect(self):
+        """Reconnect."""
         return False
 
 
 async def test_an_unreachable_central_database_answers_503_and_never_keeps_pushes_in_memory(monkeypatch):
+    """Test an unreachable central database answers 503 and never keeps pushes in memory."""
     monkeypatch.setattr(config, "REPO", crepo.SqlRepo(_DownDb()))
     cauth.clear_failures()
     async with _client() as c:
@@ -211,6 +229,7 @@ async def test_an_unreachable_central_database_answers_503_and_never_keeps_pushe
 
 
 def test_times_carry_their_offset(repo):
+    """Test times carry their offset."""
     repo.add_client("SHOPX", "X", "h" * 64)
     repo.replace_day(1, DAY, {})
     assert repo.clients()[0]["last_sync"].endswith("+00:00")
@@ -218,6 +237,7 @@ def test_times_carry_their_offset(repo):
 
 
 async def test_blank_names_and_case_duplicates(shops):
+    """Test blank names and case duplicates."""
     h = {"Authorization": f"Bearer {shops['SHOP1']}"}
     item = {"ItemCode": "kf-650", "ItemName": None, "QOH": 1}
     async with _client() as c:

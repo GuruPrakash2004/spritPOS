@@ -127,6 +127,7 @@ def _tokenize(sql: str) -> tuple[str, list[str]]:
 
 
 def _name(token: str | None, names: list[str]) -> str | None:
+    """Name."""
     if token is None:
         return None
     m = re.fullmatch(r"\x00(\d+)\x00", token)
@@ -153,6 +154,7 @@ PROTECTED = {"web_approw", "web_appdoc", "web_appmove", "web_appsetting", "web_t
 
 
 def _writable(target: Target, schema: str | None, table: str) -> bool:
+    """Writable."""
     if table.lower() in PROTECTED:
         return False
     return (schema or "dbo").lower() == "dbo" and table.lower().startswith("web_")
@@ -217,11 +219,13 @@ def _cell(v: Any) -> Any:
 
 
 def _need(target: Target) -> None:
+    """Need."""
     if not db.is_db_available():
         raise HTTPException(409, "SQL Server is not connected: set up the database from the sign-in page first.")
 
 
 def _read(target: Target, sql: str, params: tuple = (), max_rows: int = MAX_ROWS) -> dict:
+    """Read."""
     started = time.perf_counter()
     result = db.read_only(sql, params, max_rows=max_rows)
     result["rows"] = [[_cell(v) for v in row] for row in result["rows"]]
@@ -231,6 +235,7 @@ def _read(target: Target, sql: str, params: tuple = (), max_rows: int = MAX_ROWS
 
 
 def _error(exc: Exception, target: Target) -> HTTPException:
+    """Error."""
     return HTTPException(400, f"SQL Server: {db.safe_error(exc)}")
 
 
@@ -274,6 +279,7 @@ def sql_objects(target: Target = "sqlserver", search: str = Query("", max_length
 
 
 def _q(part: str, target: Target) -> str:
+    """Q."""
     return "[" + part.replace("]", "]]") + "]"
 
 
@@ -297,6 +303,7 @@ def _object(target: Target, name: str, schema: str | None) -> dict:
 
 
 def _columns(target: Target, obj: dict) -> list[dict]:
+    """Columns."""
     rows = _read(target,
         "SELECT c.COLUMN_NAME, c.DATA_TYPE, c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_PRECISION, c.NUMERIC_SCALE, "
         "c.IS_NULLABLE, c.COLUMN_DEFAULT, COLUMNPROPERTY(OBJECT_ID(c.TABLE_SCHEMA + '.' + c.TABLE_NAME), c.COLUMN_NAME, 'IsIdentity') "
@@ -307,12 +314,14 @@ def _columns(target: Target, obj: dict) -> list[dict]:
 
 
 def _public(obj: dict) -> dict:
+    """Public."""
     return {k: obj[k] for k in ("schema", "name", "type")}
 
 
 @router.get("/sql/columns")
 def sql_columns(name: str = Query(..., max_length=128), schema: str | None = Query(None, max_length=128),
                 target: Target = "sqlserver", admin: dict = Depends(require_admin)):
+    """Sql columns."""
     obj = _object(target, name, schema)
     try:
         return {"object": _public(obj), "columns": _columns(target, obj)}
@@ -321,6 +330,7 @@ def sql_columns(name: str = Query(..., max_length=128), schema: str | None = Que
 
 
 def _type_text(c: dict) -> str:
+    """Type text."""
     t = c["type"]
     if t in ("varchar", "nvarchar", "char", "nchar", "varbinary", "binary"):
         return f"[{t}]({'max' if c['max_length'] == -1 else c['max_length']})"
@@ -330,6 +340,7 @@ def _type_text(c: dict) -> str:
 
 
 def _definition(target: Target, obj: dict) -> str:
+    """Definition."""
     rows = _read(target, "SELECT OBJECT_DEFINITION(OBJECT_ID(?))", (f"{obj['schema']}.{obj['name']}",))["rows"]
     text = rows[0][0] if rows else None
     return text or "-- The definition of this object is encrypted or not available."

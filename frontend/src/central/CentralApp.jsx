@@ -26,6 +26,7 @@ const TABS = [
 ] ;
 
 
+/** Renders the central app component. */
 export default function CentralApp() {
   const [session, setSession] = useState(null);
   const [restoring, setRestoring] = useState(!!getAuthToken());
@@ -35,6 +36,7 @@ export default function CentralApp() {
   const [changing, setChanging] = useState(false);
   const [dark, setDark] = useState(false);
 
+  /** Sign in. */
   const signIn = (s) => {
     setAuthUser(s.user, s.role, s.access_token);
     setSession(s);
@@ -60,6 +62,7 @@ export default function CentralApp() {
   const loadShops = useCallback(() =>
     centralShops().then(s => { setShops(s); return true; })
       .catch(e => { toastStore.add('error', errorText(e)); return false; }), []);
+  /** Refresh shops. */
   const refreshShops = async () => {
     if (!(await toastStore.defer('refresh', 'The shop list will be refreshed when this closes.', 'Refresh cancelled.'))) return;
     if (await loadShops()) toastStore.add('refresh', 'Shop list refreshed.');

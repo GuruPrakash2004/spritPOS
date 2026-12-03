@@ -14,6 +14,7 @@ TODAY = date.today().isoformat()
 
 
 def bill(lines, **extra):
+    """Bill."""
     return {"date": TODAY, "counter": "counter10", "salesperson": "GURU", "lines": lines} | extra
 
 
@@ -29,6 +30,7 @@ def bill(lines, **extra):
     "(SELECT 1)",
 ])
 def test_reads_are_accepted(sql):
+    """Test reads are accepted."""
     assert tools._check_sql(sql).kind == "read"
 
 
@@ -39,6 +41,7 @@ def test_reads_are_accepted(sql):
     ("insert web_writelog (EventId) select 'x'", "web_writelog"),
 ])
 def test_changes_to_the_web_tables_are_accepted(sql, table):
+    """Test changes to the web tables are accepted."""
     stmt = tools._check_sql(sql, "sqlserver")
     assert stmt.kind == "write" and stmt.table == table
 
@@ -74,6 +77,7 @@ def test_changes_to_the_web_tables_are_accepted(sql, table):
     "select 1 waitfor delay '00:00:10'",
 ])
 def test_everything_else_is_refused(sql):
+    """Test everything else is refused."""
     with pytest.raises(tools.SqlRefused):
         tools._check_sql(sql, "sqlserver")
 
@@ -85,6 +89,7 @@ def sqlserver(monkeypatch):
     calls = []
 
     def fake_read_only(sql, params=(), max_rows=5000, lock_timeout_ms=10000):
+        """Fake read only."""
         calls.append((sql, params))
         if "FROM sys.objects" in sql and "TOP 1" in sql:
             name = params[0]
@@ -106,6 +111,7 @@ def sqlserver(monkeypatch):
         return {"columns": ["ItemID", "ItemName"], "rows": rows[:max_rows], "truncated": len(rows) > max_rows}
 
     def fake_write(sql, lock_timeout_ms=10000):
+        """Fake write."""
         calls.append(("WRITE", sql))
         return 3
 
@@ -116,6 +122,7 @@ def sqlserver(monkeypatch):
 
 
 async def test_execute_returns_rows_capped_at_5000_and_audits(client, sqlserver):
+    """Test execute returns rows capped at 5000 and audits."""
     res = await client.post("/tools/sql/execute", json={"sql": "SELECT ItemID, ItemName FROM MstItem"})
 
     assert res.status_code == 200
@@ -127,6 +134,7 @@ async def test_execute_returns_rows_capped_at_5000_and_audits(client, sqlserver)
 
 
 async def test_changes_to_web_tables_are_committed_and_audited(client, sqlserver):
+    """Test changes to web tables are committed and audited."""
     sql = "UPDATE Web_DocHeader SET Status = 'CANCELLED' WHERE DocNo = '26/PB-1'"
 
     res = await client.post("/tools/sql/execute", json={"sql": sql})
@@ -139,6 +147,7 @@ async def test_changes_to_web_tables_are_committed_and_audited(client, sqlserver
 
 
 async def test_desktop_tables_are_never_changed(client, sqlserver):
+    """Test desktop tables are never changed."""
     res = await client.post("/tools/sql/execute", json={"sql": "DELETE FROM MstItem"})
 
     assert res.status_code == 400
@@ -148,6 +157,7 @@ async def test_desktop_tables_are_never_changed(client, sqlserver):
 
 
 async def test_execute_shows_the_sql_server_error_but_not_the_server(client, sqlserver, monkeypatch):
+    """Test execute shows the sql server error but not the server."""
     res = await client.post("/tools/sql/execute", json={"sql": "SELECT BOOM FROM MstItem"})
     assert res.status_code == 400
     assert res.json()["detail"] == "SQL Server: Invalid column name 'BOOM'."
@@ -156,6 +166,7 @@ async def test_execute_shows_the_sql_server_error_but_not_the_server(client, sql
         pass
 
     def dropped(*a, **k):
+        """Dropped."""
         raise OperationalError(20009, b"DB-Lib error message 20009: Unable to connect: Adaptive Server is unavailable or does not exist (10.1.2.3)")
     monkeypatch.setattr(db, "read_only", dropped)
     res = await client.post("/tools/sql/execute", json={"sql": "SELECT 1"})
@@ -164,6 +175,7 @@ async def test_execute_shows_the_sql_server_error_but_not_the_server(client, sql
 
 
 async def test_sql_server_needs_a_connection(client):
+    """Test sql server needs a connection."""
     res = await client.post("/tools/sql/execute", json={"sql": "SELECT 1"})
     assert res.status_code == 409
     status = (await client.get("/tools/sql/status")).json()
@@ -173,6 +185,7 @@ async def test_sql_server_needs_a_connection(client):
 
 
 async def test_sql_tools_are_administrator_only(manager_client, cashier_client, sqlserver):
+    """Test sql tools are administrator only."""
     for c in (manager_client, cashier_client):
         assert (await c.post("/tools/sql/execute", json={"sql": "SELECT 1"})).status_code == 403
         assert (await c.get("/tools/sql/objects")).status_code == 403
@@ -180,6 +193,7 @@ async def test_sql_tools_are_administrator_only(manager_client, cashier_client, 
 
 
 async def test_object_explorer_scripts_and_top_rows(client, sqlserver):
+    """Test object explorer scripts and top rows."""
     objects = (await client.get("/tools/sql/objects", params={"search": "Item"})).json()
     assert {"kind": "Tables", "schema": "dbo", "name": "MstItem"} in objects
     assert sqlserver[-1][1] == ("%item%",)   # the search is a parameter, never pasted into the SQL
@@ -197,6 +211,7 @@ async def test_object_explorer_scripts_and_top_rows(client, sqlserver):
 
 
 async def test_unknown_objects_are_404_and_names_never_reach_the_sql(client, sqlserver):
+    """Test unknown objects are 404 and names never reach the sql."""
     res = await client.get("/tools/sql/top", params={"name": "x]; DROP TABLE MstItem;--"})
 
     assert res.status_code == 404
@@ -206,6 +221,7 @@ async def test_unknown_objects_are_404_and_names_never_reach_the_sql(client, sql
 # ---------- Re Write Stock ----------
 
 async def test_clean_stock_needs_no_rewrite(client):
+    """Test clean stock needs no rewrite."""
     await client.post("/transactions/sales-invoice", json=bill([{"item_code": "VIN-750", "bottles": 2}]))
 
     body = (await client.get("/tools/rewrite-stock")).json()
@@ -225,12 +241,14 @@ async def test_rewrite_stock_screen_loads_without_the_slow_desktop_checks(client
 
 
 async def test_each_desktop_check_runs_on_its_own_connection_and_is_kept(client, monkeypatch):
+    """Test each desktop check runs on its own connection and is kept."""
     from app import db, stock_rewrite
     monkeypatch.setattr(db, "is_db_available", lambda: True)
     stock_rewrite._LEGACY_CACHE.clear()
     calls = []
 
     def own(sql, max_rows=5000, lock_timeout_ms=10000):
+        """Own."""
         calls.append(sql)
         return {"columns": ["item_name", "item_code", "trn_stock", "sys_stock", "diff"],
                 "rows": [["Vodka", "V1", 5, 3, 2]], "truncated": False}
@@ -248,10 +266,12 @@ async def test_each_desktop_check_runs_on_its_own_connection_and_is_kept(client,
 
 
 async def test_desktop_check_needs_a_connection(client):
+    """Test desktop check needs a connection."""
     assert (await client.get("/tools/rewrite-stock/desktop/purchase")).status_code == 409
 
 
 async def test_rewrite_repairs_a_lost_movement_and_a_wrong_qoh(client):
+    """Test rewrite repairs a lost movement and a wrong qoh."""
     stock = store.ITEMS["VIN-750"]["qoh"]
     rc = store.ITEMS["RC-750"]["qoh"]
     sale = (await client.post("/transactions/sales-invoice", json=bill([{"item_code": "VIN-750", "bottles": 2}]))).json()
@@ -279,6 +299,7 @@ async def test_rewrite_repairs_a_lost_movement_and_a_wrong_qoh(client):
 
 
 async def test_rewrite_follows_cancellations_returns_and_deductions(client):
+    """Test rewrite follows cancellations returns and deductions."""
     stock = store.ITEMS["VIN-750"]["qoh"]
     cancelled = (await client.post("/transactions/sales-invoice", json=bill([{"item_code": "VIN-750", "bottles": 3}]))).json()
     await client.post(f"/transactions/sales-invoice/{cancelled['doc_no']}/cancel", json={"remarks": "wrong item"})
@@ -297,6 +318,7 @@ async def test_rewrite_follows_cancellations_returns_and_deductions(client):
 
 
 async def test_rewrite_refuses_when_an_item_would_go_negative(client):
+    """Test rewrite refuses when an item would go negative."""
     stock = store.ITEMS["RC-750"]["qoh"]
     await client.post("/transactions/sales-invoice", json=bill([{"item_code": "RC-750", "bottles": int(stock)}]))
     store.BASE_QOH["RC-750"] = 0          # as if the opening stock had never been there
@@ -312,12 +334,14 @@ async def test_rewrite_refuses_when_an_item_would_go_negative(client):
 
 
 async def test_rewrite_stock_needs_the_module_right(manager_client, cashier_client):
+    """Test rewrite stock needs the module right."""
     for c in (manager_client, cashier_client):
         assert (await c.get("/tools/rewrite-stock")).status_code == 403
         assert (await c.post("/tools/rewrite-stock")).status_code == 403
 
 
 async def test_movements_of_bills_not_loaded_are_kept(client):
+    """Test movements of bills not loaded are kept."""
     stock = store.ITEMS["VIN-750"]["qoh"]
     # A sale-cancel made in the app for a DB bill that isn't loaded (yet) after a restart.
     store.move_stock("VIN-750", 2, "sale-cancel", "26/DB-0000001", date.today(), 100)
@@ -330,6 +354,7 @@ async def test_movements_of_bills_not_loaded_are_kept(client):
 
 
 async def test_deleting_and_recreating_an_item_starts_its_stock_again(client):
+    """Test deleting and recreating an item starts its stock again."""
     item = {"code": "NEW-1", "name": "NEW RUM 750", "group": "RUM", "package": "750ml", "mrp": 500, "purchase_rate": 400}
     await client.post("/masters/items", json=item | {"qoh": 12})
     assert (await client.delete("/masters/items/NEW-1")).status_code == 204

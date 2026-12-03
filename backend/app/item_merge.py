@@ -25,6 +25,7 @@ SCREENS = {"merge": "Merge Items", "replace": "Replace and Remove Duplicate item
 
 
 def _check(src: str, dst: str, mode: str) -> tuple[dict, dict]:
+    """Check."""
     a, b = store.ITEMS.get(src), store.ITEMS.get(dst)
     if a is None:
         raise HTTPException(422, "Merge Item is invalid" if mode == "merge" else "Please Select Item (to remove)")
@@ -38,6 +39,7 @@ def _check(src: str, dst: str, mode: str) -> tuple[dict, dict]:
 
 
 def _lines(src: str) -> Counter:
+    """Lines."""
     out: Counter = Counter()
     for kind, docs in store.DOCS.items():
         for d in docs.values():
@@ -71,6 +73,7 @@ def _merge_closing_lines(d: dict, dst: str) -> None:
 
 
 def preview(src: str, dst: str, mode: str) -> dict:
+    """Preview."""
     a, b = _check(src, dst, mode)
     return {
         "from": {"code": src, "name": a.get("name", ""), "qoh": a.get("qoh", 0), "active": a.get("active", True)},

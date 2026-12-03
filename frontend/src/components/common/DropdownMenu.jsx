@@ -31,6 +31,7 @@ export const menuItem = 'block w-full rounded-lg px-3 py-2 text-left text-stone-
 
 
 
+/** Renders the dropdown menu component. */
 export default function DropdownMenu({ anchorRef, open, onClose, children, align = 'end', width = 176 }) {
   const menuRef = useRef(null);
   useExitGhost(menuRef, open);   // the menu fades out when it closes
@@ -40,6 +41,7 @@ export default function DropdownMenu({ anchorRef, open, onClose, children, align
   // from the last time the menu was open is replaced here before the browser paints.
   useLayoutEffect(() => {
     if (!open) return;
+    /** Place. */
     const place = () => {
       const anchor = anchorRef.current;
       if (!anchor) return;
@@ -64,11 +66,13 @@ export default function DropdownMenu({ anchorRef, open, onClose, children, align
 
   useEffect(() => {
     if (!open) return;
+    /** On down. */
     const onDown = (e) => {
       const t = e.target ;
       if (menuRef.current?.contains(t) || anchorRef.current?.contains(t)) return;
       onClose();
     };
+    /** On key. */
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); anchorRef.current?.focus(); } };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('touchstart', onDown);

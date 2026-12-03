@@ -20,6 +20,7 @@ export const DEFAULT_DOC_SETTINGS = {
 };
 
 let docs = null;
+/** Load doc settings. */
 export const loadDocSettings = () => {
   docs ??= getDocumentSettings().catch(() => { docs = null; return {}; });
   return docs;
@@ -27,6 +28,7 @@ export const loadDocSettings = () => {
 /** Forget the cached settings (after saving them in Global Settings). */
 export const resetDocSettings = () => { docs = null; };
 
+/** Use doc settings. */
 export function useDocSettings(kind) {
   const [s, setS] = useState(DEFAULT_DOC_SETTINGS);
   useEffect(() => {
@@ -37,4 +39,5 @@ export function useDocSettings(kind) {
   return s;
 }
 
+/** Load menu layout. */
 export const loadMenuLayout = () => getMenuLayout().catch(() => ({ hidden: [], codes: {} } ));

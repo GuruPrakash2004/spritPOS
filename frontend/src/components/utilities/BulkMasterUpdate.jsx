@@ -19,6 +19,7 @@ const FIELDS = [
   { key: 'roq', label: 'Re-order quantity (ROQ)', numeric: true },
 ];
 
+/** Renders the bulk master update component. */
 export default function BulkMasterUpdate() {
   const [groups, setGroups] = useState([]);
   const [brands, setBrands] = useState([]);
@@ -36,6 +37,7 @@ export default function BulkMasterUpdate() {
     getBrands().then(b => setBrands(b.map(x => x.code))).catch(() => undefined);
   }, []);
 
+  /** Load. */
   const load = () => {
     getItems()
       .then(all => {
@@ -47,8 +49,10 @@ export default function BulkMasterUpdate() {
       .catch(e => toastStore.add('error', errorText(e)));
   };
 
+  /** Toggle. */
   const toggle = (code) => setPicked(p => { const n = new Set(p); if (n.has(code)) n.delete(code); else n.add(code); return n; });
 
+  /** Apply. */
   const apply = async () => {
     if (!picked.size) return setError('Tick at least one item.');
     if (value.trim() === '') return setError(`Enter the new ${spec.label.toLowerCase()}.`);

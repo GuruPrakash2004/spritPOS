@@ -18,6 +18,7 @@ DEFAULT_RANGES = "0-30,31-60,61-90,91-180,180-"
 
 
 def parse_ranges(raw: str) -> list[tuple[int, int | None]]:
+    """Parse ranges."""
     out: list[tuple[int, int | None]] = []
     for part in (raw or DEFAULT_RANGES).split(","):
         part = part.strip()
@@ -38,6 +39,7 @@ def parse_ranges(raw: str) -> list[tuple[int, int | None]]:
 
 
 def _in(col: str, raw: str, args: list) -> str:
+    """In."""
     vals = [v.strip() for v in (raw or "").split(",") if v.strip()]
     if not vals:
         return ""
@@ -46,6 +48,7 @@ def _in(col: str, raw: str, args: list) -> str:
 
 
 def _closing(as_on: date, groups: str, packages: str) -> list[dict]:
+    """Closing."""
     args: list = [as_on.isoformat()]
     where = _in("g.ItemGroupCode", groups, args) + _in("i.PKGItem", packages, args)
     return db.fetchall(
@@ -55,6 +58,7 @@ def _closing(as_on: date, groups: str, packages: str) -> list[dict]:
 
 
 def _rate(as_on: date, valuation: str) -> dict[int, float]:
+    """Rate."""
     col = RATE_COLUMN.get(valuation, "StkRate")
     d = db.fetchall("SELECT MAX(StkDate) d FROM UtlStockRate WHERE StkDate <= ?", (as_on.isoformat(),))
     if not d or d[0]["d"] is None:
@@ -63,6 +67,7 @@ def _rate(as_on: date, valuation: str) -> dict[int, float]:
 
 
 def ranges_view(as_on: date, ranges_raw: str = "", groups: str = "", packages: str = "", valuation: str = "standard", hide_cost: bool = False) -> dict:
+    """Ranges view."""
     ranges = parse_ranges(ranges_raw)
     rows = _closing(as_on, groups, packages)
     rates = {} if hide_cost else _rate(as_on, valuation)

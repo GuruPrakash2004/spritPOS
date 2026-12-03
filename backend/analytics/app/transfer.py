@@ -42,6 +42,7 @@ class JobState:
     results: list[TabResult] = field(default_factory=list)
 
     def to_json(self) -> dict:
+        """To json."""
         elapsed = int(time.monotonic() - self.started) if self.status == "running" else self.elapsed
         return {"RunId": self.run_id, "CheckOnly": self.check_only, "Status": self.status, "Ok": self.ok,
                 "Message": self.message, "Phase": self.phase, "ElapsedSeconds": elapsed,
@@ -55,6 +56,7 @@ _job: JobState | None = None
 
 
 def current() -> dict | None:
+    """Current."""
     with _gate:
         return None if _job is None else copy.deepcopy(_job.to_json())
 
@@ -72,11 +74,13 @@ def start(settings: Settings, force: bool, check_only: bool, started_by: str) ->
 
 
 def _change(action) -> None:
+    """Change."""
     with _gate:
         action()
 
 
 def _run(settings: Settings, job: JobState, force: bool, check_only: bool, started_by: str) -> None:
+    """Run."""
     run_id = 0
     try:
         if not check_only:
@@ -119,6 +123,7 @@ def _run(settings: Settings, job: JobState, force: bool, check_only: bool, start
                 result = _sync_one(conn, engine, spec, sql_by_tab[spec.tab], force, check_only)
 
                 def done(s=step, r=result):
+                    """Done."""
                     s.state, s.seconds = ("ok" if r.ok else "bad"), r.seconds
                     job.results.append(r)
                 _change(done)
@@ -138,6 +143,7 @@ def _run(settings: Settings, job: JobState, force: bool, check_only: bool, start
                     warning += f" The data was copied, but {label} failed: {e}"
 
         def finish():
+            """Finish."""
             job.ok = all_ok
             job.message = (("Database check finished. Nothing was sent to Google." if check_only
                             else "Done. Every check passed and the sheet matches the database.") if all_ok
@@ -147,6 +153,7 @@ def _run(settings: Settings, job: JobState, force: bool, check_only: bool, start
         _change(finish)
     except Exception as e:                                 # noqa: BLE001 - shown in the page
         def fail():
+            """Fail."""
             for s in job.steps:
                 if s.state == "run":
                     s.state = "bad"
@@ -169,6 +176,7 @@ def _run(settings: Settings, job: JobState, force: bool, check_only: bool, start
 
 
 def _sync_one(conn, engine: TransferEngine | None, spec, sql: str, force: bool, check_only: bool) -> TabResult:
+    """Sync one."""
     clock = time.monotonic()
     try:
         table = source.read_table(conn, f"SELECT * FROM ({sql}) q", spec.as_text)
@@ -212,6 +220,7 @@ def _check_sheet_belongs_to(sheet, instance: str) -> None:
 
 
 def _write_meta(sheet, job: JobState, settings: Settings, ok: bool) -> None:
+    """Write meta."""
     rows = [["instance", settings.instance, "", "", "", ""],
             ["last_run_finished", store.now_text(), "", "", "", ""],
             ["status", "ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED", "", "", "", ""],

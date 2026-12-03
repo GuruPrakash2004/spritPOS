@@ -8,10 +8,12 @@ from conftest import enc
 class Cursor:
     """Records the statements of one transaction; SCOPE_IDENTITY / MAX / COLUMNPROPERTY answers are scripted."""
     def __init__(self):
+        """Init."""
         self.sql, self.n = [], 0
         self._row = (0,)
 
     def execute(self, sql, params=()):
+        """Execute."""
         self.sql.append((" ".join(sql.split()), params))
         s = sql.upper()
         if "SCOPE_IDENTITY" in s:
@@ -22,18 +24,22 @@ class Cursor:
         return 1
 
     def fetchone(self):
+        """Fetchone."""
         return self._row
 
 
 @pytest.fixture
 def fake(monkeypatch):
+    """Fake."""
     cur = Cursor()
 
     class Tx:
         def __enter__(self):
+            """Enter."""
             return cur
 
         def __exit__(self, *a):
+            """Exit."""
             return False
 
     monkeypatch.setattr(db, "transaction", lambda: Tx())
@@ -48,16 +54,19 @@ def fake(monkeypatch):
 
 
 def body(dr=100, cr=100):
+    """Body."""
     return {"date": "2026-10-31", "narration": "test", "lines": [{"ledger_id": 1, "side": "Dr", "amount": dr}, {"ledger_id": 2, "side": "Cr", "amount": cr}]}
 
 
 async def test_unbalanced_voucher_is_refused_and_writes_nothing(client, fake):
+    """Test unbalanced voucher is refused and writes nothing."""
     res = await client.post("/accounting/vouchers/payment", json=body(100, 90))
     assert res.status_code == 422 and "NOT matching" in res.json()["detail"]
     assert fake.sql == []
 
 
 async def test_voucher_writes_header_lines_and_ledger_postings_in_one_transaction(client, fake):
+    """Test voucher writes header lines and ledger postings in one transaction."""
     res = await client.post("/accounting/vouchers/payment", json=body())
     assert res.status_code == 201, res.text
     text = [s for s, _ in fake.sql]
@@ -70,11 +79,13 @@ async def test_voucher_writes_header_lines_and_ledger_postings_in_one_transactio
 
 
 async def test_unknown_voucher_kind_and_missing_rights(client, cashier_client, fake):
+    """Test unknown voucher kind and missing rights."""
     assert (await client.post("/accounting/vouchers/nope", json=body())).status_code == 404
     assert (await cashier_client.post("/accounting/vouchers/payment", json=body())).status_code == 403
 
 
 def test_next_number_continues_the_year_series():
+    """Test next number continues the year series."""
     cur = Cursor()
     cur._row = (115,)
     store.FY_PREFIX = "26"
@@ -84,6 +95,7 @@ def test_next_number_continues_the_year_series():
 
 
 async def test_general_ledger_keeps_a_running_balance(client, monkeypatch):
+    """Test general ledger keeps a running balance."""
     monkeypatch.setattr(accounting, "_need", lambda *t: None)
     answers = iter([{"AcLedName": "Cash"}, {"net": 50}])
     monkeypatch.setattr(db, "fetchone", lambda sql, params=(): next(answers))
@@ -95,6 +107,7 @@ async def test_general_ledger_keeps_a_running_balance(client, monkeypatch):
 
 
 async def test_quotation_prices_from_the_mrp_and_writes_header_and_lines(client, monkeypatch, fake):
+    """Test quotation prices from the mrp and writes header and lines."""
     monkeypatch.setattr(quotation.accounting, "_columns", lambda t: {"qtnno", "prefix", "printqtnno", "qtndate", "custid", "partyname", "authorised", "cancelled", "changedby", "addedby", "addedon", "totqty", "total", "grndtot"})
     item = next(c for c, i in store.ITEMS.items() if i.get("mrp"))
     store.ITEMS[item]["_itemid"] = "7"
@@ -113,6 +126,7 @@ def _saved(monkeypatch, cancelled="N", day="2026-10-31"):
 
 
 async def test_voucher_edit_rewrites_header_lines_and_postings_and_keeps_the_number(client, fake, monkeypatch):
+    """Test voucher edit rewrites header lines and postings and keeps the number."""
     _saved(monkeypatch)
     res = await client.put("/accounting/vouchers/payment/7", json=body(250, 250))
     assert res.status_code == 200, res.text
@@ -123,6 +137,7 @@ async def test_voucher_edit_rewrites_header_lines_and_postings_and_keeps_the_num
 
 
 async def test_voucher_edit_checks_the_same_rules_as_a_new_one(client, fake, monkeypatch):
+    """Test voucher edit checks the same rules as a new one."""
     _saved(monkeypatch)
     assert (await client.put("/accounting/vouchers/payment/7", json=body(5, 6))).status_code == 422
     assert fake.sql == []
@@ -132,6 +147,7 @@ async def test_voucher_edit_checks_the_same_rules_as_a_new_one(client, fake, mon
 
 
 async def test_voucher_cancel_only_flags_the_header(client, fake, monkeypatch):
+    """Test voucher cancel only flags the header."""
     _saved(monkeypatch)
     res = await client.post("/accounting/vouchers/payment/7/cancel")
     assert res.status_code == 200
@@ -141,6 +157,7 @@ async def test_voucher_cancel_only_flags_the_header(client, fake, monkeypatch):
 
 
 async def test_a_cashier_cannot_edit_or_cancel_and_the_freeze_date_holds(client, cashier_client, fake, monkeypatch):
+    """Test a cashier cannot edit or cancel and the freeze date holds."""
     assert (await cashier_client.put("/accounting/vouchers/payment/7", json=body())).status_code == 403
     assert (await cashier_client.post("/accounting/vouchers/payment/7/cancel")).status_code == 403
     _saved(monkeypatch, day="2021-04-11")
@@ -152,6 +169,7 @@ async def test_a_cashier_cannot_edit_or_cancel_and_the_freeze_date_holds(client,
 
 
 async def test_quotation_edit_and_cancel(client, fake, monkeypatch):
+    """Test quotation edit and cancel."""
     _saved(monkeypatch)
     item = next(iter(store.ITEMS))
     monkeypatch.setattr(quotation.accounting, "_columns", lambda t: {"qtndate", "custid", "partyname", "totqty", "total", "grndtot", "rmks", "changedby", "changedon", "cancelled"})

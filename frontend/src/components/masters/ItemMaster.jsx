@@ -10,6 +10,7 @@ import { useConfirm } from '../common/ConfirmDialog';
 import { DataLinkProblemDialog } from './ItemOptionDialogs';
 import { ITEM_FIELDS } from './masterConfigs';
 
+/** Renders the item master component. */
 export default function ItemMaster() {
   const [reloadKey, setReloadKey] = useState(0);
   const [message, setMessage] = useState('');
@@ -17,6 +18,7 @@ export default function ItemMaster() {
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   // Options → Update Item Rates (frmMstItem.updateItemRates): recalculate every Item Master formula field for all items.
+  /** Update rates. */
   const updateRates = async () => {
     if (!(await confirm('Are you sure you want to Update/Recalulate Rates?'))) return;
     if (!(await toastStore.defer('ok', 'Item rates will be recalculated when this closes.', 'Update cancelled. No rates were changed.'))) return;

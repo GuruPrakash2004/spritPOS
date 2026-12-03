@@ -15,7 +15,22 @@
     "deny": [
       "Read(./frontend/node_modules/**)",
       "Read(./frontend/dist/**)",
-      "Read(./backend/.venv/**)"
+      "Read(./backend/.venv/**)",
+      "Bash(rm -rf*)"
+
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_docs.py\""
+          }
+        ]
+      }
     ]
   }
 }

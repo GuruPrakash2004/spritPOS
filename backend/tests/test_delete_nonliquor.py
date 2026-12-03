@@ -7,23 +7,28 @@ from conftest import enc
 
 class FakeCursor:
     def __init__(self):
+        """Init."""
         self.sql = []
 
     def execute(self, sql, params=()):
+        """Execute."""
         self.sql.append((sql, params))
         return 1
 
 
 @pytest.fixture
 def fake_db(monkeypatch):
+    """Fake db."""
     cur = FakeCursor()
     reloads = []
 
     class Tx:
         def __enter__(self):
+            """Enter."""
             return cur
 
         def __exit__(self, *a):
+            """Exit."""
             return False
 
     monkeypatch.setattr(sqlstore, "enabled", lambda: True)
@@ -40,6 +45,7 @@ def fake_db(monkeypatch):
 
 
 async def test_preview_lists_items_and_counts(client, fake_db):
+    """Test preview lists items and counts."""
     res = await client.get("/utilities/delete-non-liquor/preview", params={"group": "ZZNL"})
     assert res.status_code == 200
     body = res.json()
@@ -47,6 +53,7 @@ async def test_preview_lists_items_and_counts(client, fake_db):
 
 
 async def test_liquor_in_the_group_blocks_the_delete(client, fake_db):
+    """Test liquor in the group blocks the delete."""
     store.ITEMS["ZZ2"]["liqtype"] = "IML"
     body = (await client.get("/utilities/delete-non-liquor/preview", params={"group": "ZZNL"})).json()
     assert not body["can_delete"] and "liquor" in body["blockers"][0]
@@ -55,6 +62,7 @@ async def test_liquor_in_the_group_blocks_the_delete(client, fake_db):
 
 
 async def test_needs_the_confirmation_and_the_admin_password(client, fake_db):
+    """Test needs the confirmation and the admin password."""
     cur, reloads = fake_db
     assert (await client.post("/utilities/delete-non-liquor", json={"group": "ZZNL", "confirm": "nope", "admin_password": enc("admin", "admin")})).status_code == 422
     assert (await client.post("/utilities/delete-non-liquor", json={"group": "ZZNL", "confirm": "ZZNL"})).status_code == 403
@@ -62,6 +70,7 @@ async def test_needs_the_confirmation_and_the_admin_password(client, fake_db):
 
 
 async def test_documents_made_in_the_web_app_block_the_delete(client, fake_db):
+    """Test documents made in the web app block the delete."""
     store.DOCS["sales_invoice"]["T/1"] = {"doc_no": "T/1", "lines": [{"item_code": "ZZ1"}], "status": "SAVED", "date": "2026-01-01"}
     try:
         body = (await client.get("/utilities/delete-non-liquor/preview", params={"group": "ZZNL"})).json()
@@ -71,6 +80,7 @@ async def test_documents_made_in_the_web_app_block_the_delete(client, fake_db):
 
 
 async def test_delete_runs_its_statements_for_this_groups_items_and_reloads(client, fake_db):
+    """Test delete runs its statements for this groups items and reloads."""
     cur, reloads = fake_db
     res = await client.post("/utilities/delete-non-liquor", json={"group": "ZZNL", "confirm": "ZZNL", "admin_password": enc("admin", "admin")})
     assert res.status_code == 200, res.text

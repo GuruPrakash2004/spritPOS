@@ -37,10 +37,12 @@ def _item(code: str) -> dict:
 
 
 def _is_liquor(item: dict) -> bool:
+    """Is liquor."""
     return store.ITEM_GROUPS.get(item.get("group") or "", {}).get("liquor", True)
 
 
 def _check_range(from_date: date, to_date: date) -> None:
+    """Check range."""
     if to_date < from_date:
         raise HTTPException(422, "The To date is before the From date")
     if (to_date - from_date).days > MAX_RANGE_DAYS:
@@ -48,10 +50,12 @@ def _check_range(from_date: date, to_date: date) -> None:
 
 
 def _litres(code: str, qty: float) -> float:
+    """Litres."""
     return round(qty * store.PACKAGES.get(_item(code)["package"], {}).get("litres_per_bottle", 0), 3)
 
 
 def _moves(from_date: date, to_date: date, code: str | None = None):
+    """Moves."""
     return [m for m in store.MOVEMENTS if from_date.isoformat() <= m["date"] <= to_date.isoformat()
             and (code is None or m["item"] == code)]
 
@@ -165,6 +169,7 @@ def stock_balance_view(from_date: date, to_date: date, view: str = Query("closin
 
 @router.get("/stock-ledger")
 def stock_ledger(item_code: str, from_date: date, to_date: date):
+    """Stock ledger."""
     if item_code not in store.ITEMS:
         raise HTTPException(404, "Item not found")
     _check_range(from_date, to_date)
@@ -266,6 +271,7 @@ _STATUS_ORDER = {"OUT_OF_STOCK": 0, "CRITICAL": 1, "LOW": 2, "OK": 3}
 
 
 def _dashboard_panel(user: dict, panel: str) -> None:
+    """Dashboard panel."""
     if security.dashboard_hidden(user, panel):
         raise HTTPException(403, "This Dashboard panel is hidden for your role (Admin Master → Field Level Rights)")
 
@@ -379,6 +385,7 @@ def restock(days: int = Query(15, ge=1, le=365), limit: int | None = Query(None,
     # Items that need restock: by priority (fast sellers running out first). The rest (for filling the
     # Dashboard's top 10): fewest days of stock left first, items that didn't sell last.
     def sort_key(r):
+        """Sort key."""
         if r["needs_restock"]:
             return (0, -r["priority"], -r["avg_daily"], _STATUS_ORDER[r["status"]], r["qoh"])
         if r["avg_daily"] <= 0:
@@ -394,9 +401,11 @@ def _exe_summary(on: date, invs: list, saved: list, pbs: list, returns: list, ex
     rows: list[dict] = []
 
     def add(caption: str, value: Any = "", value2: Any = "", kind: str = "row"):
+        """Add."""
         rows.append({"kind": kind, "caption": caption, "value": value, "value2": value2})
 
     def money_(v):
+        """Money."""
         return round(float(v or 0), 2)
 
     mrp = lambda code: float((store.ITEMS.get(code) or {}).get("mrp") or 0)
@@ -446,6 +455,7 @@ def _exe_summary(on: date, invs: list, saved: list, pbs: list, returns: list, ex
                 add(name, money_(v))
 
     def per(key, docs):
+        """Per."""
         out: dict[str, list] = defaultdict(lambda: [0, 0.0])
         for i in docs:
             out[i.get(key) or "-"][0] += 1
@@ -467,6 +477,7 @@ def _exe_summary(on: date, invs: list, saved: list, pbs: list, returns: list, ex
         add(k, n, money_(v))
 
     def group_of(code):
+        """Group of."""
         return (store.ITEMS.get(code) or {}).get("group") or ""
 
     order = lambda g: (store.ITEM_GROUPS.get(g, {}).get("_order", 0), g)
@@ -504,6 +515,7 @@ def _exe_summary(on: date, invs: list, saved: list, pbs: list, returns: list, ex
 
 @router.get("/dsr")
 def daily_summary_report(on: date, current_user: dict = Depends(get_current_user)):
+    """Daily summary report."""
     d = on.isoformat()
     db_store.ensure_days(on, on)                   # a date older than the bills loaded at start-up is read from SQL Server once
     db_store.ensure_days(on, on, purchases=True)
@@ -639,6 +651,7 @@ def stock_ageing(as_on: date, months: int = Query(6, ge=1, le=120), current_user
 
 
 def _saved_invoices(from_date: date, to_date: date):
+    """Saved invoices."""
     db_store.ensure_days(from_date, to_date)
     return [i for i in store.DOCS["sales_invoice"].values()
             if i["status"] == "SAVED" and from_date.isoformat() <= i["date"] <= to_date.isoformat()]
@@ -646,6 +659,7 @@ def _saved_invoices(from_date: date, to_date: date):
 
 @router.get("/sales/hourly")
 def hourly_sales(on: date):
+    """Hourly sales."""
     hours = {h: {"hour": f"{h:02d}:00", "bills": 0, "qty": 0, "amount": 0.0} for h in range(24)}
     for inv in _saved_invoices(on, on):
         h = hours[int(inv.get("time", "00")[:2])]
@@ -657,6 +671,7 @@ def hourly_sales(on: date):
 
 @router.get("/sales/daily")
 def daily_sales(from_date: date, to_date: date):
+    """Daily sales."""
     _check_range(from_date, to_date)
     days = defaultdict(lambda: {"bills": 0, "qty": 0, "litres": 0.0, "amount": 0.0})
     for inv in _saved_invoices(from_date, to_date):
@@ -710,6 +725,7 @@ def stock_movement(on: date | None = None, current_user: dict = Depends(get_curr
 
 @router.get("/sales/brand-wise")
 def brand_wise_sales(from_date: date, to_date: date):
+    """Brand wise sales."""
     _check_range(from_date, to_date)
     brands = defaultdict(lambda: {"qty": 0, "litres": 0.0, "amount": 0.0})
     for inv in _saved_invoices(from_date, to_date):
@@ -764,6 +780,7 @@ def brand_wise(from_date: date, to_date: date, kind: str = Query("pur", pattern=
     cur_brand = None
 
     def flush():
+        """Flush."""
         if cur_brand is not None:
             out.append({"brand": f"Total- {cur_brand}", "subtotal": True, **{k: round(v, 2) for k, v in brand_tot.items()}})
 
@@ -955,6 +972,7 @@ def package_wise_purchase(from_date: date, to_date: date, current_user: dict = D
 # One-day statements the desktop shows in a plain grid. Rows are {particulars, ...}; "bold" marks the total rows.
 
 def _drops_sales_rows(a: date, b: date) -> list[dict]:
+    """Drops sales rows."""
     invs = _saved_invoices(a, b)
     liquor = {"qty": 0.0, "amount": 0.0}
     others = defaultdict(lambda: {"qty": 0.0, "amount": 0.0})
@@ -981,6 +999,7 @@ def _drops_sales_rows(a: date, b: date) -> list[dict]:
 
 
 def _drops_purchase_rows(a: date, b: date, hide: bool) -> list[dict]:
+    """Drops purchase rows."""
     db_store.ensure_days(a, b, purchases=True)
     rows, total = [], 0.0
     for bill in store.DOCS["purchase_bill"].values():
@@ -1056,6 +1075,7 @@ def drops_consolidated(from_date: date, to_date: date, current_user: dict = Depe
     out: list[dict] = []
 
     def title(text, *cols):
+        """Title."""
         out.append({"a": text, "b": "", "c": "", "d": "", "head": True})
         if cols:
             out.append({"a": cols[0], "b": cols[1], "c": cols[2], "d": cols[3] if len(cols) > 3 else "", "head": True})

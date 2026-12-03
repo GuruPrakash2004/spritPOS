@@ -8,12 +8,15 @@ import MergeItems from './MergeItems'
 
 vi.mock('../../lib/secureField', () => ({ encryptSecret: async (p, f) => `enc:${f}:${p}` }))
 
+/** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+/** Item. */
 const item = (code, name, active = true) => ({ code, name, qoh: 5, active, mrp: 1, purchase_rate: 1, group: '', brand: '', liqtype: '', uom: '', package: '', hsn_code: '', bottles_per_case: 12 })
 const PREVIEW = { from: { code: 'RC-750', name: 'Royal', qoh: 5, active: true }, to: { code: 'VIN-750', name: 'Vintage', qoh: 5, active: true },
   lines: { sales_invoice: 3 }, movements: 4, qoh_after: 10 }
 
 let fetchMock
+/** Posts. */
 const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
 beforeEach(() => {
   fetchMock = vi.fn(async (url, init) => {

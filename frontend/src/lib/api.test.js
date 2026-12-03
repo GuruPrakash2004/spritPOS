@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, companyFileUrl, getItems, login, qs, setAuthUser, setSessionEndedHandler } from './api'
 
+/** Reply. */
 const reply = (status, body) =>
   vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
 
