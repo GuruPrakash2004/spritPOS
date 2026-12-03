@@ -83,7 +83,7 @@ function describe(doc) {
  *  `navigate` adds the First / Previous / Search / Next / Last record buttons to the bar and the viewer: they walk through the saved documents (oldest
  *  first) and show each read-only: in a dialog, or on the screen itself when `onView(doc)` is given (Purchase Bill: View mode; `focusDoc` is then the
  *  number of the bill the screen shows, so the bar's Edit / Cancel Bill act on it). `mode` other than 'View' (a bill being entered or changed) turns the bar into Save and Cancel (`onSave`, `onCancel`). */
-export default function WithHistory({ kind, title, children, onNew, options = [], fetchDoc, onEdit, navigate = false, mode = 'View', onSave, onSavePrint, onCancel, saving = false, onView, focusDoc }) {
+export default function WithHistory({ kind, title, children, onNew, options = [], fetchDoc, onEdit, navigate = false, mode = 'View', onSave, onSavePrint, onCancel, saving = false, onView, focusDoc, onImport, importLabel, canImport }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [docs, setDocs] = useState(null);
   const [error, setError] = useState('');
@@ -178,6 +178,7 @@ export default function WithHistory({ kind, title, children, onNew, options = []
   const bar = sales ? null : (
     <ActionBar
       mode={mode} onSave={onSave} onSavePrint={onSavePrint} onCancel={onCancel} saving={saving} nav={nav}
+      onImport={onImport} importLabel={importLabel} canImport={canImport}
       onNew={sales ? undefined : onNew} canNew={canDo(moduleName, 'add')}
       listLabel={sales ? 'Edit' : 'List'}
       onEdit={!sales && onEdit && canDo(moduleName, 'edit') ? () => viewDoc && onEdit(viewDoc) : undefined} canEdit={!!viewDoc && !['CANCELLED', 'DELETED', 'HOLD'].includes(viewDoc.status)}

@@ -30,7 +30,7 @@ import { useScreenFields } from '../../../hooks/useScreenFields';
 import { applyGridDefinition } from '../../../lib/billGrid';
 import { formulaAmounts } from '../../../lib/billMaths';
 import { applyDefinition, ruleHolds, ruleValues } from '../../../lib/designerFields';
-import { errorText, getNextNumber, getPurchaseIndents, getSettingValues, getSuppliers, newIdempotencyKey, savePurchaseBill, updatePurchaseBill, } from '../../../lib/api';
+import { canDo, errorText, getNextNumber, getPurchaseIndents, getSettingValues, getSuppliers, newIdempotencyKey, parsePurchasePdf, savePurchaseBill, savePurchaseImportMappings, updatePurchaseBill, uploadAttachment, } from '../../../lib/api';
 import { loadStockItems, sellable, STOCK_ITEMS, stockIndex, useStockItems } from '../../../data/stockData';
 import { numberToWords } from '../../../lib/formatters';
 import { takeOpeningDraft } from '../../../lib/billDraft';
@@ -38,6 +38,9 @@ import {
   amt, blankRow, cell, cloneRow, field, headCell, iconButton, infoBar, isFilled,
   cgstOf, money, panel, pctOf, PURCHASE_TYPES, sgstOf, stockRow, today,
 } from './purchaseBillData';
+import ImportPdfModal from './ImportPdfModal';
+import ImportProgress from './ImportProgress';
+import { toBase64 } from '../../../lib/fileBase64';
 import { AddLineItemModal, CopyFromModal, ItemLookupModal } from './PurchaseBillModals';
 import { useDocSettings } from '../../../lib/docSettings';
 import { enterMovesNext, focusField, useShortcuts } from '../../../lib/keys';
@@ -118,6 +121,12 @@ export default function PurchaseBill() {
   const [toast, setToast] = useState(null);
   const [totalsOpen, setTotalsOpen] = useState(true);
   const fileInput = useRef(null);
+  const pdfInput = useRef(null);
+  const [importParsed, setImportParsed] = useState(null);   // the AI's reading of a supplier's PDF, shown in ImportPdfModal until applied
+  const [importing, setImporting] = useState(null);   // the file name while the AI reads it (ImportProgress shows), else null
+  const importRun = useRef(0);                         // bumped by Cancel: the answer of a cancelled read is thrown away
+  const importFile = useRef(null);   // { file_name, data } of the applied PDF: attached to the bill once it is saved
+  const importMaps = useRef([]);     // [{ supplier, description, item_code }] the user picked: remembered once the bill is saved
   // One key per bill, so a double-click on Save can't add the stock twice. Renewed for each new bill.
   const saveKey = useRef(newIdempotencyKey());
   const extrasBill = useBillExtras('TrnHdrPB', 'pb');
@@ -383,10 +392,57 @@ export default function PurchaseBill() {
     }, 0);
   };
 
+  // Import PDF: the backend's AI reads the supplier's bill; the user checks it in ImportPdfModal; Apply fills this bill (nothing is saved until Save).
+  const pickPdf = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/\.pdf$/i.test(file.name)) return setToast({ kind: 'error', text: 'Choose a PDF file.' });
+    if (file.size > 8 * 1024 * 1024) return setToast({ kind: 'error', text: 'The PDF is larger than 8 MB.' });
+    if (!(await toastStore.defer('ok', `${file.name} will be read by AI when this closes.`, 'Import cancelled.'))) return;
+    const run = ++importRun.current;
+    setImporting(file.name);
+    try {
+      const data = await toBase64(file);
+      const parsed = await parsePurchasePdf({ file_name: file.name, data });
+      if (run !== importRun.current) return;   // cancelled while reading
+      importFile.current = { file_name: file.name, data };
+      setImportParsed(parsed);
+    } catch (err) {
+      if (run === importRun.current) setToast({ kind: 'error', text: errorText(err) });
+    } finally {
+      if (run === importRun.current) setImporting(null);
+    }
+  };
+  const cancelImport = () => { importRun.current += 1; setImporting(null); };
+
+  const applyImport = ({ header, lines }) => {
+    const added = lines
+      .map(l => ({ ...l, stock: STOCK_ITEMS.findIndex(i => i.code === l.code) }))
+      .filter(l => l.stock !== -1)
+      .map(l => ({ ...stockRow(l.stock, l.qty), rate: l.rate || STOCK_ITEMS[l.stock].purchaseRate, from: l }));
+    if (!added.length) return setToast({ kind: 'error', text: 'None of the picked items is in Item Master.' });
+    if (header.supplier.name) selectSupplier(header.supplier.name);
+    if (header.supplier_inv_no) setInvNo(header.supplier_inv_no);
+    if (header.supplier_inv_date) setInvDate(header.supplier_inv_date);
+    if (header.supplier_inv_value) setInvValue(String(header.supplier_inv_value));
+    const basic = added.reduce((t, r) => t + r.qty * r.rate, 0);
+    setTcsPct(header.tcs && basic ? String(Math.round((header.tcs / basic) * 10000) / 100) : '0');
+    importMaps.current = added
+      .filter(r => !r.from.manual && r.from.description && (r.from.code !== r.from.original || r.from.status !== 'auto'))   // the ones the user had to decide, not those already remembered
+      .map(r => ({ supplier: header.supplier.code || '', description: r.from.description, item_code: r.code }));
+    setRows([...rows.filter(isFilled), ...added.map(r => { const row = { ...r }; delete row.from; return row; })]);
+    setSelectedUid(added[0].uid);
+    setImportParsed(null);
+    setToast({ kind: 'ok', text: `${added.length} item${added.length === 1 ? '' : 's'} from the PDF are on this bill. Check them, then save.` });
+  };
+
   const openLookup = () => { if (ready) setLookupOpen(true); else needFirst(); };
   const openLineItem = () => { if (ready) setLineOpen(true); else needFirst(); };
 
   const resetBill = (reloadNumber = true) => {
+    importFile.current = null;
+    importMaps.current = [];
     saveKey.current = newIdempotencyKey();
     extrasBill.refresh();
     setEditing(null);
@@ -506,6 +562,10 @@ export default function PurchaseBill() {
     }
     if (!(await toastStore.defer('ok', `Purchase Bill for ${supplier} (${filled.length} items) will be saved when this closes.`, 'Save cancelled. The bill is still open.'))) return;
     savePurchaseBill(body, key).then(doc => {
+      if (importMaps.current.length) void savePurchaseImportMappings(importMaps.current).catch(() => undefined);
+      if (importFile.current) void uploadAttachment('purchase_bill', doc.doc_no, importFile.current).catch(() => undefined);
+      importMaps.current = [];
+      importFile.current = null;
       const moved = purchaseType === 'Purchase Return' ? 'returned to the supplier' : 'added to stock';
       setToast({ kind: 'ok', text: `Purchase Bill ${doc.doc_no} saved — ${doc.totals.qty} bottles ${moved}.` });
       loadStockItems().catch(() => undefined);
@@ -541,6 +601,7 @@ export default function PurchaseBill() {
   return (
     <WithHistory kind="purchase_bill" title="purchase bills" onNew={startNew} onEdit={doc => void loadForEdit(doc)} navigate
       onView={showSaved} focusDoc={shownDoc?.doc_no ?? ''}
+      onImport={editing ? undefined : () => pdfInput.current?.click()} importLabel={importing ? 'Reading PDF…' : 'Advance AI PDF Loader'} canImport={canDo('Purchase Bill', 'add') && !importing}
       mode={view ? 'View' : 'Edit'} onSave={() => void saveBill(false)} onSavePrint={() => void saveBill(true)} onCancel={() => void (editing ? stopEditing() : cancelBill())}>
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4" onKeyDown={e => enterMovesNext(e)}>
       {toast && <Toast kind={toast.kind} text={toast.text} />}
@@ -673,6 +734,7 @@ export default function PurchaseBill() {
             {attachments.length > 0 && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1 text-[9px] font-semibold text-white">{attachments.length}</span>}
           </button>
           <input ref={fileInput} type="file" multiple hidden onChange={e => setAttachments([...attachments, ...Array.from(e.target.files ?? []).map(f => f.name)])} />
+          <input ref={pdfInput} type="file" accept="application/pdf,.pdf" hidden onChange={pickPdf} />
           {sep}
           {docSettings.allow_copy_from && <button onClick={() => { setCopyOpen(true); openCopyFrom(); }} className={ghostButton} title="Copy lines from a Purchase Indent"><FileInput size={14} />Copy from indent</button>}
           <button onClick={loadReorderItems} className={ghostButton} title="Add the items that are below their reorder level">Load reorder items</button>
@@ -789,6 +851,8 @@ export default function PurchaseBill() {
       {lookupOpen && (
         <ItemLookupModal items={sellable().filter(i => i.cat !== 'Others')} minMarginPct={minMargin} onAdd={addFromLookup} onClose={() => setLookupOpen(false)} />
       )}
+      {importing && <ImportProgress fileName={importing} onCancel={cancelImport} />}
+      {importParsed && <ImportPdfModal parsed={importParsed} items={sellable().filter(i => i.cat !== 'Others')} onApply={applyImport} onClose={() => setImportParsed(null)} />}
       {copyOpen && <CopyFromModal indents={indents} onCopy={copyFromIndent} onClose={() => setCopyOpen(false)} />}
       {printDocNo && <PrintDialog kind="purchase_bill" docNo={printDocNo} title={`Print Purchase Bill (${printDocNo})`} onClose={() => setPrintDocNo(null)} />}
     </div>

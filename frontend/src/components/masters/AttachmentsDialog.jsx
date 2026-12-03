@@ -11,15 +11,9 @@ import { useConfirm } from '../common/ConfirmDialog';
 import { toastStore } from '../common/toastStore';
 import { deleteAttachment, errorText, fetchAttachment, listAttachments, uploadAttachment } from '../../lib/api';
 import { field, primaryButton, secondaryButton } from '../../lib/styles';
+import { toBase64 } from '../../lib/fileBase64';
 
 const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-
-const toBase64 = (file) => new Promise((resolve, reject) => {
-  const r = new FileReader();
-  r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
-  r.onerror = () => reject(new Error('The file could not be read.'));
-  r.readAsDataURL(file);
-});
 
 export default function AttachmentsDialog({ master, code, name, canEdit, onClose }) {
   const [files, setFiles] = useState(null);

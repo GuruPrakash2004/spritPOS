@@ -5,6 +5,7 @@
 // While a record is being added or edited ('New' / 'Edit') the bar shows Save and Cancel instead (and Save & print where `onSavePrint` is given), as the exe does. A button the
 // screen has no action for is simply not drawn; one the user's rights forbid is drawn disabled with the reason as its tooltip.
 // `onAttach` draws a File Attachment button (not in the Options menu); `canAttach` greys it until a record is chosen.
+// `onImport` draws an Import PDF button next to Save / Cancel, only while a record is being entered (Purchase Bill: AI reads a supplier's bill PDF); `importLabel` / `canImport` change its text / grey it out.
 // `options` fills the Options menu with the screen's extra actions ([{ label, onClick, disabled? }]); the menu is hidden when empty.
 // `nav` = { onFirst, onPrev, onNext, onLast, onFind, atStart, atEnd, label } adds the record-moving buttons on the right.
 // Keys (not while typing in a dialog): Alt+N New, Alt+E Edit, Alt+D Delete, Alt+P Print, Alt+L List, Alt+O Close, Alt+S Save,
@@ -13,7 +14,7 @@
 // Put the bar last inside <ScreenFrame> so it sticks flush to the bottom of the screen, edge to edge.
 
 import { useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FilePlus, ListTree, Paperclip, Pencil, Printer, Save, Search, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FilePlus, ListTree, Paperclip, Pencil, Printer, Save, Search, Trash2, Upload, X } from 'lucide-react';
 import DropdownMenu, { menuItem } from './DropdownMenu';
 import Kbd from './Kbd';
 import { useShortcuts } from '../../lib/keys';
@@ -34,10 +35,10 @@ export function ScreenFrame({ children, bar }) {
       {bar}
     </div>
   );
-}
+}   
 
 export default function ActionBar({
-  mode = 'View', onNew, onEdit, onDelete, onPrint, onList, onAttach, onClose, onSave, onSavePrint, onCancel, canAttach = true, attachLabel = 'File Attachment',
+  mode = 'View', onNew, onEdit, onDelete, onPrint, onList, onAttach, onImport, importLabel = 'Advance AI PDF Loader', canImport = true, onClose, onSave, onSavePrint, onCancel, canAttach = true, attachLabel = 'File Attachment',
   canNew = true, canEdit = true, canDelete = true, deleteLabel = 'Delete', newLabel = 'New', saveLabel = 'Save', listLabel = 'List',
   noEditReason, noDeleteReason, noNewReason, saving = false, options = [], nav,
 }) {
@@ -66,6 +67,7 @@ export default function ActionBar({
           <>
             <button type="button" onClick={onSave} disabled={saving} className={filled} title="Save (Alt+S)"><Save size={16} />{saving ? 'Saving…' : saveLabel}<Kbd combo="Alt+S" /></button>
             {onSavePrint && <button type="button" onClick={onSavePrint} disabled={saving} className={outline} title="Save and print (F10)"><Printer size={16} />Save &amp; print<Kbd combo="F10" /></button>}
+            {onImport && <button type="button" onClick={onImport} disabled={!canImport} className={outline} title="Read a supplier's bill PDF with AI and fill this bill"><Upload size={16} />{importLabel}</button>}
             <button type="button" onClick={onCancel} className={outline} title="Cancel (Alt+C)"><X size={16} />Cancel<Kbd combo="Alt+C" /></button>
           </>
         ) : (

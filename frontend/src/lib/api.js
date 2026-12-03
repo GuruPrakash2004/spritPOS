@@ -408,6 +408,12 @@ export const updateSalesInvoice = (docNo, body) => request(`/transactions/sales-
 export const updatePurchaseBill = (docNo, body) => request(`/transactions/purchase-bill/${docNo}`, { method: 'PUT', body });
 export const savePurchaseBill = (body, idempotencyKey) =>
   request('/transactions/purchase-bill', { method: 'POST', body, idempotencyKey });
+// Purchase Bill → Import PDF (AI reads a supplier's bill; nothing is saved). body {file_name, data (base64)} -> { header: { supplier: {code, name, confidence, how},
+// supplier_name_on_bill, supplier_inv_no, supplier_inv_date, supplier_inv_value, tcs, cess }, lines: [{ sl_no, description, pack_ml, cases, bottles, bottles_per_case, rate_per_case, aroed, qty (total bottles), rate (per bottle), amount,
+// match: { item_code, confidence, status: 'auto'|'suggest'|'none', how, candidates: [{ code, name, pack, score }] } }], warnings: [string], model }.
+export const parsePurchasePdf = (body) => request('/purchase-import/parse', { method: 'POST', body });
+/** Remember the items the user picked for a bill's wording: rows [{ supplier, description, item_code }] -> { saved }. */
+export const savePurchaseImportMappings = (rows) => request('/purchase-import/mappings', { method: 'POST', body: rows });
 /** Save a stock document (Purchase Indent, Stock Deduction, Sales Return) at its own endpoint, e.g. '/transactions/stock-deduction'. */
 export const saveStockDocument = (endpoint, body) => request(endpoint, { method: 'POST', body });
 export const saveExpense = (body) => request('/transactions/expense', { method: 'POST', body });
