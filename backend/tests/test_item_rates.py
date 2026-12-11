@@ -1,5 +1,6 @@
 """item_rates.sync: the Item Selling Rate follows MRP / GST / Cess even when they were changed in the database."""
-from app import db, item_rates, store
+from app import db, store
+from app.stock import item_rates
 from app.routers import masters
 
 

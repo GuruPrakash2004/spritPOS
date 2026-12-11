@@ -5,7 +5,8 @@ import re
 
 import pytest
 
-from app import boot, db, envfile, secure_fields, setup_db, sqlstore
+from app import boot, db, envfile, secure_fields, sqlstore
+from app.integrations import setup_db
 from app.routers import auth, setup as setup_router
 
 from conftest import enc
@@ -259,7 +260,7 @@ async def test_the_rpt_folder_can_be_read_from_the_sign_in_page_on_any_pc(anon_c
 
 async def test_the_rpt_folder_is_saved_checked_and_used_at_once(client, monkeypatch, tmp_path):
     """Test the rpt folder is saved checked and used at once."""
-    from app import rpt_bridge
+    from app.reports import rpt_bridge
     monkeypatch.setattr(boot, "needs_setup", lambda: False)   # set up: an Administrator's token is checked
     monkeypatch.setattr(envfile, "PATH", tmp_path / ".env")
     monkeypatch.delenv("RPT_FOLDER", raising=False)
@@ -283,7 +284,8 @@ async def test_a_cashier_may_change_the_rpt_folder(cashier_client, monkeypatch):
 
 async def test_smtp_settings_are_saved_sealed_and_used_at_once(client, monkeypatch, tmp_path):
     """Test smtp settings are saved sealed and used at once."""
-    from app import mailer, secure_fields
+    from app.integrations import mailer
+    from app import secure_fields
     from tests.conftest import enc
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     monkeypatch.setattr(envfile, "PATH", tmp_path / ".env")
@@ -317,7 +319,7 @@ async def test_smtp_settings_are_checked(client, monkeypatch, tmp_path):
 
 async def test_smtp_test_reports_a_failed_connection_without_the_password(client, monkeypatch):
     """Test smtp test reports a failed connection without the password."""
-    from app import mailer
+    from app.integrations import mailer
     from tests.conftest import enc
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     def refuse(*args):
@@ -340,7 +342,7 @@ async def test_a_cashier_cannot_change_the_smtp_settings(cashier_client, monkeyp
 
 async def test_the_server_printer_is_saved_and_must_be_one_the_server_can_open(client, monkeypatch):
     """Test the server printer is saved and must be one the server can open."""
-    from app import rpt_bridge
+    from app.reports import rpt_bridge
     have = ["EPSON TM-T82", "\\\\saturn2\\POS-80"]
     monkeypatch.setattr(boot, "needs_setup", lambda: False)
     monkeypatch.setattr(rpt_bridge, "using_mock", lambda: False)
@@ -359,7 +361,8 @@ async def test_the_server_printer_is_saved_and_must_be_one_the_server_can_open(c
 def test_connecting_to_another_database_forgets_everything_of_the_old_one():
     """Hashes of what the old database held, its column lists, pending audit lines and replayed requests must not carry over, or a
     row that looks unchanged is never written to the new database and old values show up."""
-    from app import admin_audit, boot, schema_meta, sqlstore, store
+    from app import admin_audit, boot, sqlstore, store
+    from app.documents import schema_meta
     sqlstore._saved[("row", "ITEMS", "A")] = "hash-from-the-old-database"
     sqlstore._doc_status[("sales_invoice", "26/S-1")] = "SAVED"
     sqlstore._cols["mstitem"] = {"x": 1}

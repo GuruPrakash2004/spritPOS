@@ -3,7 +3,8 @@ from contextlib import contextmanager
 
 import pytest
 
-from app import db, designer, gsettings, invoice_settings as inv, sqlstore, store
+from app import db, gsettings, sqlstore, store
+from app.documents import designer, invoice_settings as inv
 
 CELLS = ["5", "/", "2", "-", "7"] + [""] * 10
 

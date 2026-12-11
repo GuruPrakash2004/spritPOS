@@ -181,7 +181,7 @@ def adnl_admin_set() -> bool:
 def check_admin_password(user: dict, sealed: str | None) -> None:
     """403 unless `sealed` (encrypted for "admin") is the additional ADMIN password, or, while none is set,
     the caller's own password. Asked before destructive utilities (merge, remove invoices, archive, ...)."""
-    from .routers.auth import _verify_password   # the login check (handles users not yet hashed)
+    from .routers.auth import _verify_password  # the login check (handles users not yet hashed)
     plain = secure_fields.decrypt(sealed, "admin", "Admin password") if sealed else None
     if not plain:
         raise HTTPException(403, "Enter the " + ("additional ADMIN password" if adnl_admin_set() else "your password")

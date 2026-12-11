@@ -1,7 +1,8 @@
 """Vouchers, quotation and expense written straight into the shop's own tables (fake database: no SQL Server here)."""
 import pytest
 
-from app import accounting, db, quotation, store
+from app.billing import accounting, quotation
+from app import db, store
 from conftest import enc
 
 

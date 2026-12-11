@@ -44,7 +44,9 @@ def main() -> int:
     env = ROOT / ".env"
     say("OK" if env.exists() else "FAIL", ".env found" if env.exists() else ".env missing", "" if env.exists() else "run the installer, or copy .env.example to .env")
     try:
-        from app import db, designer, rpt_bridge, rpt_print, sqlstore  # noqa: F401
+        from app import db, sqlstore  # noqa: F401
+        from app.documents import designer
+        from app.reports import rpt_bridge, rpt_print
     except Exception as e:   # noqa: BLE001
         say("FAIL", f"the app does not import ({type(e).__name__}: {e})", "reinstall: .venv\\Scripts\\pip install -r requirements.txt")
         return 1
@@ -134,7 +136,8 @@ def main() -> int:
 
     # ---- 5. real layouts
     if not no_print and st.get("ok") and private is not None:
-        from app import bridge_launcher, store
+        from app.integrations import bridge_launcher
+        from app import store
         try:
             designer.load()
         except Exception:   # noqa: BLE001

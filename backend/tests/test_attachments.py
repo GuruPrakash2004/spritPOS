@@ -43,7 +43,7 @@ async def test_bad_files_and_masters_are_refused(client, anon_client):
 async def test_global_setting_turns_file_attachment_off_per_master(client, monkeypatch):
     """Test global setting turns file attachment off per master."""
     from app import gsettings, store
-    from app.attachment_masters import MASTER_MODULES, setting_code
+    from app.documents.attachment_masters import MASTER_MODULES, setting_code
 
     # every master has its own Y/N row in Global Settings, shown by default, with a code the grid accepts
     for path in MASTER_MODULES:

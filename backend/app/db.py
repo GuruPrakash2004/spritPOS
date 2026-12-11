@@ -123,7 +123,7 @@ def no_writes() -> bool:
 def _password() -> str:
     """Password."""
     if DB_PASSWORD_ENC:
-        from . import secure_fields   # here, not at the top: secure_fields needs cryptography, db.py is imported early
+        from . import secure_fields  # here, not at the top: secure_fields needs cryptography, db.py is imported early
         return secure_fields.unseal(DB_PASSWORD_ENC)
     return DB_PASSWORD
 

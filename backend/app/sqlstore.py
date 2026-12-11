@@ -32,10 +32,12 @@ import time
 from datetime import date, datetime
 from decimal import Decimal
 
-from . import db, gsettings, setup_db, store
+from . import db, gsettings, store
+from .integrations import setup_db
 from .master_specs import SPECS as _SPECS
 
-from . import db_store, doc_engine  # noqa: E402  (db_store imports only db and store)
+from . import db_store  # noqa: E402  (db_store imports only db and store)
+from .documents import doc_engine  # noqa: E402  (db_store imports only db and store)
 
 logger = logging.getLogger("vlqms.sqlstore")
 
@@ -416,7 +418,8 @@ def _unmodelled(table: str) -> set:
     """Columns the value function can write but the master's request model has no field for (a customer's GSTNO and
     City): the screen has no typed input for them, so they are carried as extras like any other column the designer
     lists, instead of being invisible."""
-    from . import field_columns, schemas, security
+    from .documents import field_columns
+    from . import schemas, security
     path = next((p for p, name in security.TABLES.items() if name == table), "")
     model = security._models(schemas).get(path)
     if not path or model is None:
@@ -431,7 +434,7 @@ def _load_extras() -> None:
     Designer), so the screens can show them. Only the columns the web app does not already model are read, and a
     table that has none is not queried at all, so a normal shop pays for no extra SELECT. The database wins over
     what memory holds, except for a row with an unsaved edit."""
-    from . import schema_meta
+    from .documents import schema_meta
     for table, (web_table, id_col, code_col, values) in LEGACY_MASTERS.items():
         skip = _mapped(table)
         data = getattr(store, table, None)
@@ -467,7 +470,7 @@ def reload_extras() -> None:
                 except Exception as e:   # noqa: BLE001 - the company keeps what it had
                     logger.warning("Company not read again: %s", e)
     try:   # after the extras are in: the Item Selling Rate follows MRP / GST / Cess even when those were changed in the database
-        from . import item_rates
+        from .stock import item_rates
         item_rates.sync()
     except Exception as e:   # noqa: BLE001 - the rates stay as read
         logger.warning("Item Selling Rate not checked: %s", e)
@@ -1402,7 +1405,7 @@ def load() -> bool:
         if not db.use_web_tables():   # direct mode: the desktop's own tables only
             store.mark_app_start()
             _seed_numbers()
-            from . import held_bills
+            from .billing import held_bills
             held_bills.restore()   # held bills come back from their file (the desktop keeps them in a file too)
             _active = True
             logger.info("Direct mode: no web tables; settings, document numbers and stock come from the desktop's own tables")
@@ -1458,7 +1461,7 @@ _NUMBERED = {"purchase_bill": ("TrnHdrPB", "PrintPBNO"), "purchase_indent": ("Tr
 def _exe_series_max(kind: str) -> int | None:
     """The highest running number of an exe-numbered document this year with the prefix in use (TrnNoAutoGen: the number is the last five digits;
     the year digits and the prefix start the number, and the row's Prefix column holds the prefix)."""
-    from . import doc_settings
+    from .documents import doc_settings
     table, col = _NUMBERED[kind]
     short = col.replace("Print", "", 1)
     pfx = doc_settings.prefix(kind)
@@ -1494,7 +1497,7 @@ def next_opening_bill_no() -> str:
 def _seed_numbers() -> None:
     """Direct mode: a document made here takes the next number after the highest one already in its desktop table (the web numbers look like
     26/PB-0000007), so a restart never reuses a number. Sales invoices go on after the highest SINVNO of the year."""
-    from . import doc_settings
+    from .documents import doc_settings
     for kind, (table, col) in _NUMBERED.items():
         try:
             if kind in store.EXE_NUMBERED:
@@ -1532,7 +1535,7 @@ def sync_number(kind: str) -> None:
             n = _exe_series_max(kind)
             row = {"n": n} if n else None
         elif kind in _NUMBERED:
-            from . import doc_settings
+            from .documents import doc_settings
             table, col = _NUMBERED[kind]
             row = db.fetchone(f"SELECT MAX(TRY_CAST(SUBSTRING({col}, CHARINDEX('-', {col}) + 1, 20) AS INT)) AS n FROM dbo.{table} WITH (NOLOCK) "
                               f"WHERE {col} LIKE CAST(? AS VARCHAR(30))", (f"{store.FY_PREFIX}/{doc_settings.prefix(kind)}-%",))
@@ -1587,7 +1590,7 @@ def reload() -> None:
             db_store.load_masters()
         load()
         if ready:
-            from . import designer
+            from .documents import designer
             designer.load()   # _restore_defaults emptied the Doc Designer's tables: without them the screens lose their fields and the Item Selling Rate formula
             threading.Thread(target=lambda: (reload_extras(), db_store.load_transactions()), daemon=True).start()
 

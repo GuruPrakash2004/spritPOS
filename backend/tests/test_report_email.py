@@ -3,7 +3,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from app import mailer, store
+from app.integrations import mailer
+from app import store
 from app.routers import custom_reports
 
 TODAY = date.today()

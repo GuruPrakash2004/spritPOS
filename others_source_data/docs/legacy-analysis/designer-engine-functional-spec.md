@@ -11,7 +11,7 @@ code is copied. Where the web app now follows it, the file is named.
 - A combo field's caption gets the suffix ` [Mst]`.
 - Hidden rows are rows with `FldBlnHide = Y` (and no condition, or the condition true). `FldClrBefHide = Y` also clears the
   row's value when it is hidden.
-- Web: `app/schema_meta.py` (`build_screen`, `_field`), `hooks/useScreenFields.js`, `lib/designerFields.js`.
+- Web: `app/documents/schema_meta.py` (`build_screen`, `_field`), `hooks/useScreenFields.js`, `lib/designerFields.js`.
 
 ## 2. Colours and flags
 | Flag | Desktop | Web |
@@ -24,7 +24,7 @@ code is copied. Where the web app now follows it, the file is named.
 **Conditions** (`FldHide*`, `FldMndtry*`, `FldRO*`: CompareVal / Operator / WithVal): the **operator is the switch**. A flag that
 is Y with an *empty* operator holds always. With an operator it holds only while `compare <operator> with` is true. A condition on
 a flag that is N is ignored. Web: `schema_meta._rule` / `_field` (`hidden` / `mandatory` / `readonly` mean "always", `*_when` the
-conditional case), `lib/designerFields.js ruleHolds`, `app/field_rules.py`.
+conditional case), `lib/designerFields.js ruleHolds`, `app/documents/field_rules.py`.
 
 **Condition operands** (`ReplSVTExpWithConstantOrValues`): a constant, `#CODE#` (another field's value), `#CODEPER#` / `#CODEAMT#`
 (percent / amount parts of a per-amount field), an expression over fields, or `SVTCURDATE`, `SVTCURTIME`, `SVTUSERCODE`, `#D#`
@@ -57,7 +57,7 @@ The desktop evaluates it with a `SELECT` on the server; the web evaluates it in 
 - **Defaults** (`fillVsfHFTDefValues`): `FldUseDefault = Y` rows get `FldDefStdDefault` (tokens as above) when empty (or 0 when
   not read-only); with `FldDefBlnAgnstCond` the default comes from `FldDefCondList` (conditions separated by `°`, parts by `ß`:
   compare, operator, with, value).
-- Web: `app/field_rules.py` (server, authoritative; `schema_meta.clean_extras` calls it), `lib/designerFields.js` (browser).
+- Web: `app/documents/field_rules.py` (server, authoritative; `schema_meta.clean_extras` calls it), `lib/designerFields.js` (browser).
   Not yet built: pick-up SQL, unique, combo-exists, conditional defaults, `FldClrBefHide`, per-sub-section tabs.
 
 ## 4. Formulas (`fnParse`, `fnMstParse`, `CalColSum`)
@@ -67,7 +67,7 @@ whole part; so 3894.49 -> 3894, 8.99 -> 9), `SVTROUND100` (any fraction rounds *
 `SVTAMTINWORDS`, `SVTCONCATENATE`, `SVTDATEDIFF`, `SVTDATEADD`, `SVTGETQOH`, `SVTCALCTAXAMT`, `SVTPARTYDATA`, `SVTPARTYADDNLDATA`,
 `SVTGETGRIDDATA`, `SVTDOCNO`, `SVTPREFIX`, `SVTUSERID`, `SVTSRCDOCQTY`, `SVTPENDQTY`; tokens `SVTFYF`, `SVTFYT`, `SVTCURDATE`,
 `SVTWRKDAYS`, `SVTMNTHDAYS`, `SVTCUSTCODE`, `SVTSUPPCODE`, `SVTDEBITCOL`, `SVTCREDITCOL`, `SVTSTARTMNTHDOCDATE`. This shop's
-database uses only four (`SVTCOLSUM`, `SVTAMTINWORDS`, `SVTROUND2`, `SVTROUND50`); the web engine (`app/formulas.py`,
+database uses only four (`SVTCOLSUM`, `SVTAMTINWORDS`, `SVTROUND2`, `SVTROUND50`); the web engine (`app/documents/formulas.py`,
 `lib/formulas.js`) has those, proven on 400 saved invoices.
 
 ## 5. Gaps still open (web vs desktop engine)
@@ -98,12 +98,12 @@ standard columns; the rest of a table's columns are shown only when the designer
   `TrnDtlPLBox`. The web writes none of the first four yet.
 
 ## 8. Built from this study (web)
-Database setup lists every SQL Server instance of any version (`app/sql_discovery.py`: SQL Browser broadcast / unicast, this PC's
+Database setup lists every SQL Server instance of any version (`app/integrations/sql_discovery.py`: SQL Browser broadcast / unicast, this PC's
 registry) and scans one server with a login to show each instance's databases (`/setup/instances`, `/setup/scan`); the extra
 formula functions (`SVTROUND`, `SVTROUND100`, `SVTROUNDOFFAMT`, `SVTCOLAVG`, `SVTCOLMAX`, `SVTDATEDIFF`, `SVTCALCTAXAMT`,
 `SVTCONCATENATE`); conditional defaults; pick-up SQL (`GET /designer/pickup`); unique checks (`schema_meta._taken`); auto-generated
 codes (`/designer/series`, `/designer/next-code`); a tab per designer sub-section; item aliases (`MstItemAlias`) and the rate-change
 log (`MstItemAudit`); loyalty points (`TrnPoints`) and split payments (`TrnMultiAmt`) written with a sales invoice; financial-year
-create / remove with the desktop's rules; Company Master Backup (`BACKUP DATABASE`, `app/db_backup.py`), Companies... and Update
+create / remove with the desktop's rules; Company Master Backup (`BACKUP DATABASE`, `app/integrations/db_backup.py`), Companies... and Update
 Dashboard Link; contact persons, addresses, alerts and notes of a customer / supplier (`routers/party_info.py`). Not built: cash
 denominations per invoice (`TrnDtlSINVDenom`), `TrnHdrRDM` (absent from this database), "Backup and mail".

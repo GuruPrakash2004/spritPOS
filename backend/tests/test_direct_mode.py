@@ -162,7 +162,7 @@ def test_a_password_change_is_written_to_the_desktop_user_table(monkeypatch):
 
 async def test_held_bills_are_kept_in_a_file_and_come_back(client, monkeypatch, tmp_path):
     """Direct mode: a held bill is written to a file beside the backend (never to the database) and restored after a restart."""
-    from app import held_bills
+    from app.billing import held_bills
     monkeypatch.setenv("HELD_BILLS_DIR", str(tmp_path))
     monkeypatch.setattr(held_bills, "_last", "")
     store.DOCS["sales_invoice"]["HOLD-0007"] = {"doc_no": "HOLD-0007", "status": "HOLD", "date": "2026-10-31", "lines": [{"item_code": "X", "qty": 1}], "customer": "CASH"}

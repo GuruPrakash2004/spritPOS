@@ -1,0 +1,1 @@
+"""Purchase Bill → Import PDF: reading a supplier's PDF with the AI (reader), matching its lines to the masters (matching), the ksbcl bill format (ksbcl) and the kept readings (results). Routes: routers/purchase_import.py."""

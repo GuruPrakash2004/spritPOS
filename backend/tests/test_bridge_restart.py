@@ -3,7 +3,7 @@ import httpx
 import pytest
 from fastapi import HTTPException
 
-from app import rpt_bridge
+from app.reports import rpt_bridge
 
 
 @pytest.fixture(autouse=True)

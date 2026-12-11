@@ -1,7 +1,7 @@
 """/analytics/api/*: the Analytical Dashboard's data, Transfer to Google Sheets and Settings, as part of this backend.
 
-They answer the app's own Bearer sign-in (analytics_user.bearer_user); every call is a POST with the X-MD-Request header. The code
-behind them is app/analytics_*.py; the dashboard's own files (settings.toml, dashboard.json, datasets.json) are in app/analytics_files/,
+They answer the app's own Bearer sign-in (analytical_dashboard/user.py bearer_user); every call is a POST with the X-MD-Request header. The code
+behind them is the app/analytical_dashboard/ package; the dashboard's own files (settings.toml, dashboard.json, datasets.json) are in app/analytical_dashboard/files/,
 its runtime data (module.db, secrets/) in backend/data/analytics/ (gitignored)."""
 from __future__ import annotations
 
@@ -10,11 +10,16 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from .. import analytics_dashboard_config as dashboard_config, analytics_pins as pins, analytics_scheduler as scheduler, analytics_sheetdata as sheetdata, analytics_store as store, analytics_transfer as transfer
-from ..analytics_cipher import SensitiveCipher
-from ..analytics_config import Settings, load_settings, parse_sheet
-from ..analytics_dashboard_api import DashboardApi
-from ..analytics_user import User, bearer_user
+from ..analytical_dashboard import dashboard_config
+from ..analytical_dashboard import pins
+from ..analytical_dashboard import scheduler
+from ..analytical_dashboard import sheetdata
+from ..analytical_dashboard import store
+from ..analytical_dashboard import transfer
+from ..analytical_dashboard.cipher import SensitiveCipher
+from ..analytical_dashboard.config import Settings, load_settings, parse_sheet
+from ..analytical_dashboard.dashboard_api import DashboardApi
+from ..analytical_dashboard.user import User, bearer_user
 from . import auth
 
 NOT_ALLOWED = "Only the Admin, or a role allowed to transfer data, can use this."
@@ -304,7 +309,7 @@ def build_router(settings: Settings | None = None, reload_settings=None) -> APIR
         if not fresh.google_key.exists():
             return {"Ok": False, "Message": "The Google service account key is missing (secrets/google-sa.json)."}
         try:
-            from .. import analytics_sheets as sheets
+            from ..analytical_dashboard import sheets
             book = sheets.GoogleSheetStore(sheet, fresh.google_key, fresh.header_color)
             title = book.title()
             book.test_write_access()

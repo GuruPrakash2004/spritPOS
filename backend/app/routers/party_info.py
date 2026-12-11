@@ -15,7 +15,8 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import admin_audit, db, doc_engine, sqlstore, store
+from .. import admin_audit, db, sqlstore, store
+from ..documents import doc_engine
 from .. import codeseg
 from .auth import get_current_user, require_right
 

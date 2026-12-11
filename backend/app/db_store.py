@@ -40,7 +40,7 @@ def load_company() -> None:
     """Load company."""
     row = db.fetchone("SELECT TOP 1 * FROM MstComp WHERE CompID = 1") or db.fetchone("SELECT TOP 1 * FROM MstComp")
     if row:
-        from . import schema_meta
+        from .documents import schema_meta
         row = {str(k): v for k, v in row.items()}
         low = {k.lower(): v for k, v in row.items()}
         # vLQMS.exe's Company Info grid: Company Name, Address, ".", "..", Email ID = CompName, Address1, Address2, Address3, EMAIL
@@ -505,7 +505,7 @@ def _other_payments(sinv_ids: set) -> dict[int, dict]:
     if not sinv_ids:
         return out
     try:
-        from . import doc_engine
+        from .documents import doc_engine
         doc_id = doc_engine.doc_id_of("Sales Invoice")
         if doc_id is None:
             return out
@@ -1088,7 +1088,7 @@ def load_transactions() -> None:
         load_closing_stock()
     except Exception as e:  # noqa: BLE001 - a database without the closing stock tables keeps none
         logger.warning("load_closing_stock failed: %s", e)
-    from . import expense_db
+    from .billing import expense_db
     expense_db.load_opening()   # Day's OP-Balance (TrnExpOPBal)
     _remember_oldest()
     logger.info("Transaction data loaded: %d sales invoices, %d purchase bills", len(store.DOCS["sales_invoice"]), len(store.DOCS["purchase_bill"]))

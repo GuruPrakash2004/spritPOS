@@ -5,7 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from .. import sms
+from ..integrations import sms
 from .auth import get_current_user, require_module
 
 router = APIRouter(prefix="/sms", tags=["SMS"])
@@ -46,8 +46,8 @@ def send(body: SmsIn, current_user: dict = Depends(require_module("SMS"))):
 
 # ─── Settings (frmUtlSendSMS provider settings, frmUtlInvSMS invoice SMS settings): Administrator only, the URLs hold gateway keys ───
 
-from .. import admin_audit   # noqa: E402
-from .auth import require_admin   # noqa: E402
+from .. import admin_audit  # noqa: E402
+from .auth import require_admin  # noqa: E402
 
 
 class ProviderIn(BaseModel):

@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import quotation
+from ..billing import quotation
 from .auth import can_use, get_current_user, has_right
 
 router = APIRouter(prefix="/transactions/quotation", tags=["Quotation"])

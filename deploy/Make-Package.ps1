@@ -118,7 +118,7 @@ function Copy-Tree([string]$src, [string]$dst, [string[]]$xd = @(), [string[]]$x
 }
 $be = Join-Path $Root 'backend'
 $xdirs = @('__pycache__', '.venv', 'venv', 'data', 'uploads', 'logs', 'tests', 'node_modules', '.pytest_cache', 'backtest_out', 'obj', '.git')
-# settings.toml: the Analytical Dashboard's per-shop settings (app/analytics_files/config); its secrets and run data are in backend/data (not copied)
+# settings.toml: the Analytical Dashboard's per-shop settings (app/analytical_dashboard/files/config); its secrets and run data are in backend/data (not copied)
 $xfiles = @('*.pyc', '*.pyo', '.env', '.env.*', '*.log', '*.pem', 'secret.key', 'install-settings.json', 'settings.toml', 'google-sa*.json', 'encryption.key', 'module.db')
 foreach ($d in @('app', 'migrations', 'tools', 'Rpts', 'scripts')) { Copy-Tree (Join-Path $be $d) (Join-Path $staging "backend\$d") $xdirs $xfiles }
 foreach ($f in @('requirements.txt', 'requirements-ai.txt', '.env.example')) {

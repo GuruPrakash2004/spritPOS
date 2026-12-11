@@ -1,7 +1,8 @@
 """Global Settings → Other Settings → AI: the sealed API key is saved, used at once and never returned."""
 import os
 
-from app import ai_invoice, envfile
+from app import envfile
+from app.invoice_import import reader as ai_invoice
 from conftest import enc
 
 

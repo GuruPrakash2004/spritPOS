@@ -196,7 +196,7 @@ def test_the_selling_rate_is_what_the_desktop_compares(monkeypatch):
 def test_aliases_are_described_to_the_screen_as_a_list_of_lines():
     # list[str] was read as plain text, so the screen showed a single box instead of the alias grid
     """Test aliases are described to the screen as a list of lines."""
-    from app import field_columns
+    from app.documents import field_columns
     kinds = {f["key"]: f["kind"] for f in field_columns.web_fields("items")}
     assert kinds["aliases"] == "lines" and kinds["name"] == "text" and kinds["active"] == "bool"
 
@@ -277,8 +277,8 @@ async def test_a_new_item_needs_an_mrp_but_not_a_package_or_hsn_code(client):
 
 def test_the_item_masters_header_formulas_are_worked_out_on_save(monkeypatch):
     """Item Selling Rate (read-only, formula of the Doc Designer) is always recalculated; an editable formula field keeps what the user typed."""
-    from app import designer, doc_engine
-    from app import schema_meta
+    from app.documents import designer, doc_engine
+    from app.documents import schema_meta
     sell = "SVTROUND2((#MRP#-#COMPCESS#)/(100+#CGSTPER#+#SGSTPER#+#CESSPER#)*100)"
     fields = [{"FldCode": "ITEMSELL", "FldFormula": sell, "FldBlnReadOnly": "Y", "FldNumDecimals": 2},
               {"FldCode": "MAXLEVEL", "FldFormula": "#ROL#*2", "FldBlnReadOnly": "N", "FldNumDecimals": 2}]

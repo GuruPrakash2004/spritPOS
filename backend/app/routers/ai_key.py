@@ -9,7 +9,8 @@ import os
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import admin_audit, ai_invoice, envfile, secure_fields
+from .. import admin_audit, envfile, secure_fields
+from ..invoice_import import reader as ai_invoice
 from .auth import require_admin
 
 router = APIRouter(prefix="/utilities/ai-key", tags=["AI key"])

@@ -17,7 +17,8 @@ from typing import Callable
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import admin_audit, db, doc_engine, db_store, gsettings, schema_meta, security, sqlstore, store, validation
+from .. import admin_audit, db, db_store, gsettings, security, sqlstore, store, validation
+from ..documents import doc_engine, schema_meta
 from .. import codeseg
 from ..master_specs import SPECS
 from ..schemas import SIMPLE_MODELS
@@ -203,7 +204,7 @@ def _apply_item_formulas(row: dict) -> None:
 
 def _item_formula_context():
     """(formula fields of the Item Master, its table's columns) or None when there is no database or no designer formula."""
-    from .. import designer
+    from ..documents import designer
     try:
         doc_id = doc_engine.doc_id_of("Item Master")
         fields = [f for f in designer.fields_for(doc_id) if str(f.get("FldFormula") or "").strip()] if doc_id else []
@@ -215,7 +216,7 @@ def _item_formula_context():
 
 def _apply_item_formulas_with(row: dict, fields: list, have: dict) -> None:
     """Apply item formulas with."""
-    from .. import formulas
+    from ..documents import formulas
     extras = dict(row.get("extras") or {})
     typed = {col.lower(): key for key, col in _RATE_TYPED.items()}
     values = {col.lower(): row.get(key) for key, col in _RATE_TYPED.items()}
@@ -730,7 +731,7 @@ class CarryForwardIn(BaseModel):
 @router.get("/company/fin-years/{start}/carry-forward", tags=["Company Master"])
 def carry_forward_preview(start: date, admin: dict = Depends(require_admin)):
     """What carrying the previous year's closing stock into this year would write (nothing is written)."""
-    from .. import stock_carry_forward
+    from ..stock import stock_carry_forward
     return stock_carry_forward.preview(start.isoformat())
 
 
@@ -738,7 +739,7 @@ def carry_forward_preview(start: date, admin: dict = Depends(require_admin)):
 def carry_forward_stock(start: date, body: CarryForwardIn, admin: dict = Depends(require_admin)):
     """Stock Balance's "Stock Carry Forward": the previous year's closing stock becomes this year's opening stock (MstOpBalance, the
     'OP' stock rows) and the live balance (TrnQOH) is rebuilt. Needs the ADMIN password; back the database up first."""
-    from .. import stock_carry_forward
+    from ..stock import stock_carry_forward
     security.check_admin_password(admin, body.admin_password)
     return stock_carry_forward.carry_forward(start.isoformat(), admin["user"])
 
@@ -774,7 +775,7 @@ def _rate_columns(user: dict) -> list[dict]:
     """The Item Rate Columns list of Price List Maintenance (frmMstPriceMaintenance.LoadSelItemCol): the Item Master's numeric fields from the Doc
     Designer (UtlDocDsgrFlds, FldDataType Numeric, not an ID), as {key, caption, typed}. `key` is the web field for a typed column, else the
     column's own name (it lives in the item's extras). The purchase rate is left out for a role with no cost access."""
-    from .. import designer
+    from ..documents import designer
     doc_id = doc_engine.doc_id_of("Item Master")
     wanted = [f for f in (designer.fields_for(doc_id) if doc_id else []) if str(f.get("FldDataType") or "").lower() == "numeric" and not str(f.get("FldCode") or "").upper().endswith("ID")]
     by_col = {v: k for k, v in _RATE_TYPED.items()}
@@ -1286,7 +1287,7 @@ def recalculate_rates(current_user: dict = Depends(get_current_user)):
     doc_id = doc_engine.doc_id_of("Item Master")
     if not doc_id:
         raise HTTPException(422, "Invalid Item Master DocID!")
-    from .. import designer
+    from ..documents import designer
     have = {c["name"].upper() for c in schema_meta.columns("MstItem")}
     todo = []
     for f in designer.fields_for(doc_id):

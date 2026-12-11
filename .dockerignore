@@ -13,7 +13,7 @@ frontend/node_modules/
 frontend/dist/
 others_source_data/
 backend/data/analytics/
-backend/app/analytics_files/config/settings.toml
+backend/app/analytical_dashboard/files/config/settings.toml
 CLAUDE.local.md
 .git/
 .ua/

@@ -22,7 +22,10 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 
-from . import admin_audit, boot, bridge_launcher, db, designer, gsettings, held_bills, master_watch, shop_hours, sqlstore, store
+from . import admin_audit, boot, db, gsettings, master_watch, sqlstore, store
+from .integrations import bridge_launcher, shop_hours
+from .documents import designer
+from .billing import held_bills
 from .ai import bootstrap as ai_bootstrap, enabled as ai_enabled
 from .routers import accounting as accounting_router, ai as ai_router, ai_key as ai_key_router, analytics_api as analytics_api_router, user_manual as user_manual_router, auth, quotation as quotation_router, quick_selection, sms as sms_router, attachments, rights_admin, company_files, custom_reports, designer as designer_router, masters, party_info, printing, physical_stock, purchase_import as purchase_import_router, reports, setup, tools, transactions, utilities
 from .schemas import SettingsIn
@@ -59,8 +62,8 @@ NOT_WRITES = {"/auth/login", "/purchase-import/parse", "/purchase-import/inspect
 
 def _start_analytics_scheduler() -> None:
     """The Analytical Dashboard's daily transfer (scheduler thread), with its settings read fresh each time."""
-    from . import analytics_scheduler
-    from .analytics_config import load_settings as load_analytics_settings
+    from .analytical_dashboard import scheduler as analytics_scheduler
+    from .analytical_dashboard.config import load_settings as load_analytics_settings
     analytics_scheduler.start(load_analytics_settings)
 
 

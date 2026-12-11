@@ -638,7 +638,8 @@ def save_desktop_login_settings(body: DesktopLoginIn, current_admin: dict = Depe
                         ("Y" if v["policy"] else "N", "Y" if v["rules"] else "N", "Y" if v["never_expires"] else "N", v["expiry_days"], v["min_special"],
                          v["min_numeric"], v["min_alpha"], v["min_length"], v["min_lower"], v["min_upper"], "Y" if body.login_required else "N",
                          "Y" if body.user_based else "N"))
-    from .. import designer, desktop_rights
+    from ..documents import designer
+    from .. import desktop_rights
     designer.load()   # re-read UtlMisc
     desktop_rights.load()   # rights by user or by role may have changed
     now = security.desktop_login() or {}

@@ -83,7 +83,8 @@ def forget() -> None:
 def _run() -> None:
     """Run."""
     global _base, _rebase, VERSION
-    from . import setup_db, sqlstore
+    from .integrations import setup_db
+    from . import sqlstore
     if not _lock.acquire(blocking=False):
         return
     try:

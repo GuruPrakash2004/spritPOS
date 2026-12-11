@@ -32,7 +32,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
-from .. import admin_audit, boot, db, envfile, mailer, rpt_bridge, secure_fields, security, setup_db, sql_discovery, sqlstore, store
+from .. import admin_audit, boot, db, envfile, secure_fields, security, sqlstore, store
+from ..integrations import mailer, setup_db, sql_discovery
+from ..reports import rpt_bridge
 from . import auth
 
 router = APIRouter(prefix="/setup", tags=["Database setup"])

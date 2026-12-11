@@ -3,7 +3,8 @@ The SQL writes need the shop's database, so only the validation and the Test SMS
 import pytest
 from fastapi import HTTPException
 
-from app import sms, store
+from app.integrations import sms
+from app import store
 
 
 @pytest.fixture

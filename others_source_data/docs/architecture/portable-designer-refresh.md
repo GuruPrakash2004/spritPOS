@@ -1,7 +1,7 @@
 # Metadata-driven screens that refresh when the designer changes (portable recipe)
 
 How vLQMS makes the web screens follow the desktop's Doc Designer, and how to copy the idea into another project.
-Source here: `backend/app/designer.py`, `schema_meta.py`, `routers/designer.py`; `frontend/src/lib/designerStore.js`,
+Source here: `backend/app/documents/designer.py`, `schema_meta.py`, `routers/designer.py`; `frontend/src/lib/designerStore.js`,
 `designerFields.js`, `hooks/useScreenFields.js`, `components/layout/DesignerRefreshButton.jsx`.
 
 ## The idea in one paragraph

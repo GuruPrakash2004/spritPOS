@@ -6,7 +6,8 @@ import httpx
 import pytest
 import respx
 
-from app import rpt_bridge, rpt_print, store
+from app.reports import rpt_bridge, rpt_print
+from app import store
 
 BRIDGE = "http://127.0.0.1:8765"
 
@@ -149,7 +150,7 @@ async def test_printing_needs_a_login(anon_client):
 
 def test_a_printer_saved_from_a_remote_desktop_session_is_matched_to_the_one_this_pc_has():
     """Test a printer saved from a remote desktop session is matched to the one this pc has."""
-    from app import rpt_bridge as rb
+    from app.reports import rpt_bridge as rb
     have = ["Microsoft Print to PDF", "\\\\saturn2\\POS-80", "EPSON TM-T82"]
     assert rb.resolve_printer("POS-80 on saturn2 (redirected 4)", have) == "\\\\saturn2\\POS-80"
     assert rb.resolve_printer("POS-80 (redirected 2)", have) == "\\\\saturn2\\POS-80"
@@ -160,7 +161,7 @@ def test_a_printer_saved_from_a_remote_desktop_session_is_matched_to_the_one_thi
 
 def test_the_servers_own_printer_wins_when_it_is_installed(monkeypatch):
     """Test the servers own printer wins when it is installed."""
-    from app import rpt_bridge as rb
+    from app.reports import rpt_bridge as rb
     monkeypatch.setenv("DIRECT_PRINTER", "EPSON TM-T82")
     assert rb.resolve_printer("POS-80 on saturn2 (redirected 4)", ["EPSON TM-T82", "\\\\saturn2\\POS-80"]) == "EPSON TM-T82"
     monkeypatch.setenv("DIRECT_PRINTER", "Gone")   # not installed any more: fall back to matching the saved name
@@ -169,7 +170,7 @@ def test_the_servers_own_printer_wins_when_it_is_installed(monkeypatch):
 
 def test_the_not_installed_message_lists_what_the_server_has():
     """Test the not installed message lists what the server has."""
-    from app import rpt_bridge as rb
+    from app.reports import rpt_bridge as rb
     text = rb.friendly_error("Crystal Reports: Printer 'X' is not installed on this PC.", {"printer": "X", "installed_printers": ["A", "B"]})
     assert "A, B" in text and "Printer on this server" in text
     assert "can open none" in rb.friendly_error("Printer 'X' is not installed on this PC.", {"printer": "X"})
@@ -177,7 +178,7 @@ def test_the_not_installed_message_lists_what_the_server_has():
 
 def test_printers_windows_lists_but_the_service_cannot_open_are_reported_apart(monkeypatch):
     """Test printers windows lists but the service cannot open are reported apart."""
-    from app import rpt_bridge as rb
+    from app.reports import rpt_bridge as rb
     class R:
         def json(self):
             """Json."""
@@ -194,7 +195,7 @@ def test_printers_are_checked_side_by_side_and_remembered(monkeypatch):
     """Opening every printer is what made a print slow (a network printer that is off takes seconds): they are checked together
     and the answer is kept, so a second print doesn't repeat it."""
     import time
-    from app import rpt_bridge
+    from app.reports import rpt_bridge
     calls = []
 
     def slow_open(name):

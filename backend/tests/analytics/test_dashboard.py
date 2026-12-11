@@ -4,12 +4,13 @@ import json
 
 import pytest
 
-from app import analytics_dashboard_config as dashboard_config, analytics_sheetdata as sheetdata
-from app.analytics_dashboard_values import fmt, month_label, singular
-from app.analytics_dashboard_config import DashboardConfig, DashboardConfigError
+from app.analytical_dashboard import dashboard_config as dashboard_config
+from app.analytical_dashboard import sheetdata as sheetdata
+from app.analytical_dashboard.dashboard_values import fmt, month_label, singular
+from app.analytical_dashboard.dashboard_config import DashboardConfig, DashboardConfigError
 
 from tests.analytics.test_app import HDR, env, sign_in, wait  # noqa: F401 - env is a fixture
-from app.analytics_config import ROOT
+from app.analytical_dashboard.config import ROOT
 
 EXAMPLE = json.loads(open(ROOT / "config/dashboard.example.json", encoding="utf-8").read())
 
@@ -222,8 +223,8 @@ def test_dashboard_needs_sign_in_and_setup(env):  # noqa: F811
 
 def _top_screen(rows, **top):
     """Top screen."""
-    from app.analytics_dashboard import Query, Screen
-    from app.analytics_sheetdata import Snapshot, Tab
+    from app.analytical_dashboard.dashboard import Query, Screen
+    from app.analytical_dashboard.sheetdata import Snapshot, Tab
     head = ["EMPID", "NAME", "CODE", "DAY", "STATUS"]
     raw = {"views": [{"key": "v", "name": "V"}], "filters": [{"id": "month", "label": "Month", "type": "month", "columns": {"att": "DAY"}, "default": "latest"}],
            "top": [dict({"kind": "Employee of the Month", "tab": "att", "subject": "EMPID", "name": "NAME", "code": "CODE", "photo": "/p/{code}.jpg",
@@ -264,8 +265,8 @@ def test_top_tie_is_noted_and_viewer_without_names_gets_none():
     """Test top tie is noted and viewer without names gets none."""
     s = _top_screen(_people([0, 0, 0, 3, 4, 5]))
     assert s["Winners"][0]["Note"].startswith("Tied on 100 with 2 others")
-    from app.analytics_dashboard import Query, Screen
-    from app.analytics_sheetdata import Snapshot, Tab
+    from app.analytical_dashboard.dashboard import Query, Screen
+    from app.analytical_dashboard.sheetdata import Snapshot, Tab
     cfg = dashboard_config.parse({"views": [{"key": "v", "name": "V"}], "top": [{"kind": "K", "tab": "att", "subject": "EMPID", "name": "NAME",
         "points": [{"label": "A", "weight": 1, "where": [{"column": "STATUS", "op": "=", "value": "P"}]}]}],
         "access": {"defaultLevel": "totals"}})
@@ -285,7 +286,7 @@ def test_top_config_mistakes():
 def test_item_photos_come_from_the_apps_own_unsplash_set():
     """Each item gets a photo of its drink category, the same one every time, and every photo file is shipped with the frontend."""
     from pathlib import Path
-    from app.analytics_dashboard_values import PHOTOS, drink_photo
+    from app.analytical_dashboard.dashboard_values import PHOTOS, drink_photo
     assert drink_photo("WHISKY OLD MONK", "OLD MONK") in PHOTOS["whisky"] or drink_photo("RUM OLD MONK", "OLD MONK") in PHOTOS["rum"]
     assert drink_photo("VODKA", "SMIRNOFF 750") == drink_photo("VODKA", "SMIRNOFF 750")
     assert drink_photo("SOFT DRINKS", "THUMS UP") in PHOTOS["soft"]
@@ -298,7 +299,7 @@ def test_item_photos_come_from_the_apps_own_unsplash_set():
 
 def test_two_top_items_of_one_category_get_different_photos():
     """Cards on the same list avoid repeating a photo while the category has another."""
-    from app.analytics_dashboard_values import PHOTOS, drink_photo
+    from app.analytical_dashboard.dashboard_values import PHOTOS, drink_photo
     first = drink_photo("WHISKY 100 PIPERS DELUXE", "100 PIPERS DELUXE BLENDED")
     second = drink_photo("WHISKY 100 PIPERS DELUXE", "100 PIPERS DELUXE BLENDED 375", {first})
     assert first != second and second in PHOTOS["whisky"]
@@ -307,8 +308,8 @@ def test_two_top_items_of_one_category_get_different_photos():
 
 def test_forecast_learns_from_the_last_six_months_only():
     """Months older than the latest six don't change the forecast."""
-    from app import analytics_insights as ins
-    from app.analytics_dashboard_values import FORECAST_MONTHS
+    from app.analytical_dashboard import insights as ins
+    from app.analytical_dashboard.dashboard_values import FORECAST_MONTHS
     recent = [10.0, 12, 14, 16, 18, 20]
     a = ins.forecast([1000.0, 900, 5] + recent[-FORECAST_MONTHS:], 2)
     b = ins.forecast(recent[-FORECAST_MONTHS:], 2)
@@ -317,5 +318,5 @@ def test_forecast_learns_from_the_last_six_months_only():
 
 def test_default_admin_roles_include_the_apps_administrator():
     """The app's own role is called Administrator: it must be an analytics admin without any settings file."""
-    from app.analytics_config import Settings
+    from app.analytical_dashboard.config import Settings
     assert "ADMINISTRATOR" in Settings().admin_roles

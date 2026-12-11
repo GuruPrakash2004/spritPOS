@@ -4,8 +4,8 @@
 A dashboard with data carries no "Setup" at all."""
 import json
 
-from app import analytics_sheetdata as sheetdata
-from app.analytics_config import ROOT
+from app.analytical_dashboard import sheetdata as sheetdata
+from app.analytical_dashboard.config import ROOT
 
 from tests.analytics.test_app import HDR, env, sign_in  # noqa: F401 - env is a fixture
 from tests.analytics.test_dashboard import dash, screen  # noqa: F401 - dash is a fixture

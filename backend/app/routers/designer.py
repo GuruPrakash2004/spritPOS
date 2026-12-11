@@ -15,7 +15,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 
-from .. import db_store, designer, doc_engine, doc_meta, field_columns, schema_meta, security, sqlstore, store
+from .. import db_store, security, sqlstore, store
+from ..documents import designer, doc_engine, doc_meta, field_columns, schema_meta
 from .auth import get_current_user, require_admin
 
 router = APIRouter(tags=["Designer"])

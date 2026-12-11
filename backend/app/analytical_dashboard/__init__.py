@@ -1,0 +1,1 @@
+"""The Analytical Dashboard: the transfer of the shop's data to a Google Sheet, and the dashboard drawn from it. Part of the main backend (routes: routers/analytics_api.py); settings and examples are in files/."""

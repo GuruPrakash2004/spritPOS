@@ -12,7 +12,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from .. import ai_invoice, import_results, invoice_match, store
+from .. import store
+from ..invoice_import import reader as ai_invoice
+from ..invoice_import import results as import_results
+from ..invoice_import import matching as invoice_match
 from .auth import has_right, require_module
 
 router = APIRouter(prefix="/purchase-import", tags=["Purchase Import"])

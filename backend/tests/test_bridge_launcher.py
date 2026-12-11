@@ -1,7 +1,8 @@
 """The Crystal bridge warm-up (app/bridge_launcher.py): the engine is started first and without a database logon, then the shop's
 reports are opened and kept, most needed first and no more than the bridge keeps; a bridge that is already running is warmed too."""
-from app import bridge_launcher as bl
-from app import rpt_bridge, store
+from app.integrations import bridge_launcher as bl
+from app.reports import rpt_bridge
+from app import store
 
 
 def _folder(tmp_path, names):

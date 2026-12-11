@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from .. import gsettings
-from ..attachment_masters import MASTER_MODULES
+from ..documents.attachment_masters import MASTER_MODULES
 from .auth import can_use, get_current_user, has_right
 
 router = APIRouter(prefix="/attachments", tags=["Attachments"])

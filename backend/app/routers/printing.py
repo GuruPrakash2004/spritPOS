@@ -24,7 +24,10 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from .. import db, designer, gsettings, mailer, rpt_barcode, rpt_bridge, rpt_custom, rpt_dsr, rpt_print, rpt_stock, rpt_zeroitems, sqlstore, store
+from .. import db, gsettings, sqlstore, store
+from ..documents import designer
+from ..integrations import mailer
+from ..reports import rpt_barcode, rpt_bridge, rpt_custom, rpt_dsr, rpt_print, rpt_stock, rpt_zeroitems
 from .auth import get_current_user, has_right, require_admin, require_module
 
 # The documents whose screens in the desktop check the Print right (frmTrnPBM, frmTrnPartyDoc, frmTrnCloseStk): print kind -> module. The sales
@@ -245,7 +248,7 @@ class CustomPrintIn(BaseModel):
 async def print_custom_report(body: CustomPrintIn, user: dict = Depends(get_current_user)):
     """A Customised Report through the Crystal file in its definition: a PDF to preview, or (with `printer`) printed
     directly and JSON back."""
-    from .custom_reports import _check_report_right   # the same right as running the report
+    from .custom_reports import _check_report_right  # the same right as running the report
     _check_report_right(user, body.name)
     if not has_right(user, "print", "Reports Dashboard"):   # frmRptCustomiseRptView checks the Print right
         raise HTTPException(403, "Access Denied!! Your rights do not allow printing Customised Reports")

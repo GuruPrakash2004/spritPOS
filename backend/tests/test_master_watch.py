@@ -1,5 +1,6 @@
 """master_watch: a change made to a master table outside the app reloads the masters; the app's own saves do not."""
-from app import db, master_watch, setup_db, sqlstore
+from app import db, master_watch, sqlstore
+from app.integrations import setup_db
 
 
 def _setup(monkeypatch):

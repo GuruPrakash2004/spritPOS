@@ -18,7 +18,7 @@ from datetime import date
 from fastapi import HTTPException
 
 from . import store
-from .attachment_masters import MASTER_MODULES, setting_code
+from .documents.attachment_masters import MASTER_MODULES, setting_code
 
 KINDS = ("yn", "number", "text", "date")
 

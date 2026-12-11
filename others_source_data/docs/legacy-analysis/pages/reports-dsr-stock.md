@@ -37,7 +37,7 @@ The DSR tiles and their sections (web spec, `Docs/WebDash.xlsx`), Print through 
 ## Stock Level (`frmRptStkLevel.vb`), audited 2026-11-14
 Below Min / Below ROL / Above Max SQL (:446-657): Match. Added: Selected Group, Select Item, Select Package filters (:470-487) and Show qty in Litres (:455). `chkZeroBal` ("Do Not Show Items With Zero Balance") is never applied by the exe (`RemoveVsfRows` is not called), so it is not built. Open: Print / Email PDF through `RptStkBal.rpt` with `RptHdrStk` / `RptDtlStk` work tables (:669-837).
 
-## Stock Balance screen (`frmRptStockBal.vb`), built 2026-11-14 (`app/stock_balance_view.py`, `GET /reports/stock-balance/view`)
+## Stock Balance screen (`frmRptStockBal.vb`), built 2026-11-14 (`app/reports/stock_balance_view.py`, `GET /reports/stock-balance/view`)
 | Legacy | Web | Status |
 |---|---|---|
 | Closing Balance Only (`ViewClData` :712): opening (< From), receipts (StkMultiplier 1), issues (-1), closing, value at Last Purchase Rate / MRP, active items only | `view=closing`; 1-13 Nov: opening 22,609, issues 107, closing 22,502 (same as the exe SQL checked earlier) | Match |
@@ -49,7 +49,7 @@ Below Min / Below ROL / Above Max SQL (:446-657): Match. Added: Selected Group, 
 | FIFO (`showFifoClDetailed`) runs `mSp_UpdateFIFORate` first | the same procedure is run before reading | Match |
 | AROED columns, Print Zero Stock Items, Email PDF, grid layout save, column select / freeze, Stock Carry Forward button | not built here (carry forward is under Company Master) | Open |
 
-## Stock Ageing (`frmRptStockAgeing.vb`), built 2026-11-14 (`app/stock_ageing_view.py`, `GET /reports/stock-ageing/desktop`)
+## Stock Ageing (`frmRptStockAgeing.vb`), built 2026-11-14 (`app/reports/stock_ageing_view.py`, `GET /reports/stock-ageing/desktop`)
 | Legacy | Web | Status |
 |---|---|---|
 | Age ranges grid, defaults 0-30, 31-60, 61-90, 91-180, 180-; From = previous To + 1; "Invalid Range! Check Entry..." (:106-134, :396-486) | "By age ranges (days)": a text field of ranges (`0-30,31-60,...,180-`), same validation message | Match |
@@ -61,7 +61,7 @@ Below Min / Below ROL / Above Max SQL (:446-657): Match. Added: Selected Group, 
 | Show Ageing - Purchase Bill Wise (`PBAgeing` :711): newest receipts covering the closing quantity, PB No / Date / Age Days (to today) / Particulars / Qty / Qty Left / Rate / Amount | "Purchase Bill wise" | Match |
 | Location choice (only the first location name is loaded), Print / Email PDF, saved layout | not built | Open (no action in the exe's code for print) |
 
-## Customised Reports (`frmRptCustomiseRptView.vb`), audited 2026-11-14 (`app/custom_engine.py`, `routers/custom_reports.py`, `ReportsDashboard.jsx`)
+## Customised Reports (`frmRptCustomiseRptView.vb`), audited 2026-11-14 (`app/reports/custom_engine.py`, `routers/custom_reports.py`, `ReportsDashboard.jsx`)
 | Legacy | Web | Status |
 |---|---|---|
 | Report list by group, search by name, rights per report | list by group, per-report rights | Match |

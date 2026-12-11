@@ -12,7 +12,7 @@ Menu level is complete (see `feature-parity-audit.md`); this lists what is missi
 - [x] Copy From a saved bill (Alt+Y: pick a bill, its items go onto the new bill)
 - [x] Search in bill (web: Find in bill), Print Bill Copy (web: Re-print), F4 Delete (web: Remove Duplicate Invoice utility); Top 10 Items is a design-time button with no code in the exe
 - [x] Split billing (`saveSplitBills`: SPLITINV = Y and over the litre limit → several bills, each within the limits; one payment type only)
-- [x] Loyalty SMS after a bill (`LoyaltySENDMAIL`, to customers marked Send SMS, in the background) and the SMS screen (send to numbers / customers, History) through UtlMsgSettings / TrnSMS (`app/sms.py`, `/sms/*`)
+- [x] Loyalty SMS after a bill (`LoyaltySENDMAIL`, to customers marked Send SMS, in the background) and the SMS screen (send to numbers / customers, History) through UtlMsgSettings / TrnSMS (`app/integrations/sms.py`, `/sms/*`)
 - [ ] Loyalty e-mail (`LoyaltySENDMAIL`'s mail part; the web has SMTP for reports only)
 - [x] Draft auto-save and restore (kept in this browser; banner offers Restore / Discard)
 - [x] QR code multi-item scan (`CODE,QTY;CODE,QTY` in the scan box); multi-currency button (`btnCurr` is the note-count grid: the Count button)

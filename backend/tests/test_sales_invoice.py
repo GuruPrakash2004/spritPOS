@@ -116,14 +116,14 @@ async def test_invalid_bills_are_rejected(client, overrides, message):
 
 def _designer_has_formulas(monkeypatch):
     """Pretend the designer gives the line amount / CGST / SGST a formula (the engine itself is stubbed per test)."""
-    from app import doc_engine, schema_meta
+    from app.documents import doc_engine, schema_meta
     monkeypatch.setattr(doc_engine, "doc_id_of", lambda name: 1)
     monkeypatch.setattr(schema_meta, "screen", lambda doc_id: {"fields": [{"code": c, "formula": "1"} for c in ("SINVAMT", "CGSTAMT", "SGSTAMT")]})
 
 
 async def test_bill_gst_follows_the_designers_formulas(client, monkeypatch):
     """A designer formula for a line's amount / CGST / SGST decides those figures and the totals; no formula = built-in maths."""
-    from app import doc_engine
+    from app.documents import doc_engine
     plain = (await client.post("/transactions/sales-invoice", json=bill(hold=True))).json()
     _designer_has_formulas(monkeypatch)
     monkeypatch.setattr(doc_engine, "compute", lambda kind, doc: {"rows": [{"SINVAMT": 100.0, "cgstamt": 9.0}], "header": {}, "problems": []})
@@ -136,7 +136,7 @@ async def test_bill_gst_follows_the_designers_formulas(client, monkeypatch):
 
 async def test_a_formula_that_fails_leaves_the_built_in_maths(client, monkeypatch):
     """Test a formula that fails leaves the built in maths."""
-    from app import doc_engine
+    from app.documents import doc_engine
 
     def broken(kind, doc):
         """Broken."""
@@ -150,7 +150,7 @@ async def test_a_formula_that_fails_leaves_the_built_in_maths(client, monkeypatc
 
 async def test_a_formula_that_works_out_to_zero_keeps_the_built_in_amount(client, monkeypatch):
     """A formula the web can't feed (it reads a column the bill has no value for) gives 0: the bill must not be billed at ₹0."""
-    from app import doc_engine
+    from app.documents import doc_engine
     plain = (await client.post("/transactions/sales-invoice", json=bill(hold=True))).json()
     _designer_has_formulas(monkeypatch)
     monkeypatch.setattr(doc_engine, "compute", lambda kind, doc: {"rows": [{"SINVAMT": 0.0, "CGSTAMT": 0.0, "SGSTAMT": 0.0}], "header": {}, "problems": []})

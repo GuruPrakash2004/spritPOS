@@ -10,9 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import analytics_pins as pins, analytics_store as store   # noqa: E402
-from app.analytics_cipher import SensitiveCipher   # noqa: E402
-from app.analytics_config import load_settings   # noqa: E402
+from app.analytical_dashboard import pins as pins
+from app.analytical_dashboard import store as store   # noqa: E402
+from app.analytical_dashboard.cipher import SensitiveCipher   # noqa: E402
+from app.analytical_dashboard.config import load_settings   # noqa: E402
 
 
 def main(argv: list[str]) -> int:

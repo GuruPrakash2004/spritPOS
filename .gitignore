@@ -47,9 +47,9 @@ backend/data/
 
 # The Analytical Dashboard's per-shop secrets, settings and run data never go into git
 backend/data/analytics/
-backend/app/analytics_files/config/settings.toml
-backend/app/analytics_files/config/dashboard.json
-backend/app/analytics_files/config/datasets.json
+backend/app/analytical_dashboard/files/config/settings.toml
+backend/app/analytical_dashboard/files/config/dashboard.json
+backend/app/analytical_dashboard/files/config/datasets.json
 
 # Local-only notes and settings
 

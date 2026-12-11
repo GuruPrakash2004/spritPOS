@@ -1,7 +1,8 @@
 """Delete Non-Liquor Items (legacy frmUtlDeleteNonLiqItems): refusals, and the statements it runs, on a fake database."""
 import pytest
 
-from app import db, delete_nonliquor, sqlstore, store
+from app import db, sqlstore, store
+from app.stock import delete_nonliquor
 from conftest import enc
 
 

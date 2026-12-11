@@ -1,5 +1,5 @@
 """Screen definitions built from the designer's rows and the table's real columns (app/schema_meta.py)."""
-from app import schema_meta as sm
+from app.documents import schema_meta as sm
 
 
 def col(name, type_="varchar", length=50, nullable=True, identity=False, scale=0):

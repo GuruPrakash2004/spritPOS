@@ -16,7 +16,10 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from .. import admin_audit, sms, db, db_store, doc_engine, expense_db, doc_meta, doc_settings, gsettings, invoice_numbers, schema_meta, security, sqlstore, store
+from .. import admin_audit, db, db_store, gsettings, security, sqlstore, store
+from ..integrations import sms
+from ..documents import doc_engine, doc_meta, doc_settings, invoice_numbers, schema_meta
+from ..billing import expense_db
 from ..schemas import (
     CancelIn, ClosingStockIn, ExpenseIn, ExpenseOpeningIn, GenerateInvoiceIn, Line, PurchaseBillIn, PurchaseIndentIn, SalesInvoiceIn,
     SalesReturnIn, StockDeductionIn,

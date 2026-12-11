@@ -21,7 +21,11 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from .. import admin_audit, bulk_import_fields, db, db_backup, delete_linkage, delete_nonliquor, doc_settings, invoice_settings, licence_keys, print_settings, duplicate_invoices, gsettings, item_merge, rpt_bridge, security, sqlstore, store
+from .. import admin_audit, db, gsettings, security, sqlstore, store
+from ..documents import bulk_import_fields, doc_settings, invoice_settings, print_settings
+from ..integrations import db_backup, licence_keys
+from ..stock import delete_linkage, delete_nonliquor, duplicate_invoices, item_merge
+from ..reports import rpt_bridge
 from .auth import get_current_user, hides_cost, require_admin, require_module
 
 router = APIRouter(prefix="/utilities", tags=["Utilities"])

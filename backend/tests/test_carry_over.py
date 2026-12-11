@@ -2,7 +2,8 @@
 import pytest
 from fastapi import HTTPException
 
-from app import delete_nonliquor, sqlstore
+from app.stock import delete_nonliquor
+from app import sqlstore
 
 
 def test_carry_over_needs_the_typed_confirmation(monkeypatch):

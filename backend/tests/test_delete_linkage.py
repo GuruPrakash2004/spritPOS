@@ -3,7 +3,8 @@ from contextlib import contextmanager
 
 import pytest
 
-from app import db, delete_linkage, sqlstore
+from app import db, sqlstore
+from app.stock import delete_linkage
 
 SCHEMA = {"MstItem": ["ItemID", "ItemCode", "ItemName"], "TrnDtlSINV": ["SINVID", "ItemID"], "TrnDtlPB": ["PBID", "ItemID"], "MstCUST": ["CustID", "CustCode"]}
 

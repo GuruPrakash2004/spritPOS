@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from app import invoice_numbers as inv
+from app.documents import invoice_numbers as inv
 from app import store
 
 ST = {"reset": "", "counter": False, "format": inv.DEFAULT_FORMAT, "months": list("ABCDEFGHIJKL")}

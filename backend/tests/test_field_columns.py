@@ -1,4 +1,4 @@
-from app import field_columns
+from app.documents import field_columns
 
 
 def test_web_key_for_known_column_any_case():

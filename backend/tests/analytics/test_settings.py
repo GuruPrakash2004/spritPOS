@@ -1,6 +1,6 @@
 """Phase 4: the Settings (admin only), settings saved there winning over settings.toml, Test connection."""
-from app import analytics_store as store
-from app.analytics_config import load_settings
+from app.analytical_dashboard import store as store
+from app.analytical_dashboard.config import load_settings
 
 from tests.analytics.test_app import HDR, env, sign_in  # noqa: F401 - env is a fixture
 from tests.analytics.test_access import as_role, post

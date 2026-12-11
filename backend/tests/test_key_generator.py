@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from app import licence_keys
+from app.integrations import licence_keys
 
 
 @pytest.fixture

@@ -12,8 +12,10 @@ import threading
 import time
 from pathlib import Path
 
-from .. import db, setup_db
-from . import enabled, sales_history, service
+from .. import db
+from ..integrations import setup_db
+from . import enabled
+from . import sales_history, service
 
 logger = logging.getLogger("vlqms.ai")
 

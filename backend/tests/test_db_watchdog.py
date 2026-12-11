@@ -66,7 +66,8 @@ def test_an_error_while_loading_after_the_reconnect_does_not_undo_the_reconnect(
 
 def test_print_formats_are_read_late_when_start_up_missed_them(monkeypatch):
     """The database was down at start-up, so the designer's rows were never read: the first print / Print Settings read loads them."""
-    from app import designer, store
+    from app.documents import designer
+    from app import store
     saved = (list(store.UTL_OPTIONS), dict(store.UTL_DOCS))
     store.UTL_OPTIONS.clear()
     store.UTL_DOCS.clear()

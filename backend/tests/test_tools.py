@@ -242,7 +242,8 @@ async def test_rewrite_stock_screen_loads_without_the_slow_desktop_checks(client
 
 async def test_each_desktop_check_runs_on_its_own_connection_and_is_kept(client, monkeypatch):
     """Test each desktop check runs on its own connection and is kept."""
-    from app import db, stock_rewrite
+    from app import db
+    from app.stock import stock_rewrite
     monkeypatch.setattr(db, "is_db_available", lambda: True)
     stock_rewrite._LEGACY_CACHE.clear()
     calls = []

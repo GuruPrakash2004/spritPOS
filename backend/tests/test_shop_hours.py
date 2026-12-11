@@ -2,7 +2,8 @@
 Google call. The map shown in Company Master is the iframe the owner pastes (Company.map_embed)."""
 from datetime import datetime, timedelta, timezone
 
-from app import shop_hours, store
+from app.integrations import shop_hours
+from app import store
 
 
 def _utc(local: str) -> datetime:   # a time in India, as UTC

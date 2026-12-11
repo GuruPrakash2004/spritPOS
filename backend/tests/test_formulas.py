@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app import formulas
+from app.documents import formulas
 
 VECTORS = json.loads((Path(__file__).parent / "formula_vectors.json").read_text())
 

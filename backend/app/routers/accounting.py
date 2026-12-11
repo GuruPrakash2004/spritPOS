@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import accounting
+from ..billing import accounting
 from .auth import can_use, get_current_user, has_right
 
 router = APIRouter(prefix="/accounting", tags=["Accounting"])

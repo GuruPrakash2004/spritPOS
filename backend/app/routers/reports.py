@@ -159,7 +159,7 @@ def stock_balance_view(from_date: date, to_date: date, view: str = Query("closin
     """The exe's Stock Balance screen (frmRptStockBal): Closing Balance Only / With Detailed / Package wise / Group wise Summary, with the
     Selected Group / Select Item / Select Package filters, litres, Show Value (Last Purchase Rate, MRP, Wt.Avg, FIFO), With Tax, Actual Sales
     Value, Do Not Show Zero Balance, Group Wise Total and AROED Value (Closing Balance With Detailed). See app/stock_balance_view.py."""
-    from .. import stock_balance_view as sbv
+    from ..reports import stock_balance_view as sbv
     _check_range(from_date, to_date)
     if not (sqlstore.enabled() and db.is_db_available()):
         raise HTTPException(503, "This report needs the shop's database")
@@ -613,7 +613,7 @@ def stock_ageing_desktop(as_on: date, view: str = Query("ranges", pattern="^(ran
                          valuation: str = Query("standard", pattern="^(standard|fifo|wtavg|lastpur)$"), current_user: dict = Depends(get_current_user)):
     """The exe's Stock Ageing (frmRptStockAgeing): closing stock split into the age ranges you set (default 0-30, 31-60, 61-90, 91-180, 180-), or the
     Purchase Bill wise layer list. See app/stock_ageing_view.py."""
-    from .. import stock_ageing_view as sav
+    from ..reports import stock_ageing_view as sav
     if not (sqlstore.enabled() and db.is_db_available()):
         raise HTTPException(503, "This report needs the shop's database")
     if view == "pb":

@@ -6,7 +6,8 @@ import fitz
 import httpx
 import pytest
 
-from app import invoice_match, store
+from app import store
+from app.invoice_import import matching as invoice_match
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -106,7 +107,7 @@ def test_norm_handles_pack_wording():
 
 def test_bottle_count_comes_from_the_amounts_not_the_swapped_columns():
     """A KSBCL row "Rate for CB 37035.46, CBs 0, Btls 1, Amount 3086.29" the model read as 1 case: 3086.29 x 12 / 37035.46 = 1 bottle."""
-    from app import ai_invoice
+    from app.invoice_import import reader as ai_invoice
     bill = ai_invoice.BillHeader.model_validate({"lines": [
         {"description": "Ballantine's Finest 750MLx12Btls(0170)", "cases": 1, "bottles": 0, "rate_per_case": 37035.46, "amount": 3086.29},
         {"description": "Black & White 750MLx12Btls(0020)", "cases": 0, "bottles": 2, "rate_per_case": 26230.5, "amount": 4371.75},
@@ -158,7 +159,8 @@ def wrapped_kscbl_pdf() -> bytes:
 
 def test_kscbl_rows_are_read_by_position_and_checked_against_the_amounts():
     """Test kscbl rows are read by position and checked against the amounts."""
-    from app import ai_invoice, ksbcl_rows
+    from app.invoice_import import reader as ai_invoice
+    from app.invoice_import import ksbcl as ksbcl_rows
     _, _, rows = ai_invoice._pdf_parts(wrapped_kscbl_pdf())
     lines = ksbcl_rows.parse(rows)
     assert [(l["sl_no"], l["cases"], l["bottles"], l["total_bottles"]) for l in lines] == [(1, 1, 0, 24), (2, 0, 1, 12 * 0 + 1), (3, 0, 2, 2)]
@@ -168,7 +170,7 @@ def test_kscbl_rows_are_read_by_position_and_checked_against_the_amounts():
 
 def test_a_row_that_fails_its_money_check_makes_the_whole_table_fall_back_to_the_ai():
     """Test a row that fails its money check makes the whole table fall back to the ai."""
-    from app import ksbcl_rows
+    from app.invoice_import import ksbcl as ksbcl_rows
     rows = ["1 | Breezer Crush 275MLx24Btls(0057) | 275 | 2836.36 | 1 | 0 | 9999.00 | 0"]
     assert ksbcl_rows.parse(rows) is None
 
@@ -209,7 +211,7 @@ async def test_inspect_counts_pages_without_the_ai(client, block_network):
 
 async def test_balance_shows_the_remaining_spend(client, block_network):
     """/balance passes on the key's remaining spend; an unlimited key has none."""
-    from app import ai_invoice
+    from app.invoice_import import reader as ai_invoice
     block_network.get(ai_invoice.KEY_URL).mock(return_value=httpx.Response(200, json={"data": {"limit_remaining": 1.5, "usage": 0.5, "limit": 2}}))
     assert (await client.get("/purchase-import/balance")).json() == {"configured": True, "remaining": 1.5, "usage": 0.5, "limit": 2, "error": "", "rate": 88.0}
     block_network.get(ai_invoice.KEY_URL).mock(return_value=httpx.Response(401))

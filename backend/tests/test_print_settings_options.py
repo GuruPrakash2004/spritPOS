@@ -3,7 +3,9 @@ Remove Duplicate Invoice's exact invoice-number lookup. The SQL writes need the 
 import pytest
 from fastapi import HTTPException
 
-from app import duplicate_invoices, print_settings, store
+from app.stock import duplicate_invoices
+from app.documents import print_settings
+from app import store
 
 
 def _new(**over):
@@ -73,7 +75,7 @@ def test_duplicate_invoice_number_is_exact_and_ignores_dates(monkeypatch):
 
 def test_transaction_settings_follow_the_desktop_row(monkeypatch):
     """Test transaction settings follow the desktop row."""
-    from app import doc_settings
+    from app.documents import doc_settings
     row = {"DocID": 9, "DocName": "SALES INVOICE", "DocType": "Transaction", "BlnAllowDuplicateItems": "N", "AllowEditDocDate": "N",
            "blnFreezeDoc": "Y", "AllowEditDeleteForDays": 3, "AuthReq": "Y", "NoOfAuth": 2, "NoOfAuthQueryCond": "x"}
     monkeypatch.setitem(store.UTL_DOCS, 9, row)
@@ -87,7 +89,7 @@ def test_transaction_settings_follow_the_desktop_row(monkeypatch):
 
 def test_desktop_switch_off_clears_its_details(monkeypatch):
     """Test desktop switch off clears its details."""
-    from app import doc_settings
+    from app.documents import doc_settings
     monkeypatch.setitem(store.UTL_DOCS, 9, {"DocID": 9, "DocName": "X", "AuthReq": "Y", "NoOfAuth": 2, "NoOfAuthQueryCond": "x"})
     assert doc_settings.desktop_updates(9, {"AuthReq": False}) == {"AuthReq": "N", "NoOfAuth": 0, "NoOfAuthQueryCond": ""}
     with pytest.raises(HTTPException):

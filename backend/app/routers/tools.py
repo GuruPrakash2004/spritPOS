@@ -25,7 +25,8 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from .. import db, sqlstore, stock_rewrite
+from .. import db, sqlstore
+from ..stock import stock_rewrite
 from .auth import require_admin, require_module
 
 logger = logging.getLogger("vlqms.tools")

@@ -1,5 +1,5 @@
 """The report's record selection keys on the number column (a clustered-key seek), not the unindexed ID (a scan of every bill)."""
-from app import rpt_print
+from app.reports import rpt_print
 
 
 def test_id_selection_becomes_a_number_selection():

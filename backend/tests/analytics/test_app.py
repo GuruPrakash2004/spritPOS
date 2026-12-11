@@ -7,10 +7,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app import analytics_store as store, analytics_transfer as transfer
-from app.analytics_cipher import SensitiveCipher
-from app.analytics_config import Settings
-from app.analytics_user import User
+from app.analytical_dashboard import store as store
+from app.analytical_dashboard import transfer as transfer
+from app.analytical_dashboard.cipher import SensitiveCipher
+from app.analytical_dashboard.config import Settings
+from app.analytical_dashboard.user import User
 
 from tests.analytics.fakes import FakeStore
 
@@ -55,7 +56,7 @@ def env(tmp_path, monkeypatch):
                  google_key=tmp_path / "google-sa.json", dashboard_file=tmp_path / "dashboard.json")
     sheet = FakeStore()
     sheet.tabs["Sheet1"] = []
-    monkeypatch.setattr("app.analytics_sheets.GoogleSheetStore", lambda *a, **k: sheet)
+    monkeypatch.setattr("app.analytical_dashboard.sheets.GoogleSheetStore", lambda *a, **k: sheet)
 
     def who(request):
         """Stands in for the app's Bearer sign-in: the roles come from a test header; none means not signed in."""

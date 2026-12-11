@@ -406,7 +406,8 @@ async def test_destructive_utilities_need_the_admin_password(client):
 
 async def test_smtp_rows_of_the_grid_are_edited_and_saved_to_env(client, monkeypatch, tmp_path):
     """The SMTP rows write backend/.env like the Email (SMTP) tab; the password is encrypted, sealed and never listed."""
-    from app import envfile, mailer
+    from app import envfile
+    from app.integrations import mailer
     from tests.conftest import enc
     monkeypatch.setattr(envfile, "PATH", tmp_path / ".env")
     for key in ("SMTP_HOST", "SMTP_PORT", "SMTP_SECURITY", "SMTP_USER", "SMTP_FROM", "SMTP_PASSWORD", "SMTP_PASSWORD_ENC"):

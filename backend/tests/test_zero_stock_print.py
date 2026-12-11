@@ -1,5 +1,5 @@
 """Print Zero Stock Items through the desktop's RptZBItem.rpt: the format list, and a clear refusal while the database or the file is missing."""
-from app import rpt_bridge, rpt_zeroitems
+from app.reports import rpt_bridge, rpt_zeroitems
 
 
 async def test_zero_stock_formats_lists_only_the_rpt_that_is_in_the_folder(client, monkeypatch):
@@ -33,7 +33,8 @@ async def test_zero_stock_job_is_the_rpt_with_no_selection(monkeypatch):
 
 def test_print_settings_entry_for_the_zero_stock_report_gives_printer_and_copies():
     """Test print settings entry for the zero stock report gives printer and copies."""
-    from app import rpt_zeroitems, store
+    from app.reports import rpt_zeroitems
+    from app import store
     store.UTL_OPTIONS.append({"DocID": 999, "OptionOrder": 1, "OptionName": "Zero Stock", "CrptFileName": "RptZBItem.rpt",
                               "DirectPrinterName": "HP Office", "NoOfCopies": 2, "InActive": "N"})
     try:
