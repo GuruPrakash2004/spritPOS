@@ -22,9 +22,9 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 
-from . import admin_audit, analytics_launcher, boot, bridge_launcher, db, designer, gsettings, held_bills, master_watch, shop_hours, sqlstore, store
+from . import admin_audit, boot, bridge_launcher, db, designer, gsettings, held_bills, master_watch, shop_hours, sqlstore, store
 from .ai import bootstrap as ai_bootstrap, enabled as ai_enabled
-from .routers import accounting as accounting_router, ai as ai_router, analytics as analytics_router, user_manual as user_manual_router, auth, quotation as quotation_router, quick_selection, sms as sms_router, attachments, rights_admin, company_files, custom_reports, designer as designer_router, masters, party_info, printing, physical_stock, purchase_import as purchase_import_router, reports, setup, tools, transactions, utilities
+from .routers import accounting as accounting_router, ai as ai_router, ai_key as ai_key_router, analytics_api as analytics_api_router, user_manual as user_manual_router, auth, quotation as quotation_router, quick_selection, sms as sms_router, attachments, rights_admin, company_files, custom_reports, designer as designer_router, masters, party_info, printing, physical_stock, purchase_import as purchase_import_router, reports, setup, tools, transactions, utilities
 from .schemas import SettingsIn
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -52,9 +52,16 @@ IDEMPOTENT_KEEP = 500   # replies remembered for Idempotency-Key replays
 CONTROL_PATHS = {"/utilities/database/disconnect", "/utilities/database/reconnect"}
 # Features that write straight into the shop's own tables (db.direct_writes) and never use the generic save (no Web_ tables).
 DIRECT_WRITE_PATHS = ("/accounting/", "/transactions/quotation", "/transactions/expense", "/quick-selection", "/item-templates", "/sms/", "/admin/desktop-rights", "/masters/items/bulk-fields/import", "/utilities/doc-settings", "/sms/settings", "/utilities/trn-settings", "/utilities/print-settings", "/utilities/delete-linkage", "/utilities/invoice-settings", "/utilities/bulk-import-fields", "/masters/items/recalculate-rates", "/masters/item-groups/order", "/masters/packages/order")
-NOT_WRITES = {"/auth/login", "/purchase-import/parse", "/purchase-import/mappings", "/print/bulk-pdf", "/print/render", "/print/pages", "/setup/scan", "/utilities/backup", "/print/dsr", "/print/custom-report", "/print/stock-balance", "/print/barcode", "/print/email", "/designer/refresh", "/designer/reload", "/reports/custom/email", "/tools/sql/execute", "/setup/test", "/setup/connect", "/setup/rpt-folder", "/setup/smtp", "/setup/smtp/test", "/setup/print-printer", "/setup/print-printer/add",
+NOT_WRITES = {"/auth/login", "/purchase-import/parse", "/purchase-import/inspect", "/utilities/ai-key", "/utilities/ai-key/test", "/purchase-import/mappings", "/print/bulk-pdf", "/print/render", "/print/pages", "/setup/scan", "/utilities/backup", "/print/dsr", "/print/custom-report", "/print/stock-balance", "/print/barcode", "/print/email", "/designer/refresh", "/designer/reload", "/reports/custom/email", "/tools/sql/execute", "/setup/test", "/setup/connect", "/setup/rpt-folder", "/setup/smtp", "/setup/smtp/test", "/setup/print-printer", "/setup/print-printer/add",
               # AI suggestions: generating may take a while (the forecast) and rejecting changes only the ai.* tables.
               "/ai/suggestions/generate"}
+
+
+def _start_analytics_scheduler() -> None:
+    """The Analytical Dashboard's daily transfer (scheduler thread), with its settings read fresh each time."""
+    from . import analytics_scheduler
+    from .analytics_config import load_settings as load_analytics_settings
+    analytics_scheduler.start(load_analytics_settings)
 
 
 def _idempotency_key(request: Request) -> str | None:
@@ -78,7 +85,7 @@ def _still_signed_in(request: Request) -> bool:
 
 async def _save_writes(request: Request, call_next):
     """Save writes."""
-    if request.method not in WRITE_METHODS or request.url.path in NOT_WRITES:
+    if request.method not in WRITE_METHODS or request.url.path in NOT_WRITES or request.url.path.startswith("/analytics/"):   # the dashboard writes its own file, never the shop's tables
         return await call_next(request)
     if request.url.path in CONTROL_PATHS or request.url.path.startswith(DIRECT_WRITE_PATHS):
         async with _write_lock:
@@ -256,7 +263,8 @@ app.include_router(printing.router)
 app.include_router(designer_router.router)
 app.include_router(setup.router)
 app.include_router(ai_router.router)
-app.include_router(analytics_router.router)
+app.include_router(ai_key_router.router)
+app.include_router(analytics_api_router.build_router())   # the Analytical Dashboard's data, transfer and settings under /analytics/api
 app.include_router(user_manual_router.router)
 
 
@@ -280,7 +288,7 @@ def _after_reconnect() -> None:
 def startup_event():
     """Connect to SQL Server (if set up) and load the data into the in-memory store (app/boot.py)."""
     bridge_launcher.start()   # the Crystal Reports bridge runs whenever the backend does (Windows, bridge on this PC); started first so it warms up while the data loads
-    analytics_launcher.start()   # the Analytical Dashboard service (backend/analytics, :8767) runs whenever the backend does, when it is set up here
+    _start_analytics_scheduler()   # the Analytical Dashboard's daily transfer
     threading.Thread(target=_prepare_print_agent, daemon=True).start()   # the counter PCs' Print Agent is ready to download
     boot.load_data()
     db.ON_RECONNECT = _after_reconnect
@@ -294,7 +302,6 @@ def startup_event():
 def shutdown_event():
     """Shutdown event."""
     bridge_launcher.stop()
-    analytics_launcher.stop()
 
 
 @app.exception_handler(db.ReadOnlyDatabase)

@@ -45,12 +45,11 @@ backend/data/
 # avoid .exe (the legacy desktop app, kept for reference only)
 /others_source_data/legacy_desktop_app/
 
-# The analytics service's per-shop secrets, settings and run data never go into git
-backend/analytics/secrets/*
-!backend/analytics/secrets/README.md
-backend/analytics/data/
-backend/analytics/config/settings.toml
-backend/analytics/.venv/
+# The Analytical Dashboard's per-shop secrets, settings and run data never go into git
+backend/data/analytics/
+backend/app/analytics_files/config/settings.toml
+backend/app/analytics_files/config/dashboard.json
+backend/app/analytics_files/config/datasets.json
 
 # Local-only notes and settings
 

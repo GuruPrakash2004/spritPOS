@@ -579,8 +579,10 @@ def public_login_settings():
     """Password rules and whether "Remember me" is offered (public: the sign-in page and the change-password
     dialog show them). No secrets."""
     s = security.login_settings()
-    return {k: s[k] for k in ("min_length", "require_mix", "require_upper", "require_lower", "require_digit",
-                              "require_special", "password_expiry_days", "show_remember_me")}
+    out = {k: s[k] for k in ("min_length", "require_mix", "require_upper", "require_lower", "require_digit",
+                             "require_special", "password_expiry_days")}
+    out["show_remember_me"] = True   # "Remember me" is always offered on the sign-in page
+    return out
 
 
 class DesktopLoginIn(BaseModel):

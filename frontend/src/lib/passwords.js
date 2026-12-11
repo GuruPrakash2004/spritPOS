@@ -5,7 +5,7 @@ import { getPublicLoginSettings, } from './api';
 
 const DEFAULT = {
   min_length: 8, require_mix: true, require_upper: false, require_lower: false, require_digit: false,
-  require_special: false, password_expiry_days: 0, show_remember_me: false,
+  require_special: false, password_expiry_days: 0, show_remember_me: true,
 };
 let rules = DEFAULT;
 let loading = null;

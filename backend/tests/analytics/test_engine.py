@@ -1,8 +1,8 @@
 import base64
 import os
 
-from app.analytics.cipher import SensitiveCipher
-from app.analytics.engine import SheetTable, TransferEngine
+from app.analytics_cipher import SensitiveCipher
+from app.analytics_engine import SheetTable, TransferEngine
 
 from tests.analytics.fakes import FakeStore
 

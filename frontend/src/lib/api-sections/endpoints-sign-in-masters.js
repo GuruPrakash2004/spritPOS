@@ -220,12 +220,6 @@ export const getSmsHistory = (from, to) => request(`/sms/history${qs({ from, to 
 export const getDesktopLoginSettings = () => request('/admin/desktop-login-settings');
 /** Save desktop login settings. */
 export const saveDesktopLoginSettings = (body) => request('/admin/desktop-login-settings', { method: 'PUT', body });
-// Analytics module (backend/analytics): { url } a signed one-time address for page 'transfer' | 'dashboard' | 'settings' (403 when the role may not).
-/** Get analytics link. */
-export const getAnalyticsLink = (page, embed = false) => request(`/analytics/link${qs({ page, embed: embed ? 'true' : undefined })}`);
-// The module's public status at the same address (/analytics/health): { ok, lastRun: { status, finished_on } }; null when it is not running.
-/** Get analytics status. */
-export const getAnalyticsStatus = () => fetch('/analytics/health').then(r => (r.ok ? r.json() : null)).catch(() => null);
 // Global Settings → User Manual: the PDFs kept in backend/user_manuals/ ({ id, title, file_name, size, updated }) and one as a Blob.
 /** List manuals. */
 export const listManuals = () => request('/user-manual');
@@ -332,6 +326,14 @@ export const savePurchaseBill = (body, idempotencyKey) =>
 // match: { item_code, confidence, status: 'auto'|'suggest'|'none', how, candidates: [{ code, name, pack, score }] } }], warnings: [string], model }.
 /** Parse purchase pdf. */
 export const parsePurchasePdf = (body) => request('/purchase-import/parse', { method: 'POST', body });
+/** Page count of a PDF and whether it is a scan (no AI, free): body as parsePurchasePdf -> { pages, read_pages, scan }. */
+export const inspectPurchasePdf = (body) => request('/purchase-import/inspect', { method: 'POST', body });
+/** The AI key's remaining spend: { configured, remaining (USD, null = no limit), usage, error }. */
+export const getPurchaseImportBalance = () => request('/purchase-import/balance');
+/** The last readings kept for reopening without paying again: [{ id, saved, file_name, supplier, invoice_no, value, lines }]. */
+export const getPurchaseImportResults = () => request('/purchase-import/results');
+/** One kept reading, shaped like parsePurchasePdf's answer. */
+export const getPurchaseImportResult = (id) => request(`/purchase-import/results/${encodeURIComponent(id)}`);
 /** Remember the items the user picked for a bill's wording: rows [{ supplier, description, item_code }] -> { saved }. */
 export const savePurchaseImportMappings = (rows) => request('/purchase-import/mappings', { method: 'POST', body: rows });
 /** Save a stock document (Purchase Indent, Stock Deduction, Sales Return) at its own endpoint, e.g. '/transactions/stock-deduction'. */
@@ -407,3 +409,11 @@ export const updateItemStock = (body, idempotencyKey) => request('/utilities/upd
 export const getExpenseOpening = (on) => request(`/transactions/expense/opening-balance${qs({ on })}`);
 /** Save expense opening. */
 export const saveExpenseOpening = (body) => request('/transactions/expense/opening-balance', { method: 'POST', body });
+
+// Global Settings → Other Settings → AI: the OpenRouter key for Purchase Bill → Import PDF. { configured, source: 'settings' | 'env' | '', model, default_model }; the key is never returned.
+/** Get ai key status. */
+export const getAiKey = () => request('/utilities/ai-key');
+/** Save ai key: { key (encrypted, blank removes it), model }. */
+export const saveAiKey = (body) => request('/utilities/ai-key', { method: 'POST', body });
+/** Test ai key: the same body as saveAiKey; checks the typed key (the saved one when blank) with OpenRouter, saves nothing. { ok, message } */
+export const testAiKey = (body) => request('/utilities/ai-key/test', { method: 'POST', body });

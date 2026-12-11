@@ -1,4 +1,4 @@
-// Pure helpers of the Import PDF review window (ImportPdfModal.jsx): the state of each line, the linked editing of its numbers, the counts and
+// Pure helpers of the Import PDF review window (ImportReview.jsx): the state of each line, the linked editing of its numbers, the counts and
 // the checks before Apply. A line holds what the bill said (description, size, CBs, Btls, rate for CB, amount) and what will go onto the bill
 // (item code, qty in bottles, rate per bottle). Lines added by hand (manual) have no bill text.
 
@@ -113,3 +113,35 @@ export const VERBS = ['Reading the bill', 'Finding the item lines', 'Checking pa
 
 /** Verb at. */
 export const verbAt = (seconds) => VERBS[Math.floor(seconds / VERB_SECONDS) % VERBS.length];
+
+// The arithmetic check of a reading (before the user edits it): the lines' amounts plus TCS and cess against the invoice value.
+// { ok: true | false | null (no invoice value on the bill), diff }; a gap of up to 1% (at least 1 rupee) counts as OK.
+/** Doc check. */
+export const docCheck = (parsed) => {
+  const value = n0(parsed.header.supplier_inv_value);
+  const sum = parsed.lines.reduce((t, l) => t + n0(l.amount), 0) + n0(parsed.header.tcs) + n0(parsed.header.cess);
+  if (!value) return { ok: null, diff: 0 };
+  const diff = round(value - sum, 2);
+  return { ok: Math.abs(diff) <= Math.max(1, value * 0.01), diff };
+};
+
+// The reading as rows for Excel: one row per bill line, the header repeated on each.
+/** Export rows. */
+export const exportRows = (parsed) => parsed.lines.map(l => ({
+  Supplier: parsed.header.supplier.name || parsed.header.supplier_name_on_bill, 'Invoice no.': parsed.header.supplier_inv_no, 'Invoice date': parsed.header.supplier_inv_date,
+  'S.No': l.sl_no, Item: l.description, 'Size (ml)': l.pack_ml, CBs: l.cases, Btls: l.bottles, 'Rate for CB': l.rate_per_case, Amount: l.amount, AROED: l.aroed,
+  'Matched item': l.match.item_code, Quantity: l.qty, 'Rate per btl': l.rate,
+}));
+
+// Why the AI account can't be used yet ('' when it can). `balance` is GET /purchase-import/balance; unknown (still loading) is not a problem.
+/** Balance problem. */
+export const balanceProblem = (balance) => {
+  if (!balance) return '';
+  if (balance.configured === false) return 'The AI key is not set up: enter it in Global Settings → Other Settings → AI.';
+  if (balance.remaining !== null && balance.remaining !== undefined && balance.remaining <= 0) return 'The AI account has no balance left. Add credit at OpenRouter, then try again.';
+  return '';
+};
+
+// An amount in US dollars (as OpenRouter bills) shown in rupees at the shop's rate: "₹165.00".
+/** Rupees. */
+export const rupees = (usd, rate) => `₹${(Number(usd) * (Number(rate) || 0)).toFixed(2)}`;

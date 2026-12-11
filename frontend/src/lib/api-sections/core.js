@@ -124,6 +124,7 @@ export async function send(path, init) {
   const base = init.base ?? API_BASE;
   try {
     const headers = {
+      ...(init.headers ?? {}),
       ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
       ...(init.idempotencyKey ? { 'Idempotency-Key': init.idempotencyKey } : {}),

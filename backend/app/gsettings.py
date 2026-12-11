@@ -49,6 +49,10 @@ _SEED = [
     ("PurSellVarPer", "Company", "Purchase-Selling Rate variation %",
      "0", "number", "Enter % to which Sales Rate (MRP) has to exceed Purchase Rate. 0 = no check.",
      "Item Master save."),
+    ("CheckPBValue", "Purchase", "Check PB value against invoice value", "N", "yn",
+     "Y: a purchase bill can be saved only when its total equals the invoice value. N: it can be saved with a difference "
+     "(the balance box still shows it). Default N, as this shop's desktop (legacy frmTrnPBM validFlds 2184-2191).",
+     "Purchase Bill save."),
     ("SWVersion", "Reports", "Software Version", "vLQMS Web", "text",
      "Shown on the About screen.", "About screen."),
     # Kept only so the older /settings API keeps its shape; hidden like a desktop HideSetting = 'Y' row.

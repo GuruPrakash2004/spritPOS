@@ -1,20 +1,19 @@
 """Sign-in, API rules and a whole transfer run, with a SQLite source database and the in-memory sheet."""
 import json
-import secrets
 import sqlite3
 import time
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.analytics import store, transfer
-from app.analytics.auth import sign_token
-from app.analytics.cipher import SensitiveCipher
-from app.analytics.config import Settings
+from app import analytics_store as store, analytics_transfer as transfer
+from app.analytics_cipher import SensitiveCipher
+from app.analytics_config import Settings
+from app.analytics_user import User
 
 from tests.analytics.fakes import FakeStore
 
-SECRET = b"test-link-secret-0123456789"
 HDR = {"X-MD-Request": "1"}
 
 
@@ -50,30 +49,30 @@ def env(tmp_path, monkeypatch):
     ]), encoding="utf-8")
     key = tmp_path / "encryption.key"
     SensitiveCipher.create_key_file(key)
-    (tmp_path / "link-secret").write_text(SECRET.decode(), encoding="ascii")
     (tmp_path / "google-sa.json").write_text('{"client_email": "robot@test.iam.gserviceaccount.com"}', encoding="utf-8")
     s = Settings(name="Test App", instance="test-1", database_url=f"sqlite:///{db}", datasets_file=tmp_path / "datasets.json",
-                 spreadsheet_id="x" * 40, encryption_key=key, link_secret_file=tmp_path / "link-secret",
+                 spreadsheet_id="x" * 40, encryption_key=key,
                  google_key=tmp_path / "google-sa.json", dashboard_file=tmp_path / "dashboard.json")
     sheet = FakeStore()
     sheet.tabs["Sheet1"] = []
-    monkeypatch.setattr("app.analytics.sheets.GoogleSheetStore", lambda *a, **k: sheet)
-    from app.analytics.main import create_app
-    client = TestClient(create_app(s, reload_settings=lambda: s))
+    monkeypatch.setattr("app.analytics_sheets.GoogleSheetStore", lambda *a, **k: sheet)
+
+    def who(request):
+        """Stands in for the app's Bearer sign-in: the roles come from a test header; none means not signed in."""
+        roles = request.headers.get("x-test-roles")
+        return User(id=request.headers.get("x-test-user", "u1"), name="Test User", roles=set(filter(None, roles.split(",")))) if roles is not None else None
+    monkeypatch.setattr("app.routers.analytics_api.bearer_user", who)
+    from app.routers.analytics_api import build_router
+    api = FastAPI()
+    api.include_router(build_router(s, reload_settings=lambda: s))
+    client = TestClient(api)
     return s, client, sheet
 
 
-def link(roles, sub="u1", **extra):
-    """Link."""
-    payload = {"sub": sub, "name": "Test User", "roles": roles, "exp": int(time.time()) + 120, "jti": secrets.token_hex(16), **extra}
-    return sign_token(payload, SECRET)
-
-
-def sign_in(client, roles=("ADMIN",)):
-    """Sign in."""
-    r = client.get("/analytics/auth", params={"t": link(list(roles)), "next": "/analytics/transfer"}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/analytics/transfer"
-    return r
+def sign_in(client, roles=("ADMIN",), sub="u1"):
+    """Sign in as user `sub` with these roles (the test headers the stand-in sign-in reads)."""
+    client.headers["X-Test-Roles"] = ",".join(roles)
+    client.headers["X-Test-User"] = sub
 
 
 def wait(client):
@@ -88,42 +87,9 @@ def wait(client):
 
 # ------------------------------------------------------------ sign-in
 
-def test_link_signs_in_once(env):
-    """Test link signs in once."""
+def test_api_needs_sign_in(env):
+    """Without the app's sign-in every call is refused."""
     _, client, _ = env
-    t = link(["ADMIN"])
-    assert client.get("/analytics/auth", params={"t": t}, follow_redirects=False).status_code == 303
-    again = client.get("/analytics/auth", params={"t": t}, follow_redirects=False)
-    assert again.status_code == 401 and b"already used" in again.content
-
-
-def test_bad_expired_and_long_links_are_refused(env):
-    """Test bad expired and long links are refused."""
-    _, client, _ = env
-    good = link(["ADMIN"])
-    bad_sig = good[:-2] + ("AA" if not good.endswith("AA") else "BB")
-    assert client.get("/analytics/auth", params={"t": bad_sig}).status_code == 401
-    expired = sign_token({"sub": "u", "roles": [], "exp": int(time.time()) - 5, "jti": secrets.token_hex(16)}, SECRET)
-    assert b"expired" in client.get("/analytics/auth", params={"t": expired}).content
-    too_long = sign_token({"sub": "u", "roles": [], "exp": int(time.time()) + 3600, "jti": secrets.token_hex(16)}, SECRET)
-    assert b"too long" in client.get("/analytics/auth", params={"t": too_long}).content
-    wrong_key = sign_token({"sub": "u", "roles": [], "exp": int(time.time()) + 60, "jti": secrets.token_hex(16)}, b"other")
-    assert client.get("/analytics/auth", params={"t": wrong_key}).status_code == 401
-
-
-def test_next_cannot_leave_the_module(env):
-    """Test next cannot leave the module."""
-    _, client, _ = env
-    for bad in ("https://evil.example/", "//evil.example/x", "/analytics/..//evil", "/other/page"):
-        r = client.get("/analytics/auth", params={"t": link(["ADMIN"]), "next": bad}, follow_redirects=False)
-        assert r.headers["location"] == "/analytics/"
-
-
-def test_pages_need_sign_in(env):
-    """Test pages need sign in."""
-    _, client, _ = env
-    r = client.get("/analytics/transfer")
-    assert b"Open this page from" in r.content
     assert client.post("/analytics/api/transfer/state", headers=HDR).status_code == 401
 
 
@@ -141,26 +107,6 @@ def test_non_admin_cannot_transfer(env):
     assert client.post("/analytics/api/transfer/state", headers=HDR).json()["Error_"]
     r = client.post("/analytics/api/transfer/start", headers=HDR, json={"force": False, "checkOnly": False}).json()
     assert r["Ok"] is False
-
-
-def test_theme_from_link_is_used_and_cleaned(env):
-    """Test theme from link is used and cleaned."""
-    _, client, _ = env
-    t = link(["ADMIN"], theme={"mode": "dark", "palette": "emerald", "font": "<script>"})
-    client.get("/analytics/auth", params={"t": t}, follow_redirects=False)
-    page = client.get("/analytics/transfer").text
-    assert 'data-theme="dark"' in page and 'data-palette="emerald"' in page and "<script>\"" not in page
-    assert 'data-font="jakarta"' in page
-    assert "Content-Security-Policy" in client.get("/analytics/transfer").headers
-
-
-def test_static_files_cannot_escape(env):
-    """Test static files cannot escape."""
-    _, client, _ = env
-    js = client.get("/analytics/static/transfer.js")
-    assert js.status_code == 200 and js.headers["content-type"].startswith("text/javascript")
-    assert client.get("/analytics/static/..%2Fconfig%2Fsettings.example.toml").status_code == 404
-    assert client.get("/analytics/static/transfer.html").status_code == 404
 
 
 # ------------------------------------------------------------ a whole run

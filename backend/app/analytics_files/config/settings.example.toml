@@ -1,0 +1,39 @@
+# Copy this file to settings.toml (same folder) and fill it in. Paths are relative to the module folder.
+# This folder is blocked from the web (web.config / .htaccess); keep it that way.
+
+[app]
+name = "My Application"            # shown in page titles
+instance = "my-app-company-1"      # written to the sheet's _meta tab: stops a second app or company writing to the same sheet
+host = "127.0.0.1"                 # keep 127.0.0.1: the host app's web server forwards to it (see INSTALL.md)
+port = 8765
+base_path = "/analytics"           # the path the host forwards, e.g. https://your-app/analytics/
+theme = "light"                    # light | dark   (the host can send the user's own choice in the sign-in link)
+palette = "amber"                  # cyan | sapphire | emerald | indigo | amber  (same palettes as softpay)
+font = "jakarta"                   # jakarta | inter | outfit | roboto
+back_url = "/"                     # "Back to <app>" link on the module's pages
+session_hours = 8
+
+[database]
+# SQLAlchemy URL of the host's database. Use a READ-ONLY login: the module only runs SELECTs from datasets.json.
+# Can be left empty and set in the environment variable MD_DATABASE_URL instead.
+#   SQL Server: mssql+pyodbc://user:password@SERVER/DATABASE?driver=ODBC+Driver+17+for+SQL+Server
+#   MySQL:      mysql+pymysql://user:password@host/database
+#   PostgreSQL: postgresql+psycopg://user:password@host/database
+#   SQLite:     sqlite:///C:/path/to/file.db
+url = ""
+datasets = "config/datasets.json"
+
+[sheet]
+spreadsheet = ""                   # the Google Sheet's link or ID; share it with the service account as Editor
+google_key = "secrets/google-sa.json"
+encrypt = true                     # encrypt the "secret" columns listed in datasets.json
+encryption_key = "secrets/encryption.key"   # made by: uv run python -m app.cli new-encryption-key
+header_color = "#b45309"           # header row colour in the sheet (white bold text on it)
+
+[dashboard]
+file = "config/dashboard.json"     # views, filters, cards and charts (copy config/dashboard.example.json)
+
+[roles]
+# Role names are the signed-in user's role in the app (Administrator, Manager, ...). Compared without regard to case.
+admin = ["ADMIN", "ADMINISTRATOR", "SUPERADMIN"]    # may run transfers and change settings
+transfer = []                      # other roles that may run transfers

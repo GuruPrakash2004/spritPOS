@@ -134,6 +134,11 @@ URL to edit. It works directly on the shop's own SQL Server database (the one th
     ```
     Never overwrite `.env`, `backend\data\` or `backend\uploads\`.
 
+    **One-step option (installer, menu item 5):** run `Install-vLQMS.cmd` on the server and choose **5**. It stops the
+    NSSM service, the print bridge (`RptBridge.exe`) and every other app process, waits while you copy the new
+    files into the app folder, and restarts the service when you press **Enter**. It then runs the normal Update.
+    The `.env`, `backend\data\` and `backend\uploads\` folders are kept.
+
 ## Keep safe
 
 - `backend\data\` holds the encryption keys (`secret.key`, `transport_key.pem`). Back it up privately; never copy it to another

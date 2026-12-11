@@ -2,6 +2,9 @@
     Install-vLQMS.ps1 - one-click installer / updater for the e-vLQMS ERP backend (Windows service) on a PC or server.
 
     Menu (double-click Install-vLQMS.cmd):  1 Install / Repair   2 Update   3 Status   4 Uninstall
+                                            5 Stop service and print bridge, copy the new files, restart
+    StopForUpdate: stops the service (NSSM) and every app process, including the print bridge (RptBridge.exe), waits for
+    the new files to be copied into the app folder and Enter, then runs Update (which starts the service again).
     Unattended:  -Mode Install -AppPath C:\vLQMS -Port 8001 -Unattended [-DbServer .. -DbName .. -DbUser .. (password: -DbPassword or env VLQMS_DB_PASSWORD)]
     Exit code: 0 = healthy, 1 = failed.   -DryRun only reports what it would do.
 
@@ -11,7 +14,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu', 'Install', 'Update', 'Status', 'Uninstall')][string]$Mode = 'Menu',
+    [ValidateSet('Menu', 'Install', 'Update', 'Status', 'Uninstall', 'StopForUpdate')][string]$Mode = 'Menu',
     [string]$AppPath,
     [int]$Port = 0,
     [string]$ServiceName = 'vLQMS',
@@ -1209,6 +1212,23 @@ function Do-Uninstall {
     Say 'Kept: application files, backend\.env, backend\data, logs. Delete the folder by hand to remove everything.' 'Gray'
 }
 
+function Do-StopForUpdate {
+    # Stop everything the app runs (the NSSM service and the print bridge), let the user copy the new files, then update and restart.
+    Resolve-AppFolder
+    $script:IsUpdate = $true
+    Stop-AppService
+    Stop-AppProcesses
+    $left = @(Find-AppProcesses)
+    if ($left.Count -gt 0 -and -not $script:DryRun) { Stop-Install 'Stop' ('processes still running from the app folder: ' + (($left | ForEach-Object { "$($_.Name) $($_.ProcessId)" }) -join ', ')) 'End them by hand, then run this again.' }
+    $s = Get-Svc
+    if ($s -and $s.Status -ne 'Stopped' -and -not $script:DryRun) { Stop-Install 'Stop' "service $($script:SvcName) is still $($s.Status)" 'Stop it in Services, then run this again.' }
+    if (-not $script:DryRun) { Step DONE 'Stopped' 'service and print bridge are not running' }
+    Say ''
+    Say ('Copy the new files into ' + $script:App + ' now (the .env and the data folder are kept by the update).') 'Yellow'
+    if (-not $script:Unattended) { $null = Read-Host 'When the copy is finished, press Enter to restart the service' }
+    Do-Install $true
+}
+
 function Show-Menu {
     Write-Host ''
     Write-Host '  e-vLQMS ERP  -  installer' -ForegroundColor Cyan
@@ -1217,9 +1237,10 @@ function Show-Menu {
     Write-Host '   2  Update (after copying a new package over this folder)'
     Write-Host '   3  Status'
     Write-Host '   4  Uninstall (keeps files, .env, logs)'
+    Write-Host '   5  Stop service and print bridge, copy the new files, restart'
     Write-Host '   0  Exit'
     $c = Read-Host '  Choose'
-    switch ($c.Trim()) { '1' { return 'Install' } '2' { return 'Update' } '3' { return 'Status' } '4' { return 'Uninstall' } default { return 'Exit' } }
+    switch ($c.Trim()) { '1' { return 'Install' } '2' { return 'Update' } '3' { return 'Status' } '4' { return 'Uninstall' } '5' { return 'StopForUpdate' } default { return 'Exit' } }
 }
 
 # ===================================================================================================================
@@ -1268,6 +1289,7 @@ try {
         'Update' { Do-Install $true }
         'Status' { Do-Status }
         'Uninstall' { Do-Uninstall }
+        'StopForUpdate' { Do-StopForUpdate }
     }
 } catch {
     $exit = 1

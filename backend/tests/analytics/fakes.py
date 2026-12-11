@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 
-from app.analytics.engine import RowUpdate
+from app.analytics_engine import RowUpdate
 
 
 def _as_google(v):

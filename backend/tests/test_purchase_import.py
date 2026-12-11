@@ -34,7 +34,9 @@ REPLY = {"supplier_name": "Karnataka State Beverages Corporation Ltd", "invoice_
 @pytest.fixture(autouse=True)
 def key(monkeypatch, tmp_path):
     """Key."""
+    monkeypatch.delenv("OPENROUTER_API_KEY_ENC", raising=False)   # a key saved from Global Settings in the real .env must not leak in
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.delenv("USD_INR_RATE", raising=False)
     monkeypatch.setenv("HELD_BILLS_DIR", str(tmp_path))
 
 
@@ -182,3 +184,33 @@ async def test_exact_rows_replace_the_models_swapped_columns(client, block_netwo
     lines = res.json()["lines"]
     assert [l["qty"] for l in lines] == [24, 1, 2]
     assert lines[1]["rate"] == 3086.29
+
+
+async def test_parse_reports_pages_cost_and_keeps_the_reading(client, block_network):
+    """/parse says how many pages it read and what it cost, and the reading can be reopened from /results."""
+    block_network.post(URL).mock(return_value=httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(REPLY)}}], "usage": {"cost": 0.0123}}))
+    res = await client.post("/purchase-import/parse", json={"file_name": "b.pdf", "data": make_pdf(BILL_TEXT)})
+    j = res.json()
+    assert j["pages"] == 1 and j["scan"] is False and j["cost"] == pytest.approx(0.0123)
+    rows = (await client.get("/purchase-import/results")).json()
+    assert rows[0]["file_name"] == "b.pdf" and rows[0]["invoice_no"] == "INV-778" and rows[0]["lines"] == 2
+    again = (await client.get(f"/purchase-import/results/{rows[0]['id']}")).json()
+    assert again["header"]["supplier_inv_no"] == "INV-778" and again["lines"][0]["qty"] == 24
+    assert (await client.get("/purchase-import/results/nope")).status_code == 404
+
+
+async def test_inspect_counts_pages_without_the_ai(client, block_network):
+    """/inspect uses no AI call (the network is blocked) and says the PDF has a text layer."""
+    res = await client.post("/purchase-import/inspect", json={"file_name": "b.pdf", "data": make_pdf(BILL_TEXT)})
+    assert res.status_code == 200, res.text
+    assert res.json()["pages"] == 1 and res.json()["scan"] is False
+    assert (await client.post("/purchase-import/inspect", json={"file_name": "b.txt", "data": make_pdf(BILL_TEXT)})).status_code == 422
+
+
+async def test_balance_shows_the_remaining_spend(client, block_network):
+    """/balance passes on the key's remaining spend; an unlimited key has none."""
+    from app import ai_invoice
+    block_network.get(ai_invoice.KEY_URL).mock(return_value=httpx.Response(200, json={"data": {"limit_remaining": 1.5, "usage": 0.5, "limit": 2}}))
+    assert (await client.get("/purchase-import/balance")).json() == {"configured": True, "remaining": 1.5, "usage": 0.5, "limit": 2, "error": "", "rate": 88.0}
+    block_network.get(ai_invoice.KEY_URL).mock(return_value=httpx.Response(401))
+    assert (await client.get("/purchase-import/balance")).json()["error"] == "OpenRouter refused the key"

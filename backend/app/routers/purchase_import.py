@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from .. import ai_invoice, invoice_match, store
+from .. import ai_invoice, import_results, invoice_match, store
 from .auth import has_right, require_module
 
 router = APIRouter(prefix="/purchase-import", tags=["Purchase Import"])
@@ -32,13 +32,15 @@ class MapIn(BaseModel):
 
 
 def _need_add(user: dict) -> None:
-    """Need add."""
+    """The caller must hold the Add right on Purchase Bill (403 otherwise)."""
     if not has_right(user, "add", MODULE):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to add in {MODULE}")
 
 
-def _parse(pdf: bytes) -> dict:
-    """Parse."""
+def _parse(pdf: bytes, file_name: str = "") -> dict:
+    """Read the PDF, match it to the masters, keep the reading (import_results) and return it with its page count and cost."""
+    ai_invoice.reset_cost()
+    info = ai_invoice.inspect(pdf)
     bill = ai_invoice.extract(pdf)
     sup = invoice_match.match_supplier(bill.supplier_name, bill.supplier_gstin)
     mapping = invoice_match._load()
@@ -67,6 +69,14 @@ def _parse(pdf: bytes) -> dict:
         warnings.append(f"A purchase bill for supplier invoice {bill.invoice_no} is already saved ({dup}).")
     if not bill.invoice_value:
         warnings.append("The invoice total was not found on the bill.")
+    out = _answer(sup, bill, lines, warnings)
+    out.update(pages=info["read_pages"], scan=info["scan"], cost=ai_invoice.cost(), file_name=file_name)
+    out["result_id"] = import_results.save(file_name, {k: out[k] for k in ("header", "lines", "warnings", "model", "pages", "scan")}, out["cost"])
+    return out
+
+
+def _answer(sup: dict, bill, lines: list[dict], warnings: list[str]) -> dict:
+    """The reading as the review screen takes it."""
     return {"header": {"supplier": sup, "supplier_name_on_bill": bill.supplier_name, "supplier_inv_no": bill.invoice_no,
                        "supplier_inv_date": bill.invoice_date, "supplier_inv_value": bill.invoice_value, "tcs": bill.tcs, "cess": bill.cess},
             "lines": lines, "warnings": warnings, "model": ai_invoice.model()}
@@ -74,8 +84,26 @@ def _parse(pdf: bytes) -> dict:
 
 @router.post("/parse")
 async def parse(body: PdfIn, user: dict = Depends(require_module(MODULE))):
-    """Parse."""
+    """Read one uploaded PDF with the AI and return the bill's lines, matched to items, plus page count, cost and the saved result id."""
     _need_add(user)
+    pdf = _read_pdf(body)
+    if not ai_invoice.configured():
+        raise HTTPException(503, "AI import is not set up: enter the AI API key in Global Settings → Other Settings → AI")
+    return await run_in_threadpool(_parse, pdf, body.file_name)
+
+
+@router.post("/mappings")
+async def save_mappings(rows: list[MapIn], user: dict = Depends(require_module(MODULE))):
+    """Remember which item the user chose for each invoice line, so the next import matches it straight away."""
+    _need_add(user)
+    if len(rows) > 500:
+        raise HTTPException(422, "Too many rows")
+    n = await run_in_threadpool(invoice_match.remember, [(r.supplier, r.description, r.item_code) for r in rows])
+    return {"saved": n}
+
+
+def _read_pdf(body: PdfIn) -> bytes:
+    """The PDF's bytes after the same checks /parse makes (type, base64, empty, size)."""
     if Path(body.file_name).suffix.lower() != ".pdf":
         raise HTTPException(422, "Choose a PDF file")
     try:
@@ -86,16 +114,32 @@ async def parse(body: PdfIn, user: dict = Depends(require_module(MODULE))):
         raise HTTPException(422, "The file is empty")
     if len(pdf) > MAX_BYTES:
         raise HTTPException(413, f"The PDF is larger than {MAX_BYTES // (1024 * 1024)} MB")
-    if not ai_invoice.configured():
-        raise HTTPException(503, "AI import is not set up: add OPENROUTER_API_KEY to backend/.env and restart the backend")
-    return await run_in_threadpool(_parse, pdf)
+    return pdf
 
 
-@router.post("/mappings")
-async def save_mappings(rows: list[MapIn], user: dict = Depends(require_module(MODULE))):
-    """Save mappings."""
+@router.post("/inspect")
+async def inspect(body: PdfIn, user: dict = Depends(require_module(MODULE))):
+    """Page count of a PDF and whether it is a scan; uses no AI and costs nothing."""
     _need_add(user)
-    if len(rows) > 500:
-        raise HTTPException(422, "Too many rows")
-    n = await run_in_threadpool(invoice_match.remember, [(r.supplier, r.description, r.item_code) for r in rows])
-    return {"saved": n}
+    return await run_in_threadpool(ai_invoice.inspect, _read_pdf(body))
+
+
+@router.get("/balance")
+async def balance(user: dict = Depends(require_module(MODULE))):
+    """The AI key's remaining spend ({configured, remaining (None = no limit), usage, error}) for the importer's balance chip."""
+    return await run_in_threadpool(ai_invoice.balance)
+
+
+@router.get("/results")
+async def results(user: dict = Depends(require_module(MODULE))):
+    """The last readings kept for reopening without paying the AI again."""
+    return await run_in_threadpool(import_results.listing)
+
+
+@router.get("/results/{result_id}")
+async def result(result_id: str, user: dict = Depends(require_module(MODULE))):
+    """One kept reading, shaped like /parse's answer."""
+    got = await run_in_threadpool(import_results.get, result_id)
+    if not got:
+        raise HTTPException(404, "That reading is no longer kept")
+    return got

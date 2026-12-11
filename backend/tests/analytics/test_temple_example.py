@@ -3,10 +3,10 @@ dashboard reads is a transferred tab, and every column it names is produced by t
 import re
 from pathlib import Path
 
-from app.analytics import dashboard_config as dc
-from app.analytics.config import load_datasets
+from app import analytics_dashboard_config as dc
+from app.analytics_config import load_datasets
 
-EXAMPLE = Path(__file__).resolve().parents[2] / "app" / "analytics" / "config" / "examples" / "temple"
+EXAMPLE = Path(__file__).resolve().parents[2] / "app" / "analytics_files" / "config" / "examples" / "temple"
 
 
 def _load():

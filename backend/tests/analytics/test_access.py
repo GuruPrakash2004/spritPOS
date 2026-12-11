@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from app.analytics import pins, sheetdata, store
+from app import analytics_pins as pins, analytics_sheetdata as sheetdata, analytics_store as store
 
 from tests.analytics.test_app import HDR, env, sign_in, wait  # noqa: F401 - env is a fixture
 
@@ -59,9 +59,8 @@ def as_role(client, *roles, sub="u-" + "x"):
 
 def sign_in_as(client, roles, sub):
     """Sign in as."""
-    from tests.analytics.test_app import link
-    r = client.get("/analytics/auth", params={"t": link(roles, sub=sub)}, follow_redirects=False)
-    assert r.status_code == 303
+    from tests.analytics.test_app import sign_in
+    sign_in(client, tuple(roles), sub)
 
 
 def screen(client, view="o", **filters):
@@ -144,9 +143,9 @@ def test_small_groups_never_reach_any_total(acc):
     # find a customer the guard left out: changing their orders must change nothing a VIEWER can see
     rows = sheet.tabs["orders"]
     h = rows[0]
-    from app.analytics.dashboard import Screen, Query, Viewer
-    from app.analytics.dashboard_config import parse
-    from app.analytics.sheetdata import _cache
+    from app.analytics_dashboard import Screen, Query, Viewer
+    from app.analytics_dashboard_config import parse
+    from app.analytics_sheetdata import _cache
     snap = next(iter(_cache.values()))
     sc = Screen(parse(config(ACCESS)), snap, Query("o", {}), {"VIEWER"}, False, Viewer({"VIEWER"}))
     kept = {str(r[h.index("customer_id")]) for r in sc.base("orders")}
@@ -288,7 +287,7 @@ def test_audit_is_admin_only(acc):
 
 def test_access_config_mistakes():
     """Test access config mistakes."""
-    from app.analytics.dashboard_config import DashboardConfigError, parse
+    from app.analytics_dashboard_config import DashboardConfigError, parse
     with pytest.raises(DashboardConfigError, match="defaultLevel"):
         parse(config({"defaultLevel": "all"}))
     with pytest.raises(DashboardConfigError, match="levels"):
@@ -317,9 +316,9 @@ def test_safe_dimensions_keep_more_people_and_stay_safe(acc):
     assert left(screen(client)["Notes"]) < left(strict)
     # the differencing check again, with the looser grouping
     before = every_screen(client)
-    from app.analytics.dashboard import Screen, Query, Viewer
-    from app.analytics.dashboard_config import parse
-    from app.analytics.sheetdata import _cache
+    from app.analytics_dashboard import Screen, Query, Viewer
+    from app.analytics_dashboard_config import parse
+    from app.analytics_sheetdata import _cache
     snap = next(iter(_cache.values()))
     sc = Screen(parse(cfg), snap, Query("o", {}), {"VIEWER"}, False, Viewer({"VIEWER"}))
     rows = sheet.tabs["orders"]

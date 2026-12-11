@@ -2,10 +2,10 @@
 what, and the daily-transfer clock. Synthetic data with known answers; the screen tests run the real Screen on a fake sheet."""
 import datetime as dt
 
-from app.analytics import dashboard_config, insights as ins, scheduler
-from app.analytics.dashboard import Query, Screen, Viewer
-from app.analytics.dashboard_config import Insights
-from app.analytics.sheetdata import Snapshot, Tab
+from app import analytics_dashboard_config as dashboard_config, analytics_insights as ins, analytics_scheduler as scheduler
+from app.analytics_dashboard import Query, Screen, Viewer
+from app.analytics_dashboard_config import Insights
+from app.analytics_sheetdata import Snapshot, Tab
 
 CFG = Insights(tab="seva", date="SEVADate", item="SEVA", amount="TotalAmt", person="DEVOTEE_KEY", group="SANNIDHI", name="KNAME",
                phone="MOBNUM", calendar_tab="seva_dates", calendar_date="PDate", min_support=5)

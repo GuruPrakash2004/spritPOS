@@ -25,7 +25,7 @@ export const SCREEN_LOADERS = {
   'Party wise OutStanding': () => import('../components/accounting/AccountingReports').then(m => ({ default: m.PartyOutstanding })),
   'Bill wise OutStanding': () => import('../components/accounting/AccountingReports').then(m => ({ default: m.BillWiseOutstanding })),
   'Bill wise Ageing': () => import('../components/accounting/AccountingReports').then(m => ({ default: m.BillWiseAgeing })),
-  'Analytical Dashboard': () => import('../components/utilities/AnalyticsLauncher').then(m => ({ default: m.AnalyticalDashboard })),
+  'Analytical Dashboard': () => import('../components/analytics/AnalyticalDashboard').then(m => ({ default: m.AnalyticalDashboard })),
   'PDF Generator': () => import('../components/utilities/PdfGenerator'),
   'Customer Vs Item Master': () => import('../components/masters/PartyVsItem').then(m => ({ default: m.CustomerVsItem })),
   'Supplier Vs Item Master': () => import('../components/masters/PartyVsItem').then(m => ({ default: m.SupplierVsItem })),

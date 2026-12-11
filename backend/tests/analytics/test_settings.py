@@ -1,6 +1,6 @@
-"""Phase 4: the Settings page (admin only), settings saved there winning over settings.toml, Test connection."""
-from app.analytics import store
-from app.analytics.config import load_settings
+"""Phase 4: the Settings (admin only), settings saved there winning over settings.toml, Test connection."""
+from app import analytics_store as store
+from app.analytics_config import load_settings
 
 from tests.analytics.test_app import HDR, env, sign_in  # noqa: F401 - env is a fixture
 from tests.analytics.test_access import as_role, post
@@ -8,13 +8,12 @@ from tests.analytics.test_access import as_role, post
 SHEET = "https://docs.google.com/spreadsheets/d/" + "A" * 44 + "/edit#gid=0"
 
 
-def test_settings_page_is_admin_only(env):  # noqa: F811
+def test_settings_are_admin_only(env):  # noqa: F811
     """Test settings page is admin only."""
     _, client, _ = env
     sign_in(client)
-    assert b"rsPanel" in client.get("/analytics/settings").content
+    assert post(client, "/settings/get")["Instance"] == "test-1"
     as_role(client, "STAFF", sub="s9")
-    assert b"Only the administrator" in client.get("/analytics/settings").content
     assert client.post("/analytics/api/settings/get", headers=HDR, json={}).status_code == 403
     assert client.post("/analytics/api/settings/save", headers=HDR, json={"sheet": SHEET}).status_code == 403
 

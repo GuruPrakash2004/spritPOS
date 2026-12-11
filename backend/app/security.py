@@ -26,7 +26,7 @@ from .passwords import hash_password, verify_password
 
 DEFAULT_LOGIN = {
     "min_length": 8, "require_mix": True, "require_upper": False, "require_lower": False, "require_digit": False,
-    "require_special": False, "password_expiry_days": 0, "show_remember_me": False,
+    "require_special": False, "password_expiry_days": 0, "show_remember_me": True,
 }
 
 # Dashboard panels a role can be kept from seeing (Field Level Rights, document "dashboard"; only Hidden applies).

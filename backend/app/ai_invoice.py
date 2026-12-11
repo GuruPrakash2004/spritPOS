@@ -12,16 +12,19 @@ import json
 import logging
 import os
 import re
+import threading
 
 import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from . import ksbcl_rows
+from . import ksbcl_rows, secure_fields
 
 logger = logging.getLogger("vlqms.ai_invoice")
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
+KEY_URL = "https://openrouter.ai/api/v1/key"
+_spent = threading.local()   # what the reads of the current thread cost (USD, as OpenRouter reports it)
 DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 MAX_PAGES = 10
 TEXT_PER_PAGE = 200   # fewer characters than this per page on average: treat the PDF as a scan
@@ -30,8 +33,69 @@ PICK_TIMEOUT = 30   # the optional second call must not stretch a /parse past wh
 
 
 def api_key() -> str:
-    """Api key."""
+    """The OpenRouter key: the sealed one saved in Global Settings → Other Settings → AI, else a hand-written one in .env."""
+    sealed = os.environ.get("OPENROUTER_API_KEY_ENC", "").strip()
+    if sealed:
+        try:
+            return secure_fields.unseal(sealed).strip()
+        except Exception:
+            return ""
     return (os.environ.get("OPENROUTER_API_KEY") or os.environ.get("Open_Router_API_KEY") or "").strip()
+
+
+def check_key(key: str) -> tuple[bool, str]:
+    """Ask OpenRouter whether this key is accepted (its key-info call: no model is run, no credit is used)."""
+    try:
+        res = httpx.get(KEY_URL, timeout=15, headers={"Authorization": f"Bearer {key}"})
+    except httpx.HTTPError as exc:
+        logger.warning("OpenRouter key check failed: %s", type(exc).__name__)
+        return False, "Could not reach OpenRouter. Check the internet connection and try again."
+    if res.status_code in (401, 403):
+        return False, "OpenRouter refused this key."
+    if res.status_code >= 400:
+        return False, f"OpenRouter answered with an error ({res.status_code})."
+    return True, "The key works."
+
+
+DEFAULT_INR_RATE = 88.0
+
+
+def inr_rate() -> float:
+    """Rupees per US dollar used to show the AI account in rupees (OpenRouter bills in dollars): USD_INR_RATE in .env, set in Global Settings → AI."""
+    try:
+        r = float(os.environ.get("USD_INR_RATE", "") or DEFAULT_INR_RATE)
+    except ValueError:
+        return DEFAULT_INR_RATE
+    return r if r > 0 else DEFAULT_INR_RATE
+
+
+def reset_cost() -> None:
+    """Start counting the cost of the AI calls made by this thread."""
+    _spent.value = 0.0
+
+
+def cost() -> float:
+    """What this thread's AI calls have cost since reset_cost() (USD); 0 when the provider reports none."""
+    return round(getattr(_spent, "value", 0.0), 6)
+
+
+def balance() -> dict:
+    """The key's remaining spend at OpenRouter: {configured, remaining and limit (USD, None = no limit), usage, error, rate (INR per USD)}. Never raises."""
+    key = api_key()
+    if not key:
+        return {"configured": False, "remaining": None, "usage": None, "error": "", "rate": inr_rate()}
+    try:
+        res = httpx.get(KEY_URL, timeout=10, headers={"Authorization": f"Bearer {key}"})
+    except httpx.HTTPError:
+        return {"configured": True, "remaining": None, "usage": None, "error": "Could not reach OpenRouter", "rate": inr_rate()}
+    if res.status_code >= 400:
+        return {"configured": True, "remaining": None, "usage": None, "rate": inr_rate(),
+                "error": "OpenRouter refused the key" if res.status_code in (401, 403) else f"OpenRouter answered {res.status_code}"}
+    try:
+        data = res.json().get("data") or {}
+    except ValueError:
+        data = {}
+    return {"configured": True, "remaining": data.get("limit_remaining"), "usage": data.get("usage"), "limit": data.get("limit"), "error": "", "rate": inr_rate()}
 
 
 def model() -> str:
@@ -185,12 +249,29 @@ def _pdf_parts(pdf: bytes) -> tuple[str, list[str], list[str]]:
         doc.close()
 
 
+def inspect(pdf: bytes) -> dict:
+    """What a PDF is before it is read: {pages, read_pages (at most MAX_PAGES), scan (no text layer: read as images)}."""
+    import fitz
+    try:
+        doc = fitz.open(stream=pdf, filetype="pdf")
+    except Exception:   # noqa: BLE001
+        raise HTTPException(422, "This file could not be opened as a PDF")
+    try:
+        if doc.needs_pass:
+            raise HTTPException(422, "This PDF is password protected: save it without a password and try again")
+        n = min(doc.page_count, MAX_PAGES)
+        chars = sum(len(doc[i].get_text("text").strip()) for i in range(n))
+        return {"pages": doc.page_count, "read_pages": n, "scan": chars < TEXT_PER_PAGE * max(n, 1)}
+    finally:
+        doc.close()
+
+
 def _ask(messages: list[dict], json_mode: bool = True, timeout: float = TIMEOUT) -> str:
     """Ask."""
     key = api_key()
     if not key:
-        raise HTTPException(503, "AI import is not set up: add OPENROUTER_API_KEY to backend/.env and restart the backend")
-    body = {"model": model(), "messages": messages, "temperature": 0}
+        raise HTTPException(503, "AI import is not set up: enter the AI API key in Global Settings → Other Settings → AI")
+    body = {"model": model(), "messages": messages, "temperature": 0, "usage": {"include": True}}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
     try:
@@ -200,7 +281,7 @@ def _ask(messages: list[dict], json_mode: bool = True, timeout: float = TIMEOUT)
         logger.warning("OpenRouter call failed: %s", type(exc).__name__)
         raise HTTPException(502, "Could not reach the AI service (OpenRouter). Check the internet connection and try again")
     if res.status_code in (401, 403):
-        raise HTTPException(502, "The AI service refused the API key (OpenRouter). Check OPENROUTER_API_KEY in backend/.env")
+        raise HTTPException(502, "The AI service refused the API key (OpenRouter). Check the AI API key in Global Settings → Other Settings → AI")
     if res.status_code == 402:
         raise HTTPException(502, "The OpenRouter account has no credit left")
     if res.status_code == 429:
@@ -209,8 +290,10 @@ def _ask(messages: list[dict], json_mode: bool = True, timeout: float = TIMEOUT)
         logger.warning("OpenRouter answered %s: %s", res.status_code, res.text[:300])
         raise HTTPException(502, f"The AI service answered with an error ({res.status_code})")
     try:
-        return res.json()["choices"][0]["message"]["content"] or ""
-    except (ValueError, KeyError, IndexError, TypeError):
+        data = res.json()
+        _spent.value = getattr(_spent, "value", 0.0) + float((data.get("usage") or {}).get("cost") or 0)
+        return data["choices"][0]["message"]["content"] or ""
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise HTTPException(502, "The AI service sent an answer that could not be read")
 
 

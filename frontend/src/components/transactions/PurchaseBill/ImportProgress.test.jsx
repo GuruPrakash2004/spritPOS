@@ -13,7 +13,7 @@ describe('Import PDF progress', () => {
     expect(verbAt(3 * VERBS.length)).toBe(VERBS[0]);
   });
 
-  it('shows the file, counts the seconds up and can be cancelled', async () => {
+  it('shows the file, counts the seconds up and can be stopped', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const onCancel = vi.fn();
     render(<ImportProgress fileName="bill.pdf" onCancel={onCancel} />);
@@ -22,7 +22,7 @@ describe('Import PDF progress', () => {
     act(() => { vi.advanceTimersByTime(4000); });
     expect(screen.getByRole('status')).toHaveTextContent('Finding the item lines');
     expect(screen.getByRole('status')).toHaveTextContent('(4s');
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Stop' }));
     expect(onCancel).toHaveBeenCalled();
   });
 });

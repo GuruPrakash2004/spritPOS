@@ -118,10 +118,9 @@ function Copy-Tree([string]$src, [string]$dst, [string[]]$xd = @(), [string[]]$x
 }
 $be = Join-Path $Root 'backend'
 $xdirs = @('__pycache__', '.venv', 'venv', 'data', 'uploads', 'logs', 'tests', 'node_modules', '.pytest_cache', 'backtest_out', 'obj', '.git')
-$xfiles = @('*.pyc', '*.pyo', '.env', '.env.*', '*.log', '*.pem', 'secret.key', 'install-settings.json')
+# settings.toml: the Analytical Dashboard's per-shop settings (app/analytics_files/config); its secrets and run data are in backend/data (not copied)
+$xfiles = @('*.pyc', '*.pyo', '.env', '.env.*', '*.log', '*.pem', 'secret.key', 'install-settings.json', 'settings.toml', 'google-sa*.json', 'encryption.key', 'module.db')
 foreach ($d in @('app', 'migrations', 'tools', 'Rpts', 'scripts')) { Copy-Tree (Join-Path $be $d) (Join-Path $staging "backend\$d") $xdirs $xfiles }
-# the Google Sheets / dashboard service: code and its dashboard config only; each shop's secrets, sheet link and run data stay behind
-Copy-Tree (Join-Path $be 'analytics') (Join-Path $staging 'backend\analytics') ($xdirs + @('secrets')) ($xfiles + @('settings.toml', 'google-sa*.json', 'link-secret', 'encryption.key', 'module.db'))
 foreach ($f in @('requirements.txt', 'requirements-ai.txt', '.env.example')) {
     if (Test-Path -LiteralPath (Join-Path $be $f)) { New-Item -ItemType Directory -Path (Join-Path $staging 'backend') -Force | Out-Null; Copy-Item -LiteralPath (Join-Path $be $f) -Destination (Join-Path $staging "backend\$f") }
 }

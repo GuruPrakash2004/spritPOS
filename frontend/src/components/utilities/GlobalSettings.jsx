@@ -22,7 +22,8 @@ import OtherSettings from './OtherSettings';
 import DatabaseSetup from '../auth/DatabaseSetup';
 import { badge, field, fieldError, label, pageHeader, pageSub, pageTitle, panel, primaryButton, secondaryButton, sectionTitle, tableBody, tableHead, tableRow } from '../../lib/styles';
 import { SkeletonTableRows } from '../common/Skeleton';
-import { GoogleSheetsPanel } from './AnalyticsLauncher';
+import { clearSheetSetup, peekSheetSetup } from '../../lib/nav';
+import { GoogleSheetsPanel } from '../analytics/GoogleSheetsPanel';
 import UserManual from './UserManual';
 
 
@@ -267,7 +268,9 @@ const PARTS = [['settings', 'Settings'], ['print', 'Print Settings'], ['other', 
 
 /** Renders the global settings component. */
 export default function GlobalSettings() {
-  const [part, setPart] = useState('settings');
+  const [asked] = useState(peekSheetSetup);   // set when the Analytical Dashboard's guide sent the user here
+  const [part, setPart] = useState(asked ? 'sheets' : 'settings');
+  useEffect(() => { clearSheetSetup(); }, []);
   return (
     <div className="mx-auto max-w-7xl">
       <div role="tablist" aria-label="Global Settings" className="mb-4 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-[#E3D9CD] dark:border-[#2A2A2A]">
@@ -284,7 +287,7 @@ export default function GlobalSettings() {
           <SmtpSetting inputClass={field} captionClass={label} plain />
         </section>
       )}
-      {part === 'sheets' && <GoogleSheetsPanel />}
+      {part === 'sheets' && <GoogleSheetsPanel highlight={asked === 'settings' ? 'sheet' : ''} />}
       {part === 'manual' && <UserManual />}
       {part === 'database' && (
         <section className={`${panel} mx-auto max-w-md p-5`} aria-label="Database settings">

@@ -1,7 +1,6 @@
 // Login settings tab of Admin Master (Security) (legacy frmUtlLoginSettings and "Change Adnl. ADMIN Password"):
 // - password rules (minimum length, mix, capital / small letter, number, symbol) for every new password;
 // - password expiry (never, or every N days: the user must change it at sign-in);
-// - whether the sign-in page offers "Remember me" (keeps that device signed in until Sign out);
 // - the additional ADMIN password asked before destructive utilities (Merge Items, Remove Duplicate Invoice…).
 // Passwords typed here leave the browser only encrypted (lib/secureField.js).
 
@@ -108,10 +107,6 @@ export default function LoginSettingsTab({ currentUser }) {
           ))}
         </div>
         {num('password_expiry_days', 'Password expires every (days)', '0 = never expires. When it expires the user must change it at sign-in.')}
-        <label className="flex items-center gap-2 text-xs">
-          <input type="checkbox" checked={s.show_remember_me} onChange={e => setS({ ...s, show_remember_me: e.target.checked })} />
-          Offer "Remember me" on the sign-in page (keeps that device signed in until Sign out)
-        </label>
         <div className="flex justify-end"><button className={primaryButton} onClick={save}><Save size={14} />Save login settings</button></div>
       </section>
       <section className={`${panel} space-y-4 p-5`}>

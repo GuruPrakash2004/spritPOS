@@ -28,47 +28,25 @@ import { cn } from '../../../lib/utils';
 import { useBillExtras } from '../useBillExtras';
 import { useScreenFields } from '../../../hooks/useScreenFields';
 import { applyGridDefinition } from '../../../lib/billGrid';
-import { formulaAmounts } from '../../../lib/billMaths';
 import { applyDefinition, ruleHolds, ruleValues } from '../../../lib/designerFields';
-import { canDo, errorText, getNextNumber, getPurchaseIndents, getSettingValues, getSuppliers, newIdempotencyKey, parsePurchasePdf, savePurchaseBill, savePurchaseImportMappings, updatePurchaseBill, uploadAttachment, } from '../../../lib/api';
-import { loadStockItems, sellable, STOCK_ITEMS, stockIndex, useStockItems } from '../../../data/stockData';
+import { canDo, errorText, getNextNumber, getPurchaseIndents, getSettingValues, getSuppliers, newIdempotencyKey, savePurchaseBill, savePurchaseImportMappings, updatePurchaseBill, uploadAttachment, } from '../../../lib/api';
+import { loadStockItems, sellable, STOCK_ITEMS, useStockItems } from '../../../data/stockData';
 import { numberToWords } from '../../../lib/formatters';
 import { takeOpeningDraft } from '../../../lib/billDraft';
 import {
   amt, blankRow, cell, cloneRow, field, headCell, iconButton, infoBar, isFilled,
   cgstOf, money, panel, pctOf, PURCHASE_TYPES, sgstOf, stockRow, today,
 } from './purchaseBillData';
-import ImportPdfModal from './ImportPdfModal';
-import ImportProgress from './ImportProgress';
-import { toBase64 } from '../../../lib/fileBase64';
+import ImportFlow from './ImportFlow';
 import { AddLineItemModal, CopyFromModal, ItemLookupModal } from './PurchaseBillModals';
 import { useDocSettings } from '../../../lib/docSettings';
 import { enterMovesNext, focusField, useShortcuts } from '../../../lib/keys';
 import WithHistory from '../DocHistoryPanel';
 import DateInput from '../../common/DateInput';
+import { HEADER_KEEP, HEADER_TYPED, GRID_KEEP, TAX_COLS, GRID_COLS } from './purchaseBillConfig';
+import { billBody, billProblem } from './purchaseBillChecks';
+import { useBillTotals } from './useBillTotals';
 
-// The line grid's columns in the desktop's order: [id, caption, Doc Designer column code | null, header width classes]. The designer's Detail
-// rows of TrnHdrPB give each coded column's caption, order, hidden and read-only state (lib/billGrid.js); # / Item code / Item name / Qty /
-// Rate are never hidden, and Qty never locked, because the bill can't be entered without them.
-const GRID_COLS = [
-  ['no', '#', null, 'w-20 pl-2'], ['code', 'Item code', null, 'w-28'], ['name', 'Item name', null, 'min-w-72'], ['qoh', 'In stock', null, 'w-16 text-right'],
-  ['qty', 'Qty', 'PBQTY', 'w-20 text-right'], ['rate', 'Rate', 'PBRATE', 'w-24 text-right'], ['amount', 'Amount', 'PBAMT', 'w-28 text-right'],
-  ['cgstPct', 'CGST %', 'CGSTPER', 'w-16 text-right'], ['cgst', 'CGST amt', 'CGSTAMT', 'w-24 text-right'],
-  ['sgstPct', 'SGST %', 'SGSTPER', 'w-16 text-right'], ['sgst', 'SGST amt', 'SGSTAMT', 'w-24 text-right'],
-  ['cessPct', 'Cess %', 'CESSPER', 'w-16 text-right'], ['cess', 'Cess amt', 'CESSAMT', 'w-24 text-right'],
-  ['compCess', 'Comp. cess', 'COMPCESS', 'w-24 text-right'], ['gst', 'GST amt', 'TOTGSTAMT', 'w-24 text-right'],
-  ['net', 'Net amount', 'NETAMT', 'w-28 text-right'], ['mrp', 'MRP', 'MRP', 'w-24 pr-4 text-right'],
-];
-const TAX_COLS = new Set(['cgstPct', 'cgst', 'sgstPct', 'sgst', 'cessPct', 'cess', 'compCess', 'gst', 'net', 'mrp']);   // hidden by the grid's "tax columns" toggle
-const GRID_KEEP = new Set(['no', 'code', 'name', 'qty', 'rate', 'lock:qty']);
-// The header boxes, with the designer's caption / mandatory / read-only / hidden laid over them (TrnHdrPB rows). The first five are
-// what the bill can't be saved without, so the designer may rename them but never hide them.
-const HEADER_TYPED = [
-  { key: 'date', label: 'Bill date' }, { key: 'supplier', label: 'Supplier' }, { key: 'supplier_inv_no', label: 'Supplier invoice no.' },
-  { key: 'supplier_inv_date', label: 'Invoice date' }, { key: 'supplier_inv_value', label: 'Invoice value (₹)' },
-  { key: 'purchase_type', label: 'Purchase type' }, { key: 'remarks', label: 'Remarks' },
-];
-const HEADER_KEEP = new Set(['date', 'supplier', 'supplier_inv_no', 'supplier_inv_date', 'supplier_inv_value']);
 
 /** Renders the purchase bill component. */
 export default function PurchaseBill() {
@@ -122,12 +100,10 @@ export default function PurchaseBill() {
   const [toast, setToast] = useState(null);
   const [totalsOpen, setTotalsOpen] = useState(true);
   const fileInput = useRef(null);
-  const pdfInput = useRef(null);
-  const [importParsed, setImportParsed] = useState(null);   // the AI's reading of a supplier's PDF, shown in ImportPdfModal until applied
-  const [importing, setImporting] = useState(null);   // the file name while the AI reads it (ImportProgress shows), else null
-  const importRun = useRef(0);                         // bumped by Cancel: the answer of a cancelled read is thrown away
+  // Import PDF (ImportFlow.jsx); applyImport below fills the bill from the reading. These two refs are read by save and reset.
   const importFile = useRef(null);   // { file_name, data } of the applied PDF: attached to the bill once it is saved
   const importMaps = useRef([]);     // [{ supplier, description, item_code }] the user picked: remembered once the bill is saved
+  const [flowOpen, setFlowOpen] = useState(false);   // the Import PDF popup (ImportFlow) is open
   // One key per bill, so a double-click on Save can't add the stock twice. Renewed for each new bill.
   const saveKey = useRef(newIdempotencyKey());
   const extrasBill = useBillExtras('TrnHdrPB', 'pb');
@@ -162,47 +138,17 @@ export default function PurchaseBill() {
   /** Head tone. */
   const headTone = (key) => fieldTone(headDef(key).required, headDef(key).locked);
 
-  // The rows with the designer's formula figures (amount, CGST, SGST) laid over them; the totals and the figure cells read these, the
-  // inputs read the rows themselves.
-  const priced = useMemo(() => {
-    const asked = rows.map(r => ({ item_code: r.code, qty: r.qty, rate: r.rate, cases: 0, bottles: r.qty }));
-    /** Item of. */
-    const itemOf = (code) => { const it = STOCK_ITEMS[stockIndex(code)]; return it && { cgst_per: opening ? 0 : it.cgstPct, sgst_per: opening ? 0 : it.sgstPct, mrp: it.rate, bottles_per_case: it.bottlesPerCase }; };
-    return formulaAmounts('purchase_bill', live.screen, asked, itemOf).map((f, i) => ({ ...rows[i], fAmount: f.amount, fCgst: f.cgst, fSgst: f.sgst }));
-  }, [rows, live.screen, opening]);
+  // Derived figures and readiness of the bill (useBillTotals.js).
+  const { priced, totals, balance, balanced, billDate, ready, gridEditable, boxed } = useBillTotals({
+    rows, screen: live.screen, opening, editing, view, tcsPct, invValue, invNo, invDate, supplier, pbDate, allowEditDate: docSettings.allow_edit_date,
+  });
 
   const selectedIndex = rows.findIndex(r => r.uid === selectedUid);
   const selectedRow = rows[selectedIndex];
 
-  const totals = useMemo(() => {
-    const filled = priced.filter(isFilled);
-    const basic = filled.reduce((acc, r) => acc + amt(r), 0);
-    const tcs = (basic * (Number(tcsPct) || 0)) / 100;
-    const cgst = filled.reduce((acc, r) => acc + cgstOf(r), 0);
-    const sgst = filled.reduce((acc, r) => acc + sgstOf(r), 0);
-    const cess = filled.reduce((acc, r) => acc + pctOf(r, r.cessPct), 0);
-    const compCess = filled.reduce((acc, r) => acc + r.compCess, 0);
-    const beforeRound = basic + tcs + cgst + sgst + cess + compCess;
-    const roundOff = Math.round(beforeRound) - beforeRound;
-    const net = beforeRound + roundOff;
-    const qty = filled.reduce((acc, r) => acc + r.qty, 0);
-    return { basic, tcs, cgst, sgst, cess, compCess, roundOff, net, qty, items: filled.length };
-  }, [priced, tcsPct]);
 
-  const balance = (Number(invValue) || 0) - totals.net;
   // Global Settings PurchaseBill / CheckPBValue (frmTrnPBM.validFlds 2184-2191): only when Y must the bill's total equal the invoice value to save.
   const [checkPbValue, setCheckPbValue] = useState(true);
-  const balanced = invValue !== '' && Math.abs(balance) < 0.005;
-  // As in the desktop, items can only be entered once the supplier and the PB (invoice) value are in.
-  // The bill date, supplier and supplier invoice no. / date are mandatory too.
-  const billDate = docSettings.allow_edit_date ? pbDate : today();
-  const ready = billDate !== '' && supplier.trim() !== '' && invNo.trim() !== '' && invDate !== '' && Number(invValue) > 0;
-  // The exe (frmTrnPBM) lets the grid be edited in Add and Modify mode (vsfDet_BeforeEdit): only ADDING an item (F4) needs a balance, i.e. the invoice value
-  // ("Please change the invoice value.... Balance is going negative/empty..."), and saving needs the balance to be nil (CheckPBValue). So the lines that are
-  // already on the bill (Update Item Stock's draft, or a saved bill opened to change) can be edited at once, before the invoice value is typed.
-  const gridEditable = ready || opening || !!editing;
-  // On a bill being changed (the draft or a saved bill) the boxes show as boxes, so it is plain that they can be typed in.
-  const boxed = (!view && (opening || !!editing)) ? 'border-stone-300 bg-white dark:border-[#3A3A3A] dark:bg-[#1A1A1A]' : '';
   /** Need first. */
   const needFirst = () => focusField(
     !billDate ? 'pb-date' : !supplier.trim() ? 'pb-supplier' : !invNo.trim() ? 'pb-inv-no' : !invDate ? 'pb-inv-date' : 'pb-inv-val');
@@ -416,32 +362,7 @@ export default function PurchaseBill() {
     }, 0);
   };
 
-  // Import PDF: the backend's AI reads the supplier's bill; the user checks it in ImportPdfModal; Apply fills this bill (nothing is saved until Save).
-  /** Pick pdf. */
-  const pickPdf = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!/\.pdf$/i.test(file.name)) return setToast({ kind: 'error', text: 'Choose a PDF file.' });
-    if (file.size > 8 * 1024 * 1024) return setToast({ kind: 'error', text: 'The PDF is larger than 8 MB.' });
-    if (!(await toastStore.defer('ok', `${file.name} will be read by AI when this closes.`, 'Import cancelled.'))) return;
-    const run = ++importRun.current;
-    setImporting(file.name);
-    try {
-      const data = await toBase64(file);
-      const parsed = await parsePurchasePdf({ file_name: file.name, data });
-      if (run !== importRun.current) return;   // cancelled while reading
-      importFile.current = { file_name: file.name, data };
-      setImportParsed(parsed);
-    } catch (err) {
-      if (run === importRun.current) setToast({ kind: 'error', text: errorText(err) });
-    } finally {
-      if (run === importRun.current) setImporting(null);
-    }
-  };
-  /** Cancel import. */
-  const cancelImport = () => { importRun.current += 1; setImporting(null); };
-
+  // Import PDF: the backend's AI reads the supplier's bill; the user checks it in ImportFlow; Apply fills this bill (nothing is saved until Save).
   /** Apply import. */
   const applyImport = ({ header, lines }) => {
     const added = lines
@@ -460,7 +381,7 @@ export default function PurchaseBill() {
       .map(r => ({ supplier: header.supplier.code || '', description: r.from.description, item_code: r.code }));
     setRows([...rows.filter(isFilled), ...added.map(r => { const row = { ...r }; delete row.from; return row; })]);
     setSelectedUid(added[0].uid);
-    setImportParsed(null);
+    setFlowOpen(false);
     const cessNote = header.cess ? ` The bill shows cess ${money(header.cess)}: check Cess % on the items.` : '';
     setToast({ kind: 'ok', text: `${added.length} item${added.length === 1 ? '' : 's'} from the PDF are on this bill. Check them, then save.${cessNote}` });
   };
@@ -571,23 +492,17 @@ export default function PurchaseBill() {
   /** Save bill. */
   const saveBill = async (andPrint = false) => {
     const filled = rows.filter(isFilled);
-    if (!billDate) return setToast({ kind: 'error', text: 'Enter the bill date.' });
-    if (!supplier.trim()) return setToast({ kind: 'error', text: 'Select a supplier.' });
-    if (!invNo.trim() || !invDate) return setToast({ kind: 'error', text: 'Enter the supplier Inv No and Inv Date.' });
-    if (!filled.length) return setToast({ kind: 'error', text: 'Add at least one item.' });
-    if (filled.some(r => !r.qty || !r.rate)) return setToast({ kind: 'error', text: 'Every item needs a PB Qty and PB Rate.' });
-    if (checkPbValue && !balanced) return setToast({ kind: 'error', text: `PB value differs from Inv Value by ₹ ${money(Math.abs(balance))}.` });
-    if (filled.some(r => r.stock === null)) return setToast({ kind: 'error', text: 'Pick every item with Add Item so it has an item code.' });
-    if (headDef('remarks').required && !remarks.trim()) return setToast({ kind: 'error', text: `Enter the ${headDef('remarks').label}.` });
-    if (!extrasBill.check()) return setToast({ kind: 'error', text: 'Fill the additional details marked in red.' });
+    const problem = billProblem({
+      filled, billDate, supplier, invNo, invDate, checkPbValue, balanced, balance, remarks,
+      remarksRequired: headDef('remarks').required, remarksLabel: headDef('remarks').label, checkExtras: extrasBill.check,
+    });
+    if (problem) return setToast({ kind: 'error', text: problem });
     // Waits for its popup (Cancel keeps the bill open). The bill is taken as it was when Save was pressed.
     const key = saveKey.current;
-    const body = {
-      date: editing || docSettings.allow_edit_date ? pbDate : today(), supplier, supplier_inv_no: invNo, supplier_inv_date: invDate, supplier_inv_value: Number(invValue) || 0,
-      purchase_type: purchaseType, remarks, tcs: totals.tcs, cess: totals.cess + totals.compCess, ...(opening && !editing ? { opening: true } : {}),
-      lines: filled.map(r => ({ item_code: r.code, bottles: r.qty, rate: r.rate })),
-      ...(extrasBill.fields.length ? { extras: extrasBill.body() } : {}),
-    };
+    const body = billBody({
+      filled, editing, allowEditDate: docSettings.allow_edit_date, pbDate, today, supplier, invNo, invDate, invValue, purchaseType, remarks, totals, opening,
+      extras: extrasBill.fields.length ? extrasBill.body() : undefined,
+    });
     if (editing) {   // a saved bill changed in place: same number, stock follows
       const no = editing.no;
       if (!(await toastStore.defer('ok', `Purchase Bill ${no} (${filled.length} items) will be updated when this closes.`, 'Update cancelled. The bill is still open.'))) return;
@@ -628,7 +543,7 @@ export default function PurchaseBill() {
 
   const totalRows = [
     ['Basic amount', totals.basic], ['TCS', totals.tcs], ['CGST', totals.cgst], ['SGST', totals.sgst],
-    ['Cess', totals.cess], ['Comp. cess', totals.compCess], ['Round off', totals.roundOff],
+    ['Cess', totals.cess], ['Comp. cess', totals.compCess],
   ];
 
   useShortcuts({
@@ -645,7 +560,7 @@ export default function PurchaseBill() {
   return (
     <WithHistory kind="purchase_bill" title="purchase bills" onNew={startNew} onEdit={doc => void loadForEdit(doc)} navigate
       onView={showSaved} focusDoc={shownDoc?.doc_no ?? ''}
-      onImport={editing ? undefined : () => pdfInput.current?.click()} importLabel={importing ? 'Reading PDF…' : 'Advance AI PDF Loader'} canImport={canDo('Purchase Bill', 'add') && !importing}
+      onImport={editing ? undefined : () => setFlowOpen(true)} canImport={canDo('Purchase Bill', 'add')}
       mode={view ? 'View' : 'Edit'} onSave={() => void saveBill(false)} onSavePrint={() => void saveBill(true)} onCancel={() => void (editing ? stopEditing() : cancelBill())}>
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4" onKeyDown={e => enterMovesNext(e)}>
       {toast && <Toast kind={toast.kind} text={toast.text} />}
@@ -778,7 +693,6 @@ export default function PurchaseBill() {
             {attachments.length > 0 && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1 text-[9px] font-semibold text-white">{attachments.length}</span>}
           </button>
           <input ref={fileInput} type="file" multiple hidden onChange={e => setAttachments([...attachments, ...Array.from(e.target.files ?? []).map(f => f.name)])} />
-          <input ref={pdfInput} type="file" accept="application/pdf,.pdf" hidden onChange={pickPdf} />
           {sep}
           {docSettings.allow_copy_from && <button onClick={() => { setCopyOpen(true); openCopyFrom(); }} className={ghostButton} title="Copy lines from a Purchase Indent"><FileInput size={14} />Copy from indent</button>}
           <button onClick={loadReorderItems} className={ghostButton} title="Add the items that are below their reorder level">Load reorder items</button>
@@ -896,8 +810,7 @@ export default function PurchaseBill() {
       {lookupOpen && (
         <ItemLookupModal items={sellable().filter(i => i.cat !== 'Others')} minMarginPct={minMargin} onAdd={addFromLookup} onClose={() => setLookupOpen(false)} />
       )}
-      {importing && <ImportProgress fileName={importing} onCancel={cancelImport} />}
-      {importParsed && <ImportPdfModal parsed={importParsed} items={sellable().filter(i => i.cat !== 'Others')} onApply={applyImport} onClose={() => setImportParsed(null)} />}
+      {flowOpen && <ImportFlow items={sellable().filter(i => i.cat !== 'Others')} onApply={applyImport} onFileRead={(file) => { importFile.current = file; }} onClose={() => setFlowOpen(false)} />}
       {copyOpen && <CopyFromModal indents={indents} onCopy={copyFromIndent} onClose={() => setCopyOpen(false)} />}
       {printDocNo && <PrintDialog kind="purchase_bill" docNo={printDocNo} title={`Print Purchase Bill (${printDocNo})`} onClose={() => setPrintDocNo(null)} />}
     </div>
