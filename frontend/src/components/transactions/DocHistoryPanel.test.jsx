@@ -100,11 +100,13 @@ describe('WithHistory bar', () => {
 })
 
 describe('Sales Invoice', () => {
-  it('has no action bar: saved bills are found, edited and cancelled in its Re-print / Edit window', () => {
+  it('has the same action bar as Purchase Bill: New, Edit, Cancel Bill, List and the record buttons', () => {
     api.setAuthRights(['*'])
     vi.spyOn(api, 'listDocuments').mockResolvedValue([])
-    render(<WithHistory kind="sales_invoice" onNew={() => undefined} onEdit={() => undefined}><p>x</p></WithHistory>)
-    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+    render(<WithHistory kind="sales_invoice" onNew={() => undefined} onEdit={() => undefined} navigate><p>x</p></WithHistory>)
+    expect(screen.getByRole('button', { name: /new/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /cancel bill/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^list$/i })).toBeInTheDocument()
   })
 })
 

@@ -36,6 +36,7 @@ import {  badge, field as baseField, fieldTone, ghostButton, iconButton, label a
 import Toast from '../common/Toast';
 import { toastStore } from '../common/toastStore';
 import BillExtras from './BillExtras';
+import DesignerHeader from './DesignerHeader';
 import CustomerPicker from './CustomerPicker';
 import { useBillExtras } from './useBillExtras';
 import { deleteSalesInvoice, errorText, getCustomers, getInvoiceKeys, getNextNumber, getPartyRecords, getSalesPersons, getSettingValues, listSalesInvoices, newIdempotencyKey, saveSalesInvoice, todayIso, updateSalesInvoice, } from '../../lib/api';
@@ -798,7 +799,7 @@ export default function SalesInvoice({ setup, onClose }) {
   ];
 
   return (
-    <WithHistory kind="sales_invoice" title="bills" onNew={resetBill} onEdit={doc => void loadForEdit(doc)}>
+    <WithHistory kind="sales_invoice" title="bills" onNew={resetBill} onEdit={doc => void loadForEdit(doc)} navigate>
     <div className="mx-auto flex max-w-[1760px] flex-col gap-3 xl:h-[max(calc(100dvh-9.5rem),33.5rem)]">
       {toast && <Toast kind={toast.kind} text={toast.text} />}
       {confirmDialog}
@@ -974,7 +975,6 @@ export default function SalesInvoice({ setup, onClose }) {
               <label htmlFor="si-party" className={cn(labelClass, fieldTone(headDef('customer').required, headDef('customer').locked))}>{headDef('customer').label}{headDef('customer').required && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>} <span className="font-normal text-stone-400">(F4)</span></label>
               <CustomerPicker id="si-party" value={party} onChange={v => { if (v !== party) setRedeem(''); setParty(v); }} customers={customers} disabled={headDef('customer').locked} onDone={focusSearch} />
             </div>}
-            <BillExtras bill={extrasBill} idPrefix="si" />
             {customer && customer.points > 0 && (
               <div className="col-span-2 flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2 text-xs text-accent-ink">
                 <Gift size={14} className="shrink-0" />
@@ -982,13 +982,14 @@ export default function SalesInvoice({ setup, onClose }) {
                 <input type="number" min={0} max={customer.points} value={redeem} onChange={e => setRedeem(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); focusField('si-collected'); } }} placeholder="Redeem" className={`${field} w-24 py-1 text-right tabular-nums`} aria-label="Points to redeem" />
               </div>
             )}
-            {!headDef('salesperson').hidden && <div className="min-w-0">
+            <DesignerHeader screen={live.screen} bill={extrasBill} idPrefix="si" widgets={{ salesperson: !headDef('salesperson').hidden && <div className="min-w-0">
               <label htmlFor="si-salesperson" className={cn(labelClass, fieldTone(headDef('salesperson').required, headDef('salesperson').locked))}>{headDef('salesperson').label}{headDef('salesperson').required && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}</label>
               <select id="si-salesperson" value={salesPerson} disabled={headDef('salesperson').locked} onChange={e => setSalesPerson(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); focusSearch(); } }} className={`${field} h-8 py-1 text-xs`}>
                 {!salesPersons.length && <option value="">No sales persons (Sales Person Master)</option>}
                 {salesPersons.map(p => <option key={p}>{p}</option>)}
               </select>
-            </div>}
+            </div> }} />
+            <BillExtras bill={extrasBill} screen={live.screen} idPrefix="si" />
           </div>
           </div>
 

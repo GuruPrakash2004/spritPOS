@@ -9,10 +9,9 @@ import { money } from './purchaseBillData';
  * @param {object} input the bill's values (see saveBill in index.jsx)
  * @returns {string|null} the message for the snackbar
  */
-export function billProblem({ filled, billDate, supplier, invNo, invDate, checkPbValue, balanced, balance, remarks, remarksRequired, remarksLabel, checkExtras }) {
+export function billProblem({ filled, billDate, supplier, checkPbValue, balanced, balance, remarks, remarksRequired, remarksLabel, checkExtras }) {
   if (!billDate) return 'Enter the bill date.';
   if (!supplier.trim()) return 'Select a supplier.';
-  if (!invNo.trim() || !invDate) return 'Enter the supplier Inv No and Inv Date.';
   if (!filled.length) return 'Add at least one item.';
   if (filled.some(r => !r.qty || !r.rate)) return 'Every item needs a PB Qty and PB Rate.';
   if (checkPbValue && !balanced) return `PB value differs from Inv Value by ₹ ${money(Math.abs(balance))}.`;
@@ -29,7 +28,7 @@ export function billProblem({ filled, billDate, supplier, invNo, invDate, checkP
  */
 export function billBody({ filled, editing, allowEditDate, pbDate, today, supplier, invNo, invDate, invValue, purchaseType, remarks, totals, opening, extras }) {
   return {
-    date: editing || allowEditDate ? pbDate : today(), supplier, supplier_inv_no: invNo, supplier_inv_date: invDate, supplier_inv_value: Number(invValue) || 0,
+    date: editing || allowEditDate ? pbDate : today(), supplier, supplier_inv_no: invNo, supplier_inv_date: invDate || null, supplier_inv_value: Number(invValue) || 0,
     purchase_type: purchaseType, remarks, tcs: totals.tcs, cess: totals.cess + totals.compCess, ...(opening && !editing ? { opening: true } : {}),
     lines: filled.map(r => ({ item_code: r.code, bottles: r.qty, rate: r.rate })),
     ...(extras !== undefined ? { extras } : {}),

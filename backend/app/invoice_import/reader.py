@@ -158,11 +158,15 @@ class BillHeader(BaseModel):
     invoice_no: str = ""
     invoice_date: str = ""
     invoice_value: float = 0
+    taxable: float = 0
+    cgst: float = 0
+    sgst: float = 0
+    igst: float = 0
     tcs: float = 0
     cess: float = 0
     lines: list[BillLine] = Field(default_factory=list)
 
-    @field_validator("invoice_value", "tcs", "cess", mode="before")
+    @field_validator("invoice_value", "taxable", "cgst", "sgst", "igst", "tcs", "cess", mode="before")
     @classmethod
     def _n(cls, v):
         """N."""
@@ -178,7 +182,8 @@ class BillHeader(BaseModel):
 PROMPT = """You read purchase bills / tax invoices of a liquor retail shop in India (mostly KSBCL - Karnataka State Beverages Corporation
 Ltd - invoices, but any supplier's bill can come). Return ONLY one JSON object, no prose, in this exact shape:
 {
- "supplier_name": "", "supplier_gstin": "", "invoice_no": "", "invoice_date": "YYYY-MM-DD", "invoice_value": 0, "tcs": 0, "cess": 0,
+ "supplier_name": "", "supplier_gstin": "", "invoice_no": "", "invoice_date": "YYYY-MM-DD", "invoice_value": 0, "taxable": 0,
+ "cgst": 0, "sgst": 0, "igst": 0, "tcs": 0, "cess": 0,
  "lines": [{"sl_no": 0, "description": "", "brand": "", "pack_ml": 0, "cases": 0, "bottles": 0, "total_bottles": 0, "bottles_per_case": 0,
             "rate_per_bottle": 0, "rate_per_case": 0, "amount": 0, "aroed_per_bottle": 0, "hsn": ""}]
 }
@@ -189,7 +194,8 @@ Rules:
 - Liquor bills give quantity as cases (CB / Cases / Cs) plus loose bottles (Btls / Loose). Put them in "cases" and "bottles".
   "total_bottles" = cases * bottles_per_case + bottles, when the bill shows it or you can work it out; "bottles_per_case" if printed.
 - Rates: "rate_per_bottle" if the bill gives a per-bottle rate, "rate_per_case" if it gives a per-case rate. "amount": the line value.
-- "invoice_value": the bill's grand total (net payable). "tcs": TCS amount if any. "cess": cess amount if any. 0 when absent.
+- "invoice_value": the bill's grand total (net payable). "taxable": the total before tax (taxable value / sub total) when printed.
+  "cgst", "sgst", "igst": the tax totals printed on the bill (0 when the bill shows none). "tcs": TCS amount if any. "cess": cess amount if any. 0 when absent.
 - KSBCL invoices have the columns: Sl No | Item Name | Size(ml) | Rate for CB | CBs | Btls | Amount(Rs.) | AROED Per Btls. Read each column from its
   own place on the row: "CBs" is the number of CASES (cartons), "Btls" is the number of LOOSE BOTTLES, "Rate for CB" is the price of ONE CASE
   (not of a bottle), "Amount" is the line total. Do not swap CBs and Btls: a row "... 37035.46 0 1 3086.29" is 0 cases and 1 bottle.

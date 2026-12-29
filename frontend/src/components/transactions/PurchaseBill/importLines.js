@@ -145,3 +145,16 @@ export const balanceProblem = (balance) => {
 // An amount in US dollars (as OpenRouter bills) shown in rupees at the shop's rate: "₹165.00".
 /** Rupees. */
 export const rupees = (usd, rate) => `₹${(Number(usd) * (Number(rate) || 0)).toFixed(2)}`;
+
+// The header fields the user may type over in the Header info table, and whether each is a number.
+export const EDITABLE_HEADER = { supplier_inv_no: false, supplier_inv_date: false, supplier_inv_value: true, supplier_gstin_on_bill: false, taxable: true, cgst: true, sgst: true, igst: true, tcs: true, cess: true };
+
+/** The reading with the header fields the user typed over (`edits`: key -> text as typed) applied; numbers are read from the text. */
+export const withHeaderEdits = (parsed, edits) => {
+  const header = { ...parsed.header };
+  for (const [key, text] of Object.entries(edits || {})) {
+    if (!(key in EDITABLE_HEADER)) continue;
+    header[key] = EDITABLE_HEADER[key] ? n0(text) : text;
+  }
+  return { ...parsed, header };
+};

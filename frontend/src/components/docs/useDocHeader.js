@@ -10,9 +10,9 @@
 //               the same inputs and grammar as the server: lib/formulas.js, backend/app/formulas.py)
 //   body()      what to add to the request: typed keys (remarks ...) and `extras` (every other typed column)
 //   check()     mandatory-field check with inline errors and the cursor on the first mistake
-//   changed     the database's definition moved while this document is open: it keeps its fields until refresh()
-// The definition is taken when the document opens and again after each save (refresh), so a bill in progress is never
-// redrawn under the cashier; `changed` lets the screen say so.
+//   refresh()   clears the typed values for the next document
+// The fields follow the current definition: after "Refresh from Doc Designer" the open document shows them at once,
+// keeping what was typed (values are held by column code).
 
 import { useMemo, useState } from 'react';
 import { useScreenFields } from '../../hooks/useScreenFields';
@@ -27,9 +27,7 @@ const lineSource = (source, line, itemOf) => (source.startsWith('item.') ? itemO
 /** Use doc header. */
 export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 'doc' } = {}) {
   const live = useScreenFields(table ? `table:${table}` : 'table:');
-  const [taken, setTaken] = useState(null);   // the definition this document opened with
-  if (taken === null && live.screen) setTaken(live.screen);
-  const screen = taken;
+  const screen = live.screen;
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
 
@@ -74,8 +72,6 @@ export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 
     setErrors({});
   };
 
-  const changed = !!taken && !!live.screen && JSON.stringify(live.screen.fields) !== JSON.stringify(taken.fields);
-
   /** Check. */
   const check = () => {
     const out = {};
@@ -103,9 +99,9 @@ export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 
     return out;
   };
 
-  /** Refresh. */
-  const refresh = () => { setTaken(live.screen ?? taken); setValues({}); setErrors({}); };
+  /** Clears the typed values for the next document. */
+  const refresh = () => { setValues({}); setErrors({}); };
 
   return { ready: !!screen, fields, form, setForm, errors, computed: worked.values, rowsComputed: worked.rows, problems: worked.problems,
-    body, check, changed, refresh, screen };
+    body, check, refresh, screen };
 }

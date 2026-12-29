@@ -18,7 +18,7 @@ export const TAX_COLS = new Set(['cgstPct', 'cgst', 'sgstPct', 'sgst', 'cessPct'
 
 export const GRID_KEEP = new Set(['no', 'code', 'name', 'qty', 'rate', 'lock:qty']);
 
-// The header boxes, with the designer's caption / mandatory / read-only / hidden laid over them (TrnHdrPB rows). The first five are
+// The header boxes, with the designer's caption / mandatory / read-only / hidden laid over them (TrnHdrPB rows). Bill date, supplier and invoice value are
 // what the bill can't be saved without, so the designer may rename them but never hide them.
 export const HEADER_TYPED = [
   { key: 'date', label: 'Bill date' }, { key: 'supplier', label: 'Supplier' }, { key: 'supplier_inv_no', label: 'Supplier invoice no.' },
@@ -26,4 +26,6 @@ export const HEADER_TYPED = [
   { key: 'purchase_type', label: 'Purchase type' }, { key: 'remarks', label: 'Remarks' },
 ];
 
-export const HEADER_KEEP = new Set(['date', 'supplier', 'supplier_inv_no', 'supplier_inv_date', 'supplier_inv_value']);
+/** Header boxes that are never mandatory, whatever the Doc Designer says. */
+export const OPTIONAL_HEADS = new Set(['supplier_inv_no', 'supplier_inv_date']);
+export const HEADER_KEEP = new Set(['date', 'supplier', 'supplier_inv_value']);

@@ -172,8 +172,8 @@ export default function WithHistory({ kind, title, children, onNew, options = []
   const onViewRef = useRef(onView);
   useEffect(() => { onViewRef.current = onView; }, [onView]);
   useEffect(() => { if (found) onViewRef.current?.(found); }, [found]);
-  // Sales Invoice has no action bar: its saved bills are found, re-printed, edited and cancelled in its Re-print / Edit window (SalesInvoiceDialogs.jsx).
-  const sales = kind === 'sales_invoice';
+  // Sales Invoice: the same action bar as Purchase Bill (New, Edit, Cancel Bill with its own cancel dialog, List, record buttons). Its cancel
+  // and re-print windows stay in SalesInvoiceDialogs.jsx.
   // Purchase Bill, Purchase Indent, Sales Return, Stock Deduction: the exe's Delete button with its CANCELLED choice (deleteDoc): the opened
   // document's stock effect is taken back and it is marked cancelled.
   const cancelable = ['closing_stock', 'expense', 'purchase_bill', 'purchase_indent', 'sales_return', 'stock_deduction'].includes(kind);
@@ -185,13 +185,13 @@ export default function WithHistory({ kind, title, children, onNew, options = []
     if (!(await toastStore.defer('delete', `${title ?? 'Document'} ${no} will be cancelled when this closes.`, 'Not cancelled. Nothing was changed.'))) return;
     cancelSavedDocument(kind, no).then(() => toast.ok(`Cancelled ${title ?? 'document'} ${no} Successfully!`)).catch(e => toast.error(errorText(e)));
   };
-  const bar = sales ? null : (
+  const bar = (
     <ActionBar
       mode={mode} onSave={onSave} onSavePrint={onSavePrint} onCancel={onCancel} saving={saving} nav={nav}
       onImport={onImport} importLabel={importLabel} canImport={canImport}
-      onNew={sales ? undefined : onNew} canNew={canDo(moduleName, 'add')}
-      listLabel={sales ? 'Edit' : 'List'}
-      onEdit={!sales && onEdit && canDo(moduleName, 'edit') ? () => viewDoc && onEdit(viewDoc) : undefined} canEdit={!!viewDoc && !['CANCELLED', 'DELETED', 'HOLD'].includes(viewDoc.status)}
+      onNew={onNew} canNew={canDo(moduleName, 'add')}
+      listLabel="List"
+      onEdit={onEdit && canDo(moduleName, 'edit') ? () => viewDoc && onEdit(viewDoc) : undefined} canEdit={!!viewDoc && !['CANCELLED', 'DELETED', 'HOLD'].includes(viewDoc.status)}
       noEditReason="Open a saved one from the List first (a cancelled one can't be edited)"
       onDelete={kind === 'sales_invoice' ? () => setCancelNo(viewNo || '') : cancelable ? () => void cancelDocument(viewNo) : undefined} deleteLabel={CANCEL_LABELS[kind] ?? 'Cancel Bill'} canDelete={canDo(moduleName, 'delete') && !(cancelable && viewDoc && ['CANCELLED', 'DELETED'].includes(viewDoc.status))}
       noDeleteReason={viewDoc && ['CANCELLED', 'DELETED'].includes(viewDoc.status) ? 'This one is already cancelled' : undefined}

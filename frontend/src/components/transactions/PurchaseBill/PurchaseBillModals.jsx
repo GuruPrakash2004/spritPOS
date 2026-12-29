@@ -30,6 +30,7 @@ export function ItemLookupModal({ items, minMarginPct = 0, onAdd, onClose }) {
   const [selling, setSelling] = useState('');
   const [aroed, setAroed] = useState('');
   const [error, setError] = useState('');
+  const [added, setAdded] = useState(0);
 
   const matches = useMemo(() => {
     const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -64,12 +65,16 @@ export function ItemLookupModal({ items, minMarginPct = 0, onAdd, onClose }) {
   };
   /** Clear. */
   const clear = () => { setText(''); setPicked(null); setAt(0); setError(''); focusId('ai-search'); };
-  /** Add. */
+  /** Add: the item goes onto the bill and the window stays open, cleared for the next item (Esc / Cancel closes it). */
   const add = () => {
     if (!picked) return choose(matches[current]);
     if (total <= 0) { setError('Enter the cases or loose bottles.'); focusId('ai-cases'); return; }
     if (!(Number(rate) > 0)) { setError('Enter the purchase rate.'); focusId('ai-rate'); return; }
-    onAdd({ stock: picked.stock, qty: total, rate: Number(rate) });
+    onAdd({ stock: picked.stock, qty: total, rate: Number(rate) }, true);
+    setAdded(n => n + 1);
+    setPicked(null); setText(''); setAt(0);
+    setCases(''); setLoose(''); setRate(''); setSelling(''); setAroed(''); setError('');
+    focusId('ai-search');
   };
 
   // F12 adds from any field; Enter in the fields moves on (it must not reach the screen's own Enter-to-next-field behind).
@@ -91,10 +96,10 @@ export function ItemLookupModal({ items, minMarginPct = 0, onAdd, onClose }) {
   );
 
   return (
-    <Modal title="Add Item Into Purchase Bill" onClose={onClose} wide
+    <Modal title="Add Item Into Purchase Bill" onClose={onClose} wide draggable
       footer={<>
         <span className="mr-auto hidden text-[11px] text-red-600 sm:inline dark:text-red-400">
-          {picked ? 'Press F12 to Save / Click on OK' : 'Type in Search area [Barcode / ShortName / Name / HotKey]'} · Press Escape / click Cancel to close the screen
+          {added > 0 ? `${added} item${added === 1 ? '' : 's'} added · ` : ''}{picked ? 'Press F12 or OK to add the item' : 'Type in Search area [Barcode / ShortName / Name / HotKey]'} · Press Escape / click Cancel to close the screen
         </span>
         <button onClick={add} className="rounded-lg border border-line bg-surface px-6 py-2 text-xs font-bold text-stone-900 hover:bg-subtle dark:text-stone-50">OK</button>
         <button onClick={clear} className="rounded-lg border border-line bg-surface px-6 py-2 text-xs font-bold text-stone-900 hover:bg-subtle dark:text-stone-50">Clear</button>

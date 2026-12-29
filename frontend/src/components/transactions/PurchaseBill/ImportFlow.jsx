@@ -168,7 +168,7 @@ export default function ImportFlow({ items, onApply, onFileRead, onClose }) {
                 </div>
                 {docs.map((d, i) => (
                   <div key={d.key} hidden={i !== shown}>
-                    <ImportReview ref={(h) => { reviews.current[d.key] = h; }} parsed={d.parsed} items={items} details={details} showAdd={false} applyLabel="Add to Purchase Bill"
+                    <ImportReview ref={(h) => { reviews.current[d.key] = h; }} parsed={d.parsed} name={d.name} no={i + 1} items={items} details={details} showAdd={false} applyLabel="Add to Purchase Bill"
                       onApply={(r) => { if (d.file) onFileRead(d.file); onApply(r); }} />
                   </div>
                 ))}

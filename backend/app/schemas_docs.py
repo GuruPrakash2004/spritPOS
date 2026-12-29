@@ -3,7 +3,7 @@ from datetime import date as date_type
 import re
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 # ---------- Transactions ----------
@@ -29,8 +29,8 @@ class PurchaseIndentIn(BaseModel):
 class PurchaseBillIn(BaseModel):
     date: date_type
     supplier: str = "KSBCL"
-    supplier_inv_no: str
-    supplier_inv_date: date_type
+    supplier_inv_no: str = ""
+    supplier_inv_date: date_type | None = Field(None, description="Left blank, the bill date is used")
     supplier_inv_value: float = Field(0, ge=0)
     purchase_type: Literal["Purchase", "Purchase Return", "Stock Transfer In", "Stock Transfer", "Stock Addition"] = "Purchase"
     copy_from_indent: str | None = Field(None, description="Indent doc no; its lines are used when `lines` is empty")
@@ -40,6 +40,12 @@ class PurchaseBillIn(BaseModel):
     cess: float = Field(0, ge=0)
     remarks: str = Field("", max_length=500)
     extras: dict[str, object] = Field(default_factory=dict, description="Header columns the database / Doc Designer added")
+
+    @model_validator(mode="after")
+    def _default_inv_date(self):
+        """A blank supplier invoice date becomes the bill date."""
+        self.supplier_inv_date = self.supplier_inv_date or self.date
+        return self
 
 
 class Payment(BaseModel):

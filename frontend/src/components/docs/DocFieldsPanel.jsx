@@ -8,7 +8,7 @@ const TITLES = { header: '', footer: 'Notes', total: 'Totals' };
 
 /** Renders the doc fields panel component. */
 export default function DocFieldsPanel({ doc, idPrefix = 'doc' }) {
-  if (!doc.ready || (!doc.fields.length && !doc.changed)) return null;
+  if (!doc.ready || !doc.fields.length) return null;
   const sections = ['header', 'footer', 'total'].map(s => ({
     s, fields: doc.fields.filter(f => String(f.designerSection || 'Header').toLowerCase() === s),
   })).filter(x => x.fields.length);
@@ -20,7 +20,6 @@ export default function DocFieldsPanel({ doc, idPrefix = 'doc' }) {
           <DefinedExtras fields={fields} form={doc.form} onChange={doc.setForm} errors={doc.errors} idPrefix={idPrefix} />
         </div>
       ))}
-      {doc.changed && <p role="status" className="text-[11px] text-stone-500 dark:text-stone-400">Layout updated from the database. It applies to your next document.</p>}
     </div>
   );
 }

@@ -215,7 +215,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
       </div>
 
       <div className={`${panel} flex flex-wrap items-end gap-3 px-5 py-3`}>{header}</div>
-      {doc.ready && (doc.fields.length > 0 || doc.changed) && <div className={`${panel} px-5 py-3`}><DocFieldsPanel doc={doc} idPrefix="ile" /></div>}
+      {doc.ready && doc.fields.length > 0 && <div className={`${panel} px-5 py-3`}><DocFieldsPanel doc={doc} idPrefix="ile" /></div>}
 
       <div className={`${panel} overflow-hidden`}>
         <div className="overflow-x-auto">

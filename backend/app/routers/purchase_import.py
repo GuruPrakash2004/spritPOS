@@ -80,8 +80,9 @@ def _parse(pdf: bytes, file_name: str = "") -> dict:
 
 def _answer(sup: dict, bill, lines: list[dict], warnings: list[str]) -> dict:
     """The reading as the review screen takes it."""
-    return {"header": {"supplier": sup, "supplier_name_on_bill": bill.supplier_name, "supplier_inv_no": bill.invoice_no,
-                       "supplier_inv_date": bill.invoice_date, "supplier_inv_value": bill.invoice_value, "tcs": bill.tcs, "cess": bill.cess},
+    return {"header": {"supplier": sup, "supplier_name_on_bill": bill.supplier_name, "supplier_gstin_on_bill": bill.supplier_gstin,
+                       "supplier_inv_no": bill.invoice_no, "supplier_inv_date": bill.invoice_date, "supplier_inv_value": bill.invoice_value,
+                       "taxable": bill.taxable, "cgst": bill.cgst, "sgst": bill.sgst, "igst": bill.igst, "tcs": bill.tcs, "cess": bill.cess},
             "lines": lines, "warnings": warnings, "model": ai_invoice.model()}
 
 

@@ -998,7 +998,7 @@ def _drops_purchase_rows(a: date, b: date, hide: bool) -> list[dict]:
         amt = sign * bill["totals"]["net"]
         total += amt
         rows.append({"group": "NON LIQUOR" if first and not _is_liquor(first) else "LIQUOR", "supplier": sup,
-                     "bill_no": f"{bill.get('supplier_inv_no', bill['doc_no'])}-{bill.get('supplier_inv_date', bill['date'])}",
+                     "bill_no": f"{bill.get('supplier_inv_no') or bill['doc_no']}-{bill.get('supplier_inv_date', bill['date'])}",
                      "amount": None if hide else round(amt, 2)})
     rows.sort(key=lambda r: (r["group"], r["supplier"]))
     rows.append({"group": "Total Purchase", "supplier": "", "bill_no": "", "amount": None if hide else round(total, 2), "bold": True})

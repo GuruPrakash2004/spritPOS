@@ -22,6 +22,8 @@ import Toast from '../../common/Toast';
 import { toastStore } from '../../common/toastStore';
 import DropdownMenu, { menuItem } from '../../common/DropdownMenu';
 import BillExtras from '../BillExtras';
+import SupplierInvoiceSection from './SupplierInvoiceSection';
+import TotalsRows from './TotalsRows';
 import { useColumnTone } from '../../../hooks/useColumnTone';
 import { GRID_OUTLINE, useResizableTable } from '../../../hooks/useResizableTable';
 import { cn } from '../../../lib/utils';
@@ -43,7 +45,7 @@ import { useDocSettings } from '../../../lib/docSettings';
 import { enterMovesNext, focusField, useShortcuts } from '../../../lib/keys';
 import WithHistory from '../DocHistoryPanel';
 import DateInput from '../../common/DateInput';
-import { HEADER_KEEP, HEADER_TYPED, GRID_KEEP, TAX_COLS, GRID_COLS } from './purchaseBillConfig';
+import { HEADER_KEEP, HEADER_TYPED, OPTIONAL_HEADS, GRID_KEEP, TAX_COLS, GRID_COLS } from './purchaseBillConfig';
 import { billBody, billProblem } from './purchaseBillChecks';
 import { useBillTotals } from './useBillTotals';
 
@@ -85,14 +87,14 @@ export default function PurchaseBill() {
   const [showTaxColumns, setShowTaxColumns] = useState(true);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const addMenuRef = useRef(null);
-  const closeAddMenu = useCallback(() => setAddMenuOpen(false), []);
+  const closeAddMenu = useCallback(() => setAddMenuOpen(false), [setAddMenuOpen]);
   const [lookupOpen, setLookupOpen] = useState(false);
   const [lineOpen, setLineOpen] = useState(false);   // the Add item button's two-pane "Add Line Item" window (F4 keeps the one-window lookup)
   const [indents, setIndents] = useState(null);
   const [copyOpen, setCopyOpen] = useState(false);
   const [minMargin, setMinMargin] = useState(0);                   // Global Settings PurSellVarPer
   const [attachments, setAttachments] = useState([]);
-  const [tcsPct, setTcsPct] = useState('1');
+  const [tcsAmt, setTcsAmt] = useState('0');   // TCS is an amount, 0 by default
   const [remarks, setRemarks] = useState('');
   const [notesOpen, setNotesOpen] = useState(true);
   const { confirm, dialog } = useConfirm();
@@ -128,7 +130,7 @@ export default function PurchaseBill() {
     const values = ruleValues({ date: billDate, supplier, supplier_inv_no: invNo, supplier_inv_date: invDate, supplier_inv_value: invValue, purchase_type: purchaseType, remarks, ...extra });
     return {
       label: f.label,
-      required: !!f.required || !!(f.mandatoryWhen && ruleHolds(f.mandatoryWhen, values)),
+      required: !OPTIONAL_HEADS.has(key) && (!!f.required || !!(f.mandatoryWhen && ruleHolds(f.mandatoryWhen, values))),
       hidden: !HEADER_KEEP.has(key) && (!!f.designerHidden || !!(f.hideWhen && ruleHolds(f.hideWhen, values))),
       locked: !!f.lockedAlways || !!(f.readonlyWhen && ruleHolds(f.readonlyWhen, values)),
     };
@@ -140,7 +142,7 @@ export default function PurchaseBill() {
 
   // Derived figures and readiness of the bill (useBillTotals.js).
   const { priced, totals, balance, balanced, billDate, ready, gridEditable, boxed } = useBillTotals({
-    rows, screen: live.screen, opening, editing, view, tcsPct, invValue, invNo, invDate, supplier, pbDate, allowEditDate: docSettings.allow_edit_date,
+    rows, screen: live.screen, opening, editing, view, tcsAmt, invValue, supplier, pbDate, allowEditDate: docSettings.allow_edit_date,
   });
 
   const selectedIndex = rows.findIndex(r => r.uid === selectedUid);
@@ -151,7 +153,7 @@ export default function PurchaseBill() {
   const [checkPbValue, setCheckPbValue] = useState(true);
   /** Need first. */
   const needFirst = () => focusField(
-    !billDate ? 'pb-date' : !supplier.trim() ? 'pb-supplier' : !invNo.trim() ? 'pb-inv-no' : !invDate ? 'pb-inv-date' : 'pb-inv-val');
+    !billDate ? 'pb-date' : !supplier.trim() ? 'pb-supplier' : 'pb-inv-val');
 
   // Opening the screen puts the cursor on Bill date (or on Supplier when the date is locked by Global Settings).
   useEffect(() => {
@@ -204,7 +206,7 @@ export default function PurchaseBill() {
       setMode('New');
       setSupplier(draft.supplier);
       setRemarks(draft.remarks ?? '');
-      setTcsPct('0');
+      setTcsAmt('0');
       setRows(lines.length ? lines : [blankRow()]);
       setSelectedUid((lines[0] ?? blankRow()).uid);
       loadNextNo(true);
@@ -374,8 +376,7 @@ export default function PurchaseBill() {
     if (header.supplier_inv_no) setInvNo(header.supplier_inv_no);
     if (header.supplier_inv_date) setInvDate(header.supplier_inv_date);
     if (header.supplier_inv_value) setInvValue(String(header.supplier_inv_value));
-    const basic = added.reduce((t, r) => t + r.qty * r.rate, 0);
-    setTcsPct(header.tcs && basic ? String(Math.round((header.tcs / basic) * 10000) / 100) : '0');
+    setTcsAmt(header.tcs ? String(header.tcs) : '0');
     importMaps.current = added
       .filter(r => !r.from.manual && r.from.description && (r.from.code !== r.from.original || r.from.status !== 'auto'))   // the ones the user had to decide, not those already remembered
       .map(r => ({ supplier: header.supplier.code || '', description: r.from.description, item_code: r.code }));
@@ -400,7 +401,7 @@ export default function PurchaseBill() {
     setEditing(null);
     setPbDate(today());
     setOpening(false);
-    setTcsPct('1');
+    setTcsAmt('0');
     if (reloadNumber) loadNextNo(false);   // (back in View mode the bill's own number is shown instead)
     const fresh = blankRow();
     setSupplier('');
@@ -425,7 +426,6 @@ export default function PurchaseBill() {
       if (stock === -1) { setToast({ kind: 'error', text: `${doc.doc_no} has an item (${l.item_code}) that is no longer in Item Master, so it can't be shown here.` }); return false; }
       lines.push({ ...stockRow(stock, l.qty), rate: l.rate });
     }
-    const basic = doc.totals?.basic ?? 0;
     const supplierRow = suppliers.find(s => s.code === doc.supplier || s.name === doc.supplier);
     saveKey.current = newIdempotencyKey();
     setOpening(/^\d{2}OP\d{5}$/.test(doc.doc_no));   // an opening bill stays GST-free
@@ -438,7 +438,7 @@ export default function PurchaseBill() {
     setInvValue(doc.supplier_inv_value ? String(doc.supplier_inv_value) : '');
     setPurchaseType(doc.purchase_type || PURCHASE_TYPES[0]);
     setRemarks(doc.remarks ?? '');
-    setTcsPct(String(basic ? Math.round(((doc.totals?.tcs ?? 0) / basic) * 10000) / 100 : 0));
+    setTcsAmt(String(doc.totals?.tcs ?? 0));
     setRows(lines.length ? lines : [blankRow()]);
     setSelectedUid((lines[0] ?? blankRow()).uid);
     extrasBill.load(doc.extras);
@@ -493,7 +493,7 @@ export default function PurchaseBill() {
   const saveBill = async (andPrint = false) => {
     const filled = rows.filter(isFilled);
     const problem = billProblem({
-      filled, billDate, supplier, invNo, invDate, checkPbValue, balanced, balance, remarks,
+      filled, billDate, supplier, checkPbValue, balanced, balance, remarks,
       remarksRequired: headDef('remarks').required, remarksLabel: headDef('remarks').label, checkExtras: extrasBill.check,
     });
     if (problem) return setToast({ kind: 'error', text: problem });
@@ -631,7 +631,7 @@ export default function PurchaseBill() {
             {/* The desktop's green "PB Value [Balance to Enter]" box: what is still to be entered against the invoice value. */}
             <div role="status" className={`sm:col-span-2 rounded-md border px-4 py-2.5 text-center ${!ready ? 'border-stone-300 bg-stone-100 text-stone-600 dark:border-[#2A2A2A] dark:bg-[#1A1A1A] dark:text-stone-300' : balanced ? 'border-emerald-600 bg-emerald-500 text-white' : 'border-emerald-600 bg-[#33E01F] text-stone-900'}`}>
               <div className="text-xs font-bold">PB Value <span className="font-medium">[Balance to Enter]</span></div>
-              <div className="flex items-center justify-center gap-2 text-2xl font-bold tabular-nums">
+              <div className={`flex items-center justify-center gap-2 text-2xl font-bold tabular-nums ${ready ? 'text-red-800' : ''}`}>
                 {balanced && <CheckCircle2 size={20} />}
                 {!ready ? <span className="flex items-center gap-2 text-sm font-semibold"><AlertTriangle size={16} />Enter the invoice value first</span> : balanced ? '0.00 · matches the invoice' : `₹ ${money(balance)}`}
               </div>
@@ -639,30 +639,10 @@ export default function PurchaseBill() {
             </div>
           </section>
 
-          {/* Supplier invoice + match status */}
-          <section aria-label="Supplier invoice" className={`${panel} flex flex-col gap-4 p-5`}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="pb-inv-no" className={cn(labelClass, headTone('supplier_inv_no'))}>{headLabel('supplier_inv_no', true)}</label>
-                <input id="pb-inv-no" readOnly={headDef('supplier_inv_no').locked} value={invNo} onChange={e => setInvNo(e.target.value)} className={`${field} font-mono`} />
-              </div>
-              <div>
-                <label htmlFor="pb-inv-date" className={cn(labelClass, headTone('supplier_inv_date'))}>{headLabel('supplier_inv_date', true)}</label>
-                <DateInput id="pb-inv-date" readOnly={headDef('supplier_inv_date').locked} value={invDate} onChange={e => setInvDate(e.target.value)} className={`${field} tabular-nums`} />
-              </div>
-              <div>
-                <label htmlFor="pb-inv-val" className={cn(labelClass, headTone('supplier_inv_value'))}>{headLabel('supplier_inv_value')}</label>
-                <input id="pb-inv-val" type="number" min={0} step="0.01" readOnly={headDef('supplier_inv_value').locked} value={invValue} onChange={e => setInvValue(e.target.value)} className={`${field} text-right tabular-nums`} />
-              </div>
-              {!headDef('purchase_type').hidden && <div>
-                <label htmlFor="pb-type" className={cn(labelClass, headTone('purchase_type'))}>{headLabel('purchase_type')}</label>
-                <select id="pb-type" value={purchaseType} disabled={headDef('purchase_type').locked} onChange={e => setPurchaseType(e.target.value)} className={field}>
-                  {[...new Set([...PURCHASE_TYPES, purchaseType])].map(t => <option key={t}>{t}</option>)}   {/* the desktop has other types too (Stock Transfer, ...) */}
-                </select>
-              </div>}
-            </div>
-            <p className="mt-auto text-[11px] text-stone-500">Items can be added once the bill date, supplier, supplier invoice no. / date and the invoice value are entered; the bill saves when its total equals the invoice value.</p>
-          </section>
+          {/* Supplier invoice: the Doc Designer's header boxes, in its order */}
+          <SupplierInvoiceSection screen={live.screen} bill={extrasBill} headDef={headDef} headLabel={headLabel} headTone={headTone} labelClass={labelClass}
+            invNo={invNo} setInvNo={setInvNo} invDate={invDate} setInvDate={setInvDate} invValue={invValue} setInvValue={setInvValue}
+            purchaseType={purchaseType} setPurchaseType={setPurchaseType} />
         </div>
       )}
 
@@ -697,7 +677,7 @@ export default function PurchaseBill() {
           {docSettings.allow_copy_from && <button onClick={() => { setCopyOpen(true); openCopyFrom(); }} className={ghostButton} title="Copy lines from a Purchase Indent"><FileInput size={14} />Copy from indent</button>}
           <button onClick={loadReorderItems} className={ghostButton} title="Add the items that are below their reorder level">Load reorder items</button>
           <span className="ml-auto rounded bg-yellow-200 px-2 py-0.5 text-[11px] font-semibold text-red-700">
-            {ready ? 'Press F4 to Add Single Item' : 'Enter the bill date, supplier, invoice no. and the PB (invoice) value to add items'}
+            {ready ? 'Press F4 to Add Single Item' : 'Enter the bill date, supplier and the PB (invoice) value to add items'}
           </span>
           <span className="pr-1 text-xs tabular-nums text-stone-500">{totals.items} items · {totals.qty} qty</span>
         </div>
@@ -773,7 +753,7 @@ export default function PurchaseBill() {
               </div>}
             </div>
           )}
-          <BillExtras bill={extrasBill} idPrefix="pb" />
+          <BillExtras bill={extrasBill} screen={live.screen} idPrefix="pb" totalsInPanel />
         </section>
 
         <section aria-label="Totals" className={`${panel} p-4 text-xs`}>
@@ -782,18 +762,7 @@ export default function PurchaseBill() {
             <button onClick={() => setTotalsOpen(!totalsOpen)} className={iconButton} aria-expanded={totalsOpen} aria-label={totalsOpen ? 'Collapse totals' : 'Expand totals'}>{totalsOpen ? <ChevronsUp size={16} /> : <ChevronsDown size={16} />}</button>
           </div>
           {totalsOpen && (
-            <dl className="space-y-1.5 tabular-nums">
-              {totalRows.map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-3">
-                  <dt className="text-stone-500 dark:text-stone-400">
-                    {label === 'TCS'
-                      ? <span className="flex items-center gap-1.5">TCS @ <input type="number" min={0} step="0.1" value={tcsPct} onChange={e => setTcsPct(e.target.value)} className={`${field} w-16 px-2 py-1 text-right`} aria-label="TCS percent" /> %</span>
-                      : label}
-                  </dt>
-                  <dd className={value ? 'text-stone-800 dark:text-stone-200' : 'text-stone-400'}>{money(value)}</dd>
-                </div>
-              ))}
-            </dl>
+            <TotalsRows rows={totalRows} tcsAmt={tcsAmt} setTcsAmt={setTcsAmt} screen={live.screen} bill={extrasBill} />
           )}
           <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line pt-2">
             <span className="text-sm font-medium text-stone-700 dark:text-stone-200">Net amount</span>

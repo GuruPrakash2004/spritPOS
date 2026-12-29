@@ -11,7 +11,7 @@ import { amt, cgstOf, isFilled, pctOf, sgstOf, today } from './purchaseBillData'
  * @param {object} input the bill's values and the designer's screen definition
  * @returns {{ priced: object[], totals: object, balance: number, balanced: boolean, billDate: string, ready: boolean, gridEditable: boolean, boxed: string }}
  */
-export function useBillTotals({ rows, screen, opening, editing, view, tcsPct, invValue, invNo, invDate, supplier, pbDate, allowEditDate }) {
+export function useBillTotals({ rows, screen, opening, editing, view, tcsAmt, invValue, supplier, pbDate, allowEditDate }) {
   // The rows with the designer's formula figures (amount, CGST, SGST) laid over them; the totals and the figure cells read these, the
   // inputs read the rows themselves.
   const priced = useMemo(() => {
@@ -24,7 +24,8 @@ export function useBillTotals({ rows, screen, opening, editing, view, tcsPct, in
   const totals = useMemo(() => {
     const filled = priced.filter(isFilled);
     const basic = filled.reduce((acc, r) => acc + amt(r), 0);
-    const tcs = (basic * (Number(tcsPct) || 0)) / 100;
+    // TCS is typed as an amount (default 0), kept to paise.
+    const tcs = Math.max(0, Math.round((Number(tcsAmt) || 0) * 100) / 100);
     const cgst = filled.reduce((acc, r) => acc + cgstOf(r), 0);
     const sgst = filled.reduce((acc, r) => acc + sgstOf(r), 0);
     const cess = filled.reduce((acc, r) => acc + pctOf(r, r.cessPct), 0);
@@ -33,14 +34,14 @@ export function useBillTotals({ rows, screen, opening, editing, view, tcsPct, in
     const net = Math.round((basic + tcs + cgst + sgst + cess + compCess) * 100) / 100;   // paise kept, as the desktop stores it
     const qty = filled.reduce((acc, r) => acc + r.qty, 0);
     return { basic, tcs, cgst, sgst, cess, compCess, net, qty, items: filled.length };
-  }, [priced, tcsPct]);
+  }, [priced, tcsAmt]);
 
   const balance = (Number(invValue) || 0) - totals.net;
   const balanced = invValue !== '' && Math.abs(balance) < 0.005;
   // As in the desktop, items can only be entered once the supplier and the PB (invoice) value are in.
-  // The bill date, supplier and supplier invoice no. / date are mandatory too.
+  // The bill date and supplier are mandatory too; the supplier invoice no. / date are optional.
   const billDate = allowEditDate ? pbDate : today();
-  const ready = billDate !== '' && supplier.trim() !== '' && invNo.trim() !== '' && invDate !== '' && Number(invValue) > 0;
+  const ready = billDate !== '' && supplier.trim() !== '' && Number(invValue) > 0;
   // The exe (frmTrnPBM) lets the grid be edited in Add and Modify mode (vsfDet_BeforeEdit): only ADDING an item (F4) needs a balance, i.e. the invoice value
   // ("Please change the invoice value.... Balance is going negative/empty..."), and saving needs the balance to be nil (CheckPBValue). So the lines that are
   // already on the bill (Update Item Stock's draft, or a saved bill opened to change) can be edited at once, before the invoice value is typed.

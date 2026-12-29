@@ -12,7 +12,8 @@ import { headCell, money } from './purchaseBillData';
 import { canDo } from '../../../lib/api';
 import { loadStockItems } from '../../../data/stockData';
 import NewItemDialog from './NewItemDialog';
-import { bpcOf, editLine, importCounts, importProblem, initialLines, lineStatus, manualLine } from './importLines';
+import ImportHeader from './ImportHeader';
+import { bpcOf, editLine, importCounts, importProblem, initialLines, lineStatus, manualLine, withHeaderEdits } from './importLines';
 
 const TONE = { auto: 'bg-emerald-100 text-emerald-800', checked: 'bg-emerald-100 text-emerald-800', suggest: 'bg-amber-100 text-amber-800', none: 'bg-red-100 text-red-700' };
 const LABEL = { auto: 'Matched', checked: 'Checked', suggest: 'Check', none: 'Failed' };
@@ -30,8 +31,10 @@ function Chip({ label, value, tone, note }) {
 }
 
 /** Renders the import pdf modal component. */
-export default function ImportReview({ parsed, items, onApply, applyLabel = 'Apply to bill', ref, details = true, showAdd = true }) {
-  const [lines, setLines] = useState(() => initialLines(parsed));
+export default function ImportReview({ parsed: readHeader, name = '', no = 1, items, onApply, applyLabel = 'Apply to bill', ref, details = true, showAdd = true }) {
+  const [lines, setLines] = useState(() => initialLines(readHeader));
+  const [headerEdits, setHeaderEdits] = useState({});   // the header boxes the user typed in (text as typed)
+  const parsed = useMemo(() => withHeaderEdits(readHeader, headerEdits), [readHeader, headerEdits]);
   const [creating, setCreating] = useState(null);   // the line being added to Item Master
   useImperativeHandle(ref, () => ({   // the toolbar of ImportFlow drives these
     addLine: () => setLines(ls => [...ls, manualLine(ls)]),
@@ -71,12 +74,14 @@ export default function ImportReview({ parsed, items, onApply, applyLabel = 'App
 
   return (
     <div>
-      <div className="mb-3 grid gap-2 sm:grid-cols-4">
-        <div><div className="text-[10px] uppercase text-stone-500">Supplier</div><div className="font-semibold">{h.supplier.name || h.supplier_name_on_bill || '—'}</div></div>
-        <div><div className="text-[10px] uppercase text-stone-500">Invoice no.</div><div className="font-mono font-semibold">{h.supplier_inv_no || '—'}</div></div>
-        <div><div className="text-[10px] uppercase text-stone-500">Invoice date</div><div className="font-mono font-semibold">{h.supplier_inv_date || '—'}</div></div>
-        <div><div className="text-[10px] uppercase text-stone-500">Invoice value</div><div className="font-semibold tabular-nums">{invValue ? money(invValue) : '—'}</div></div>
-      </div>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <section aria-label="Header info" className="min-w-0 rounded-xl border border-line">
+          <h3 className="border-b border-line bg-subtle px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-[#64283A] dark:text-[#D4A847]">Header info</h3>
+          <ImportHeader parsed={parsed} name={name} no={no} edits={headerEdits} onEdit={(key, text) => setHeaderEdits(e => ({ ...e, [key]: text }))} />
+        </section>
+        <section aria-label="Detailed info" className="min-w-0 rounded-xl border border-line">
+          <h3 className="border-b border-line bg-subtle px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-[#64283A] dark:text-[#D4A847]">Detailed info</h3>
+          <div className="p-3">
 
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Match summary">
         <Chip label="Items on bill" value={counts.onBill} tone="border-line bg-surface" />
@@ -151,6 +156,9 @@ export default function ImportReview({ parsed, items, onApply, applyLabel = 'App
       </div>
 
       {showAdd && <button type="button" onClick={() => setLines(ls => [...ls, manualLine(ls)])} className={cn(secondaryButton, 'mt-3')}><Plus size={14} /> Add item</button>}
+          </div>
+        </section>
+      </div>
 
       <div className="mt-3 flex justify-end gap-6 text-xs">
         <span>Lines total <b className="tabular-nums">{money(total)}</b></span>
