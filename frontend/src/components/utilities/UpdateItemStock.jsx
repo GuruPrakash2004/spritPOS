@@ -133,7 +133,7 @@ export default function UpdateItemStock() {
               <input id="uis-file" readOnly value={file?.name ?? ''} placeholder="No file chosen" className={`${field} flex-1`} />
               <button type="button" onClick={() => picker.current?.click()} className={secondaryButton} aria-label="Browse for the Excel file" title="Browse">...</button>
             </div>
-            <input ref={picker} type="file" accept=".csv,.txt,.xls,.xlsx" onChange={pick} hidden data-testid="uis-picker" />
+            <input ref={picker} type="file" accept=".xlsx" onChange={pick} hidden data-testid="uis-picker" />
           </div>
           <button type="button" onClick={() => void load()} disabled={busy} className={secondaryButton}><FileSpreadsheet size={14} />Load from Excel</button>
           <button type="button" className={secondaryButton} onClick={() => void template()}><Download size={14} />Template</button>

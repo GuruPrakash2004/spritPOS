@@ -1,4 +1,4 @@
-// Reads the Item Master import sheet (ItemImport_Template.xlsx, saved as .xlsx / .xls / .csv) into item records. Shared by the
+// Reads the Item Master import sheet (ItemImport_Template.xlsx, saved as .xlsx) into item records. Shared by the
 // "Import Item Data From Excel" screen. The sheet has a row of hints on top and the column names under it: the row holding ITEMCODE is the
 // header. Returns { records: [{ row, extras }], error } where `row` uses the API's field names and `extras` the database's other item columns.
 

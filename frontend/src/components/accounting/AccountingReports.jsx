@@ -2,15 +2,19 @@
 //   GeneralLedger      one ledger's postings between two dates, with the opening balance and a running balance
 //   PartyOutstanding   every customer or supplier whose postings do not net to zero
 //   BillWiseReport     pending bills per party (mode "outstanding") or put in age buckets by due date (mode "ageing")
-// Each has Export CSV.
+// Each has Export Excel (.xlsx).
 
 import { useEffect, useState } from 'react';
 import { Download, Eye } from 'lucide-react';
 import { InlineError } from '../common/FormErrorSummary';
-import { downloadText, toCsv } from '../../lib/csv';
+import { downloadXls } from '../../lib/xlsExport';
 import { errorText, getAccountingLedgers, getBillAgeing, getBillWise, getGeneralLedger, getPartyOutstanding, todayIso } from '../../lib/api';
 import { exportButton, field, label, money, pageHeader, pageSub, pageTitle, panel, primaryButton, tableBody, tableHead } from '../../lib/styles';
 import DateInput from '../common/DateInput';
+
+/** Save a report as .xlsx: `head` names the columns, each entry of `values` is one row in the same order (numbers stay numbers). */
+const exportExcel = (file, title, subtitle, head, values) => downloadXls(file, title, subtitle,
+  head.map((label, i) => ({ key: `c${i}`, label })), values.map(v => Object.fromEntries(v.map((x, i) => [`c${i}`, x]))));
 
 /** Renders the page component. */
 function Page({ title, sub, controls, problem, children }) {
@@ -44,9 +48,9 @@ export function GeneralLedger() {
     setProblem('');
     getGeneralLedger(ledger, from, to).then(setData).catch(e => { setData(null); setProblem(errorText(e)); });
   };
-  /** Csv. */
-  const csv = () => downloadText('General_Ledger.csv', toCsv([['Date', 'Type', 'Doc No', 'Narration', 'Debit', 'Credit', 'Balance'],
-    ...data.rows.map(r => [r.date, r.doc_type, r.doc_no, r.narration, r.debit, r.credit, r.balance])]));
+  /** Export. */
+  const exportLedger = () => exportExcel('General_Ledger', 'General Ledger', data.ledger, ['Date', 'Type', 'Doc No', 'Narration', 'Debit', 'Credit', 'Balance'],
+    data.rows.map(r => [r.date, r.doc_type, r.doc_no, r.narration, r.debit, r.credit, r.balance]));
   return (
     <Page title="General Ledger" sub="One ledger's postings, with the opening balance and a running balance." problem={problem}
       controls={<>
@@ -58,7 +62,7 @@ export function GeneralLedger() {
         <div><label htmlFor="gl-from" className={label}>From</label><DateInput id="gl-from" value={from} onChange={e => setFrom(e.target.value)} className={`${field} tabular-nums`} /></div>
         <div><label htmlFor="gl-to" className={label}>To</label><DateInput id="gl-to" value={to} onChange={e => setTo(e.target.value)} className={`${field} tabular-nums`} /></div>
         <button onClick={show} className={primaryButton}><Eye size={14} />View</button>
-        {data && <button onClick={csv} className={exportButton}><Download size={14} />Export CSV</button>}
+        {data && <button onClick={exportLedger} className={exportButton}><Download size={14} />Export Excel</button>}
       </>}>
       {data && (
         <div className={`${panel} overflow-auto`}>
@@ -94,7 +98,7 @@ export function PartyOutstanding() {
         <div><label htmlFor="po-party" className={label}>Party</label>
           <select id="po-party" value={party} onChange={e => { setParty(e.target.value); setRows(null); }} className={field}><option value="C">Customers</option><option value="S">Suppliers</option></select></div>
         <button onClick={show} className={primaryButton}><Eye size={14} />View</button>
-        {rows && <button onClick={() => downloadText('Party_Outstanding.csv', toCsv([['Party', 'Debit', 'Credit'], ...rows.map(r => [r.party, r.debit, r.credit])]))} className={exportButton}><Download size={14} />Export CSV</button>}
+        {rows && <button onClick={() => exportExcel('Party_Outstanding', 'Party wise Outstanding', party === 'C' ? 'Customers' : 'Suppliers', ['Party', 'Debit', 'Credit'], rows.map(r => [r.party, r.debit, r.credit]))} className={exportButton}><Download size={14} />Export Excel</button>}
       </>}>
       {rows && (
         <div className={`${panel} overflow-auto`}>
@@ -141,7 +145,7 @@ export function BillWiseReport({ mode }) {
           <select id="bw-type" value={type} onChange={e => { setType(e.target.value); setRows(null); }} className={field}><option value="">All</option><option value="R">Receivable (customers)</option><option value="P">Payable (suppliers)</option></select></div>
         {ageing && <div><label htmlFor="bw-on" className={label}>As on</label><DateInput id="bw-on" value={asOn} onChange={e => setAsOn(e.target.value)} className={`${field} tabular-nums`} /></div>}
         <button onClick={show} className={primaryButton}><Eye size={14} />View</button>
-        {rows && <button onClick={() => downloadText(`${ageing ? 'Bill_wise_Ageing' : 'Bill_wise_Outstanding'}.csv`, toCsv([head, ...rows.map(cells)]))} className={exportButton}><Download size={14} />Export CSV</button>}
+        {rows && <button onClick={() => exportExcel(ageing ? 'Bill_wise_Ageing' : 'Bill_wise_Outstanding', ageing ? 'Bill wise Ageing' : 'Bill wise Outstanding', ageing ? `As on ${asOn.split('-').reverse().join('/')}` : '', head, rows.map(cells))} className={exportButton}><Download size={14} />Export Excel</button>}
       </>}>
       {rows && (
         <div className={`${panel} overflow-auto`}>

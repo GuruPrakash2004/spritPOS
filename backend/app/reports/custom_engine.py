@@ -140,6 +140,12 @@ def filter_values(d: dict, field: str) -> list[str]:
     return [str(_plain(r["v"])) for r in rows if r["v"] is not None and str(r["v"]).strip() != ""]
 
 
+def web_choices(d: dict) -> list[str]:
+    """The web's own "Filter on" choices this report can apply beyond its own filter fields: only those whose column it shows."""
+    shown = {c["field"].upper() for c in d["columns"] if not c["hidden"] and not c.get("filter")}   # its own filter field covers the rest
+    return [label for field, label in (("SUPPNAME", "Supplier Name"), ("ITEMGROUPNAME", "Item Group")) if field in shown]
+
+
 def describe(d: dict, from_date: date, to_date: date, flt: dict[str, set[str]] | None) -> str:
     """The exe's print header: 'Report for the period: from .. to ..' (only when the report has a date filter) and 'Report Filtered by X and the values are (..)'."""
     parts = []

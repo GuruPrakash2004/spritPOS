@@ -8,6 +8,7 @@ import UpdateItemStock from './UpdateItemStock'
 import { toRows } from '../../lib/stockImportSheet'
 import { takeOpeningDraft } from '../../lib/billDraft'
 import { OPEN_MODULE } from '../../lib/nav'
+import { xlsxFile } from '../../test/xlsxFile'
 
 /** Json. */
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
@@ -26,7 +27,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 /** Sheet. */
-const sheet = (...lines) => new File([['hint,,,valid numbers only', 'ITEMCODE,ITEMNAME,UOMCode,Stock,Rate', ...lines].join('\n')], 'stock.csv', { type: 'text/csv' })
+const sheet = (...lines) => xlsxFile(['hint,,,valid numbers only', 'ITEMCODE,ITEMNAME,UOMCode,Stock,Rate', ...lines], 'stock.xlsx')
 
 describe('toRows', () => {
   it('finds the heading row under the hint row, reads A..E by position and stops at the first empty code', () => {
@@ -43,7 +44,7 @@ describe('UpdateItemStock', () => {
     const user = userEvent.setup()
     render(<UpdateItemStock />)
     await user.upload(screen.getByTestId('uis-picker'), sheet('WH1,Whisky,BTL,5,100', 'BAD,Unknown,BTL,2,50'))
-    expect(screen.getByLabelText('Select Excel File')).toHaveValue('stock.csv')          // the selected file's name stays visible
+    expect(screen.getByLabelText('Select Excel File')).toHaveValue('stock.xlsx')          // the selected file's name stays visible
     await user.click(screen.getByRole('button', { name: /Load from Excel/ }))
     expect(await screen.findByText('Item not found', { selector: 'td' })).toBeInTheDocument()
     expect(screen.getByLabelText('Total Number of Records Loaded')).toHaveTextContent('2')

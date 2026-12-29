@@ -88,12 +88,12 @@ export default function ReportShell({ title, subtitle, endpoint, filters, column
 
   /** Format. */
   const format = (c, v) =>
-    v === undefined || v === '' ? '—' : c.kind === 'money' ? money(Number(v)) : c.kind === 'number' ? String(Number(Number(v).toFixed(3))) : c.key === 'group' ? groupLabel(v) : String(v);
+    v === undefined || v === '' ? '—' : /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('/') : c.kind === 'money' ? money(Number(v)) : c.kind === 'number' ? String(Number(Number(v).toFixed(3))) : c.key === 'group' ? groupLabel(v) : String(v);
 
   const pager = usePage(rows ?? []);
 
-  /** Export csv. */
-  const exportCsv = () => {
+  /** Export to Excel. */
+  const exportExcel = () => {
     if (!rows) return;
     downloadXls(title.replace(/\s+/g, '_'), title, '', shown.map(c => ({ key: c.key, label: c.label })), rows);
   };
@@ -108,7 +108,7 @@ export default function ReportShell({ title, subtitle, endpoint, filters, column
     if (c.cases && kind === 'both') return false;
     return true;
   });
-  const totals = shown.map(c => (c.total && rows && !filters.includes('brandwise') ? rows.reduce((acc, r) => acc + (Number(r[c.key]) || 0), 0) : null));
+  const totals = shown.map(c => (c.total && rows && !filters.includes('brandwise') ? rows.reduce((acc, r) => acc + (r.subtotal ? 0 : Number(r[c.key]) || 0), 0) : null));
   /** Num. */
   const num = (c) => c.kind && c.kind !== 'text';
 
@@ -120,7 +120,7 @@ export default function ReportShell({ title, subtitle, endpoint, filters, column
           <p className={pageSub}>{subtitle}</p>
         </div>
         <div className="flex gap-2 print:hidden">
-          <button onClick={exportCsv} disabled={!rows} className={exportButton}><FileDown size={14} />Export Excel</button>
+          <button onClick={exportExcel} disabled={!rows} className={exportButton}><FileDown size={14} />Export Excel</button>
         </div>
       </div>
 

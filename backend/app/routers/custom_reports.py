@@ -337,7 +337,8 @@ def report_filters(name: str, current_user: dict = Depends(get_current_user)):
     if not defn:
         return {"fields": [], "has_date": True, "defined": False}
     fields = custom_engine.filter_fields(defn)
-    return {"fields": [f for f in fields if f["type"] != "DATE"], "has_date": any(f["type"] == "DATE" for f in fields), "defined": True}
+    return {"fields": [f for f in fields if f["type"] != "DATE"], "has_date": any(f["type"] == "DATE" for f in fields), "defined": True,
+            "choices": custom_engine.web_choices(defn)}
 
 
 @router.get("/filter-values")

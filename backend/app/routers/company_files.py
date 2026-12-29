@@ -88,8 +88,8 @@ def upload_file(body: FileIn, admin: dict = Depends(require_admin)):
     """Upload file."""
     ext = Path(body.file_name).suffix.lower()
     allowed = IMAGE_TYPES if body.kind == "image" else DOC_TYPES
-    if ext not in allowed:
-        raise HTTPException(422, f"{ext or 'This file type'} is not allowed. Use: {', '.join(sorted(allowed))}")
+    if ext not in allowed or ext in (".csv", ".xls"):   # spreadsheets are .xlsx only; DOC_TYPES keeps the old ones so stored files still open
+        raise HTTPException(422, f"{ext or 'This file type'} is not allowed. Use: {', '.join(sorted(set(allowed) - {'.csv', '.xls'}))}")
     try:
         content = base64.b64decode(body.data, validate=True)
     except (binascii.Error, ValueError):

@@ -20,6 +20,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import db, db_store, security, sqlstore, store
+from ..reports import profit_margin as profit_margin_grid
 from ..ai import service as ai_service
 from .auth import get_current_user, hides_cost, require_admin, require_module
 
@@ -207,21 +208,7 @@ def profit_margin(from_date: date, to_date: date):
     (SINVAMT), the item's purchase rate and the profit; items with a quantity of zero or less are left out, in group then item order. Read from the
     bills of the period (the desktop's as well as the web's), not from the web's own stock movements."""
     _check_range(from_date, to_date)
-    agg = defaultdict(lambda: {"qty": 0.0, "sales_value": 0.0})
-    for inv in _saved_invoices(from_date, to_date):
-        for l in inv["lines"]:
-            agg[l["item_code"]]["qty"] += l["qty"]
-            agg[l["item_code"]]["sales_value"] += l["amount"]
-    rows = []
-    for code, a in agg.items():
-        if a["qty"] <= 0:
-            continue
-        it = _item(code)
-        pv = a["qty"] * it["purchase_rate"]
-        rows.append({"item_code": code, "item_name": it["name"], "group": it.get("group", ""), "sales_qty": a["qty"], "purchase_rate": it["purchase_rate"],
-                     "purchase_value": round(pv, 2), "sales_value": round(a["sales_value"], 2),
-                     "profit": round(a["sales_value"] - pv, 2)})
-    return sorted(rows, key=lambda r: (store.ITEM_GROUPS.get(r["group"], {}).get("name") or r["group"], r["item_name"]))
+    return profit_margin_grid.rows(_saved_invoices(from_date, to_date), _item, lambda g: store.ITEM_GROUPS.get(g, {}).get("name") or g)
 
 
 @router.get("/reorder")
@@ -531,7 +518,7 @@ def daily_summary_report(on: date, current_user: dict = Depends(get_current_user
             pay[k] += v
         for l in inv["lines"]:
             it = _item(l["item_code"])
-            if _is_liquor(it):
+            if str(it.get("liqtype") or "").strip().upper() != "OTHERS":   # as the desktop grid: by LiqType
                 liquor_basic += l["amount"]
             else:
                 non_liquor_basic += l["amount"]

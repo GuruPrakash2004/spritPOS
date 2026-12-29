@@ -1,44 +1,10 @@
 // Stock sheets for Utilities → Compare Stock (legacy frmUtlCompareStk): read a file, find its columns, compare.
 //
-// readSheet() takes CSV or an Excel 2003 XML workbook (what this app's and the desktop's "Export to Excel"
-// write). Real .xlsx files are zip archives and are not read: save them as CSV first.
 // guessColumns() finds the header row and the Item Code / Item Name / Closing Qty / Value columns; the screen
 // lets the user change them. compareSheets() gives one row per item with each side's qty and value, the
 // differences and the desktop's statuses: Item Not found, Qty Mismatch and / or Value Mismatch (both, space-joined, when both differ), or OK.
-import { parseCsv } from './csv';
-
- 
-
-
-
-
-
-
-
-
-
-/** Read xml. */
-function readXml(text) {
-  const doc = new DOMParser().parseFromString(text, 'application/xml');
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('The file is not a readable Excel XML workbook.');
-  const out = [];
-  for (const row of Array.from(doc.getElementsByTagNameNS('*', 'Row'))) {
-    const cells = [];
-    for (const c of Array.from(row.getElementsByTagNameNS('*', 'Cell'))) {
-      const idx = c.getAttribute('ss:Index') ?? c.getAttributeNS('urn:schemas-microsoft-com:office:spreadsheet', 'Index');
-      if (idx) while (cells.length < Number(idx) - 1) cells.push('');
-      cells.push(c.getElementsByTagNameNS('*', 'Data')[0]?.textContent ?? '');
-    }
-    out.push(cells);
-  }
-  return out;
-}
-
-/** The sheet's rows. Throws an Error with a message for the user when the file can't be read. */
-export function readSheet(fileName, text) {
-  const head = text.slice(0, 400).trimStart();
-  if (head.startsWith('PK')) throw new Error(`${fileName} is an .xlsx file. Save it as CSV (or use Export to Excel from the app) and pick it again.`);
-  const rows = head.startsWith('<') ? readXml(text) : parseCsv(text);
+/** The sheet of the picked .xlsx file, from its rows. Throws an Error with a message for the user when it is empty. */
+export function toSheet(fileName, rows) {
   if (!rows.length) throw new Error(`No records found in ${fileName}.`);
   return { name: fileName, rows };
 }

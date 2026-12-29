@@ -616,11 +616,7 @@ def load_sales_invoices(limit: int = 200, days: tuple[date, date] | None = None)
         # Items merged away in the web app (Utilities → Merge Items) land on the item they became.
         item_code = store.merged_code(store.MERGED_ITEM_IDS.get(str(item_id)) or item_by_id.get(item_id, item_id))
         item_obj = store.ITEMS.get(item_code, {})
-        pkg_name = item_obj.get("package", "750ml")
-        try:
-            ltr_per_btl = float(pkg_name.replace("ml", "").strip()) / 1000.0
-        except (ValueError, AttributeError):
-            ltr_per_btl = 0.75
+        ltr_per_btl = item_obj.get("litres_per_bottle", 0.75)   # the package's own volume (MstPKG.LTRPERBOT), not its name
 
         line = {
             "item_code": item_code,
@@ -715,7 +711,7 @@ def load_purchase_bills(limit: int = 100, days: tuple[date, date] | None = None)
             "amount": amt,
             "cgst": _f(r.get("CGSTAMT")),
             "sgst": _f(r.get("SGSTAMT")),
-            "litres": round(qty * 0.75, 3),
+            "litres": round(qty * item_obj.get("litres_per_bottle", 0.75), 3),
         })
         bills[pb_no]["totals"]["cgst"] = round(bills[pb_no]["totals"]["cgst"] + _f(r.get("CGSTAMT")), 2)
         bills[pb_no]["totals"]["sgst"] = round(bills[pb_no]["totals"]["sgst"] + _f(r.get("SGSTAMT")), 2)

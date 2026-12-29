@@ -188,7 +188,7 @@ export const MODULE_KEYWORDS = {
   'PDF Generator': 'pdf generator bulk documents zip print invoices',
   'SMS': 'sms text message send history mobile',
   'Item Vs Brand': 'item vs brand link unlinked items brand assign',
-  'Import Item Data From Excel': 'import item data excel xls xlsx csv template bulk add items upload',
+  'Import Item Data From Excel': 'import item data excel xlsx template bulk add items upload',
   'Import Item Master Fields': 'import item master fields update bulk change uom brand hsn mrp rate excel template grid',
   'Update Item Stock': 'update item stock import opening stock excel purchase bill ksbcl',
   'Compare Stock': '714 compare stock sheet excel difference mismatch closing utilities',

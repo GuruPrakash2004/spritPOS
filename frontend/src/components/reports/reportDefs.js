@@ -31,10 +31,11 @@ export const REPORTS = {
     title: 'Profit Margin', subtitle: 'Sales value against purchase value per item.',
     endpoint: '/reports/profit-margin', filters: ['range'],
     columns: [
-      { key: 'item_code', label: 'Code' }, { key: 'item_name', label: 'Item' },
-      { key: 'sales_qty', label: 'Sales Qty', kind: 'number', total: true }, { key: 'purchase_rate', label: 'Pur. Rate', kind: 'money' },
-      { key: 'purchase_value', label: 'Purchase Value', kind: 'money', total: true }, { key: 'sales_value', label: 'Sales Value', kind: 'money', total: true },
-      { key: 'profit', label: 'Profit', kind: 'money', total: true },
+      { key: 'group_name', label: 'Item Group' }, { key: 'item_code', label: 'Code' }, { key: 'item_name', label: 'Item' },
+      { key: 'purchase_rate', label: 'Pur. Rate', kind: 'money' }, { key: 'purchase_value', label: 'Purchase Value', kind: 'money', total: true },
+      { key: 'sales_qty', label: 'Sales Qty', kind: 'number', total: true }, { key: 'sales_rate', label: 'Sales Rate', kind: 'money' },
+      { key: 'sales_value', label: 'Sales Value', kind: 'money', total: true }, { key: 'profit', label: 'Profit', kind: 'money', total: true },
+      { key: 'profit_pct', label: 'Profit %', kind: 'number' },
     ],
   },
   'Hourly Sales': {

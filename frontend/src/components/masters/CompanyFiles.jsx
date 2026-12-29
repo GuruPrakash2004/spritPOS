@@ -21,7 +21,7 @@ import { SkeletonTableRows } from '../common/Skeleton';
 
 const MAX_MB = 8;
 const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.gif';
-const DOC_ACCEPT = '.pdf,.xlsx,.xls,.docx,.doc,.csv,.txt,.jpg,.jpeg,.png,.webp';
+const DOC_ACCEPT = '.pdf,.xlsx,.docx,.doc,.txt,.jpg,.jpeg,.png,.webp';
 const DOC_GROUPS = ['Excise', 'Taxation', 'KSBCL', 'Licence', 'Bank', 'Other'];
 
 /** Content url. */
@@ -233,7 +233,7 @@ export function CompanyDocuments({ canEdit }) {
           </thead>
           <tbody className={tableBody}>
             {files === null && <SkeletonTableRows rows={3} cols={6} />}
-            {files?.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-stone-400">No documents yet.{canEdit ? ' Add the excise licence, GST certificate or KSBCL permit (PDF, Excel, Word, CSV, images; up to 8 MB).' : ''}</td></tr>}
+            {files?.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-stone-400">No documents yet.{canEdit ? ' Add the excise licence, GST certificate or KSBCL permit (PDF, Excel .xlsx, Word, images; up to 8 MB).' : ''}</td></tr>}
             {files?.map(f => (
               <tr key={f.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                 <td className="px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">{f.group || '—'}</td>
@@ -258,7 +258,7 @@ export function CompanyDocuments({ canEdit }) {
       </div>
       <div className="flex flex-wrap justify-end gap-2 pt-2">
         {canEdit && <button onClick={d.openPicker} className={secondaryButton}><Upload size={14} />Add Document</button>}
-        <button onClick={exportList} disabled={!files?.length} className={exportButton}><FileSpreadsheet size={14} />Export List (CSV)</button>
+        <button onClick={exportList} disabled={!files?.length} className={exportButton}><FileSpreadsheet size={14} />Export List (Excel)</button>
       </div>
       {!canEdit && <p className="text-right text-[11px] text-stone-400">Only an Administrator can add, edit or delete company files.</p>}
       {d.draft && <FileDialog kind="document" draft={d.draft} setDraft={d.setDraft} onSave={d.submit} onClose={d.close} />}

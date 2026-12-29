@@ -146,7 +146,7 @@ export default function ImportItemMasterFields() {
           <div className="mb-3 flex items-center gap-2">
             <span className="whitespace-nowrap text-xs font-medium">Select Excel File</span>
             <input readOnly value={fileName} aria-label="Selected Excel file" className={`${field} flex-1 !py-1.5`} />
-            <label className={`${secondaryButton} cursor-pointer`} title="Choose the filled template">...<input type="file" hidden accept=".xls,.xlsx,.csv" onChange={e => { const f = e.target.files?.[0]; if (f) void chooseFile(f); e.target.value = ''; }} /></label>
+            <label className={`${secondaryButton} cursor-pointer`} title="Choose the filled template">...<input type="file" hidden accept=".xlsx" onChange={e => { const f = e.target.files?.[0]; if (f) void chooseFile(f); e.target.value = ''; }} /></label>
           </div>
           {message && <p role="status" className="mb-2 text-accent-ink">{message}</p>}
           {grid?.rows?.length ? (

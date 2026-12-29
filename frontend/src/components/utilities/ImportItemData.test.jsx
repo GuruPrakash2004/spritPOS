@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toastStore } from '../common/toastStore'
 import ImportItemData from './ImportItemData'
 import { parseItemSheet } from '../../lib/itemImport'
+import { xlsxFile } from '../../test/xlsxFile'
 
 /** Json. */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const HEAD = 'ITEMCODE,ITEMNAME,SHORTNAME,ITEMGROUPCode,LIQTYPE,UOMCode,PKGCode,BOTPERCASES,MRP'
 /** Sheet. */
-const sheet = (...lines) => new File([[HEAD, ...lines].join('\n')], 'items.csv', { type: 'text/csv' })
+const sheet = (...lines) => xlsxFile([HEAD, ...lines], 'items.xlsx')
 let posted
 
 beforeEach(() => {

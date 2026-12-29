@@ -53,6 +53,7 @@ const ReportsDashboard = () => {
   // The report's own filter fields (the desktop's FilterReq fields): a field to pick values of, and whether it takes a period.
   const [defFields, setDefFields] = useState([]);
   const [hasDate, setHasDate] = useState(true);
+  const [choices, setChoices] = useState(null);   // null = a built-in report: the fixed Filter On list
   const [defValues, setDefValues] = useState({});
 
   // Load the value list the first time a master-based Filter On is picked.
@@ -65,7 +66,14 @@ const ReportsDashboard = () => {
   }, [filterOn, masters]);
 
   useEffect(() => {
-    getCustomReportFilters(selectedReport).then(r => { setDefFields(r.fields); setHasDate(r.has_date); }).catch(() => undefined);
+    getCustomReportFilters(selectedReport).then(r => {
+      setDefFields(r.fields);
+      setHasDate(r.has_date);
+      // A report the database defines offers only the filters it can apply.
+      const own = r.defined ? r.choices ?? [] : null;
+      setChoices(own);
+      if (own) setFilterOn(own[0] ?? (r.fields[0] ? `fld:${r.fields[0].field}` : ''));
+    }).catch(() => undefined);
   }, [selectedReport]);
 
   const defField = filterOn.startsWith('fld:') ? defFields.find(f => `fld:${f.field}` === filterOn) : null;
@@ -162,6 +170,8 @@ const ReportsDashboard = () => {
     if (problem) document.getElementById(!fromDate || fromDate > toDate ? 'cr-from' : 'cr-to')?.focus();
     return !problem;
   };
+
+  const canFilter = !choices || choices.length > 0 || defFields.length > 0;
 
   /** Add filter. */
   const addFilter = () => {
@@ -260,7 +270,7 @@ const ReportsDashboard = () => {
               {group.reports.map(rep => (
                 <button
                   key={rep}
-                  onClick={() => { setSelectedReport(rep); setDefFields([]); setHasDate(true); setDefValues({}); setActiveFilters([]); setFilterError(''); setFilterOn('Exp Date'); }}
+                  onClick={() => { setSelectedReport(rep); setChoices(null); setDefFields([]); setHasDate(true); setDefValues({}); setActiveFilters([]); setFilterError(''); setFilterOn('Exp Date'); }}
                   aria-current={selectedReport === rep ? 'true' : undefined}
                   className={`block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
                     selectedReport === rep
@@ -284,17 +294,15 @@ const ReportsDashboard = () => {
 
           <div className="space-y-4 p-5">
             <div className={`grid grid-cols-1 gap-4 ${masterFilter(filterOn) || defField ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-3'}`}>
+              {canFilter && (
               <div>
                 <label htmlFor="cr-on" className={label}>Filter on</label>
                 <select id="cr-on" value={filterOn} onChange={(e) => { setFilterOn(e.target.value); setFilterValue(''); }} className={field}>
-                  <option>Exp Date</option>
-                  <option>Bill Date</option>
-                  <option>Ledger Name</option>
-                  <option>Supplier Name</option>
-                  <option>Item Group</option>
+                  {(choices ?? ['Exp Date', 'Bill Date', 'Ledger Name', 'Supplier Name', 'Item Group']).map(o => <option key={o}>{o}</option>)}
                   {defFields.map(f => <option key={f.field} value={`fld:${f.field}`}>{f.caption}</option>)}
                 </select>
               </div>
+              )}
               {defField && (
                 <div>
                   <label htmlFor="cr-val" className={label}>{defField.caption}</label>
@@ -333,7 +341,7 @@ const ReportsDashboard = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button onClick={addFilter} className={secondaryButton}><Plus size={14} />Add filter</button>
+              {canFilter && <button onClick={addFilter} className={secondaryButton}><Plus size={14} />Add filter</button>}
               {activeFilters.map((f, i) => (
                 <span key={i} className={`${badge('neutral')} py-1 pl-2 pr-1 text-xs`}>
                   <span className="text-stone-500">{f.on}:</span>

@@ -101,8 +101,8 @@ def upload(master: str, body: FileIn, code: str = Query(min_length=1), user: dic
     if master in MASTER_MODULES and not gsettings.attachment_enabled(master):   # Global Settings → File Attachment: switched off for this master
         raise HTTPException(403, f"File Attachment is turned off for {module} in Global Settings")
     ext = Path(body.file_name).suffix.lower()
-    if ext not in TYPES:
-        raise HTTPException(422, f"{ext or 'This file type'} is not allowed. Use: {', '.join(sorted(TYPES))}")
+    if ext not in TYPES or ext in (".csv", ".xls"):   # spreadsheets are .xlsx only; TYPES keeps the old ones so stored files still open
+        raise HTTPException(422, f"{ext or 'This file type'} is not allowed. Use: {', '.join(sorted(set(TYPES) - {'.csv', '.xls'}))}")
     try:
         content = base64.b64decode(body.data, validate=True)
     except (binascii.Error, ValueError):

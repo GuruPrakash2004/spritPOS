@@ -192,7 +192,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
 
   return (
     <WithHistory kind={kind} title="documents" onNew={newDocument} onEdit={saved => void loadForEdit(saved)} options={excelOptions}>
-    <input ref={picker} type="file" hidden accept=".xlsx,.xls,.csv" onChange={e => void importFile(e)} />
+    <input ref={picker} type="file" hidden accept=".xlsx" onChange={e => void importFile(e)} />
     <div className="mx-auto flex max-w-6xl flex-col gap-4" onKeyDown={e => enterMovesNext(e, addRow)}>
       {toast && <Toast kind={toast.kind} text={toast.text} />}
       {confirmDialog}

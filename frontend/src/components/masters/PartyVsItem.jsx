@@ -107,7 +107,7 @@ function ImportDialog({ items, existing, onClose, onTransfer }) {
       </>
     )}>
       {dialog}
-      <input ref={picker} type="file" accept=".xls,.xlsx,.csv,.txt" hidden onChange={e => void load(e)} />
+      <input ref={picker} type="file" accept=".xlsx" hidden onChange={e => void load(e)} />
       <p className="mb-2 text-xs text-stone-500">Please select a excel file containing Item Details (columns ItemCode, Rate). Importing of data is not allowed until all the data is correct.</p>
       <fieldset className="mb-3 flex items-center gap-4 text-xs">
         <label className="flex items-center gap-1.5"><input type="radio" name="pvi-mode" checked={mode === 'append'} onChange={() => setMode('append')} />Append Previous Data</label>

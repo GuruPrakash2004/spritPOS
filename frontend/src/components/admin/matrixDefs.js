@@ -21,7 +21,7 @@ export const MATRIX_SCREENS = [
 
   // Masters
   { id: 'Company Master', name: 'Company Master', group: 'MASTERS', sub: 'Store name, licence, address, financial year', hasOpen: true, hasAdd: false, hasEdit: true, hasDelete: false },
-  { id: 'Item Master', name: 'Item Master', group: 'MASTERS', sub: 'Products: code, MRP, bottles per case; CSV import', hasOpen: true, hasAdd: true, hasEdit: true, hasDelete: true },
+  { id: 'Item Master', name: 'Item Master', group: 'MASTERS', sub: 'Products: code, MRP, bottles per case; Excel import', hasOpen: true, hasAdd: true, hasEdit: true, hasDelete: true },
   { id: 'Price List Maintenance', name: 'Price List Maintenance', group: 'MASTERS', sub: 'Change MRP or purchase rate for many items at once', hasOpen: true, hasAdd: false, hasEdit: true, hasDelete: false },
   { id: 'Item Group Master', name: 'Item Group Master', group: 'MASTERS', sub: 'Categories (IML, Beer…), liquor and loyalty flags', hasOpen: true, hasAdd: true, hasEdit: true, hasDelete: true },
   { id: 'UOM Master', name: 'UOM Master', group: 'MASTERS', sub: 'Units of measure', hasOpen: true, hasAdd: true, hasEdit: true, hasDelete: true },

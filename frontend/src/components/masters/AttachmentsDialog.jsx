@@ -66,7 +66,7 @@ export default function AttachmentsDialog({ master, code, name, canEdit, onClose
       {canEdit && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <input value={remarks} onChange={e => setRemarks(e.target.value)} placeholder="Remarks for the next file (optional)" aria-label="Remarks" maxLength={200} className={`${field} flex-1`} />
-          <input ref={picker} type="file" hidden onChange={e => void add(e)} accept=".pdf,.xlsx,.xls,.docx,.doc,.csv,.txt,.jpg,.jpeg,.png,.webp,.gif" />
+          <input ref={picker} type="file" hidden onChange={e => void add(e)} accept=".pdf,.xlsx,.docx,.doc,.txt,.jpg,.jpeg,.png,.webp,.gif" />
           <button onClick={() => picker.current?.click()} className={primaryButton}><Paperclip size={14} />Add file</button>
         </div>
       )}

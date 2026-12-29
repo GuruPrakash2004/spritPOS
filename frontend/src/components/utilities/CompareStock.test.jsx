@@ -1,16 +1,17 @@
-// Tests for Compare Stock: comparing without both sheets is shown inline (no popup), and two CSV sheets are
+// Tests for Compare Stock: comparing without both sheets is shown inline (no popup), and two .xlsx sheets are
 // compared after the waiting popup with the desktop statuses.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toastStore } from '../common/toastStore'
 import CompareStock from './CompareStock'
+import { xlsxFile } from '../../test/xlsxFile'
 
 beforeEach(() => { vi.spyOn(toastStore, 'defer').mockResolvedValue(true) })
 afterEach(() => vi.restoreAllMocks())
 
-/** Csv. */
-const csv = (name, text) => new File([text], name, { type: 'text/csv' })
+/** Sheet. */
+const sheet = (name, ...lines) => xlsxFile(['Item Code,Item Name,Closing Qty,Value', ...lines], name)
 
 describe('CompareStock', () => {
   it('asks for both sheets inline', async () => {
@@ -25,9 +26,9 @@ describe('CompareStock', () => {
   it('compares two sheets', async () => {
     const user = userEvent.setup()
     render(<CompareStock />)
-    fireEvent.change(screen.getByLabelText('Import Old stock sheet'), { target: { files: [csv('old.csv', 'Item Code,Item Name,Closing Qty,Value\nA,Alpha,5,50\nB,Beta,2,20\n')] } })
-    fireEvent.change(screen.getByLabelText('Import New stock sheet'), { target: { files: [csv('new.csv', 'Item Code,Item Name,Closing Qty,Value\nA,Alpha,5,50\nB,Beta,3,30\nC,Gamma,1,1\n')] } })
-    await screen.findByText('new.csv')
+    fireEvent.change(screen.getByLabelText('Import Old stock sheet'), { target: { files: [sheet('old.xlsx', 'A,Alpha,5,50', 'B,Beta,2,20')] } })
+    fireEvent.change(screen.getByLabelText('Import New stock sheet'), { target: { files: [sheet('new.xlsx', 'A,Alpha,5,50', 'B,Beta,3,30', 'C,Gamma,1,1')] } })
+    await screen.findByText('new.xlsx')
     await user.click(screen.getByRole('button', { name: /compare stocks/i }))
     expect(await screen.findByText('Qty Mismatch Value Mismatch')).toBeInTheDocument()
     expect(screen.getByText('Item Not found (Old)')).toBeInTheDocument()

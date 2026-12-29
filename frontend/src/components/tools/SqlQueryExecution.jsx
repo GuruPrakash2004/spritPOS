@@ -8,7 +8,7 @@
 // object's ⋯ menu (or right-click) offers Select Top 1000 Rows, View Top 200 Rows (the desktop's Edit Top
 // 200 Rows, without editing), Script As CREATE / DROP, or the view/procedure definition (double-click).
 // Right: the query box (F5 or Ctrl/⌘+Enter runs the selected text, or everything), the result grid with
-// "Total no of rows", time taken and the server's error text, CSV / XLS export and the last 20 queries.
+// "Total no of rows", time taken and the server's error text, Excel export and the last 20 queries.
 // Running a query, loading rows and exporting wait for their popup (Cancel stops them).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
