@@ -72,4 +72,7 @@ backend/uploads/
 # Personal Claude Code preferences (per user, never committed)
 CLAUDE.local.md
 
-App
+/others_source_data/App/
+
+# Invoice import results the app writes (shop data)
+backend/app/data/invoice_results_*.json

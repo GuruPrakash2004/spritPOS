@@ -84,7 +84,7 @@ export default function ActionBar({
             {menuItems.length > 0 && (
               <>
                 <button ref={optionsRef} type="button" onClick={() => setMenu(o => !o)} aria-expanded={menu} aria-haspopup="menu" className={soft}>Options<ChevronDown size={15} className={`transition-transform ${menu ? 'rotate-180' : ''}`} /></button>
-                <DropdownMenu anchorRef={optionsRef} open={menu} onClose={() => setMenu(false)} align="start">
+                <DropdownMenu anchorRef={optionsRef} open={menu} onClose={() => setMenu(false)} align="start" width={232}>{/* the list below (min-w-56) plus the menu padding */}
                   <div role="menu" className="min-w-56 p-1 text-xs">
                     {menuItems.map(o => (
                       <button key={o.label} type="button" role="menuitem" disabled={o.disabled} onClick={() => { setMenu(false); o.onClick?.(); }} className={`${menuItem} disabled:pointer-events-none disabled:opacity-40`}>{o.label}</button>

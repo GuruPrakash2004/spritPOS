@@ -8,7 +8,9 @@ import { useConfirm } from '../common/ConfirmDialog';
 import Modal from '../common/Modal';
 import { toastStore } from '../common/toastStore';
 import { addPartyNote, errorText, getPartyRecords, savePartyRecords } from '../../lib/api';
-import { field, label, primaryButton, secondaryButton } from '../../lib/styles';
+import { field, iconButton, primaryButton, secondaryButton, tableHead } from '../../lib/styles';
+import { GRID_OUTLINE } from '../../hooks/useResizableTable';
+import { cell, headCell } from '../transactions/PurchaseBill/purchaseBillData';
 
 const TABS = [
   { id: 'contacts', title: 'Contact persons', captions: { CName: 'Name', CDesig: 'Designation', CMobNo: 'Mobile', CPhone: 'Phone', Fax: 'Fax', Email: 'E-mail', CDepartment: 'Department', CRemarks: 'Remarks', SetDefault: 'Default' } },
@@ -56,7 +58,7 @@ export default function PartyRecords({ party, code, name, canEdit, onClose }) {
   return (
     <>
     {confirmDialog}
-    <Modal title={`${name || code}: records`} onClose={onClose} wide footer={<button onClick={onClose} className={secondaryButton}>Close</button>}>
+    <Modal title={`${name || code}: records`} onClose={onClose} wide="xl" footer={<button onClick={onClose} className={secondaryButton}>Close</button>}>
       <div role="tablist" className="mb-3 flex gap-1 border-b border-line">
         {TABS.map(t => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
@@ -80,23 +82,34 @@ export default function PartyRecords({ party, code, name, canEdit, onClose }) {
         </div>
       ) : (
         <div className="space-y-3">
+          {/* The same grid as the Purchase Bill's lines: ruled cells, a heading band and the row number with its delete button. */}
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead><tr>{data.columns.map(c => <th key={c.key} className={`${label} px-1 text-left`}>{spec.captions[c.key] ?? c.key}</th>)}<th /></tr></thead>
-              <tbody>
+            <table className={`${GRID_OUTLINE} w-full text-xs`}>
+              <thead className={tableHead}>
+                <tr>
+                  <th className={`${headCell} w-16`}>No</th>
+                  {data.columns.map(c => <th key={c.key} className={headCell}>{spec.captions[c.key] ?? c.key}</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-soft tabular-nums">
                 {data.rows.map((r, i) => (
                   <tr key={i}>
+                    <td className="whitespace-nowrap py-1 pl-2 pr-2 text-stone-400">
+                      <span className="inline-flex items-center gap-1">
+                        {canEdit && <button onClick={() => remove(i)} aria-label="Remove row" title="Delete this row" className={`${iconButton} h-7 w-7 hover:!text-red-600`}><Trash2 size={14} /></button>}
+                        {i + 1}
+                      </span>
+                    </td>
                     {data.columns.map(c => (
-                      <td key={c.key} className="px-1 py-1">
+                      <td key={c.key} className={`px-1 py-1 ${c.type === 'yn' ? 'text-center' : ''}`}>
                         {c.type === 'yn'
                           ? <input type="checkbox" aria-label={spec.captions[c.key]} checked={!!r[c.key]} disabled={!canEdit} onChange={e => edit(i, c.key, e.target.checked)} className="h-4 w-4 accent-accent" />
-                          : <input aria-label={spec.captions[c.key]} value={r[c.key] ?? ''} maxLength={c.width} readOnly={!canEdit} onChange={e => edit(i, c.key, e.target.value)} className={`${field} min-w-[7rem]`} />}
+                          : <input aria-label={spec.captions[c.key]} value={r[c.key] ?? ''} maxLength={c.width} readOnly={!canEdit} onChange={e => edit(i, c.key, e.target.value)} className={`${cell} min-w-[6rem]`} />}
                       </td>
                     ))}
-                    <td>{canEdit && <button onClick={() => remove(i)} aria-label="Remove row" className="text-stone-400 hover:text-red-500"><Trash2 size={14} /></button>}</td>
                   </tr>
                 ))}
-                {!data.rows.length && <tr><td className="px-1 py-3 text-stone-500" colSpan={data.columns.length + 1}>None yet.</td></tr>}
+                {!data.rows.length && <tr><td className="px-2 py-3 text-stone-500" colSpan={data.columns.length + 1}>None yet.</td></tr>}
               </tbody>
             </table>
           </div>
