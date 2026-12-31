@@ -3,14 +3,14 @@
 // Call showToast(kind, text) or toast.ok/error(...) from anywhere; <SnackbarContainer /> in App.jsx
 // renders them. Rules (see .claude/rules/popups-and-errors.md):
 // - routine popups (ok, refresh, backup) close after 0.5 s on large screens (0.8 s on smaller ones); every error popup stays 2 s on any screen; deletes after toastDuration(): 1.5 s on large screens (lg, 1024 px wide and up), 2 s on
-//   smaller ones; hovering pauses the countdown;
+//   smaller ones; hovering pauses the countdown (not on a waiting popup, whose action must not stall);
 // - the same message again shakes the existing card and shows ×2, ×3 instead of stacking;
 // - at most 3 cards are shown.
 // Use popups for server results only; form mistakes are shown inline (FormField / InlineError).
 //
 // Waiting popups (toastStore.defer / toast.later): every user action (save, delete, refresh, hold, upload,
 // export, email, backup, ...) waits for its popup. It shows a Cancel button and stays the same toastDuration()
-// as any popup (hover pauses it) so the user has time to decide; the promise resolves true when the popup
+// as any popup (hover does not pause it, so a resting mouse never holds the action back); the promise resolves true when the popup
 // closes (countdown ends or ✕), false if Cancel was pressed. Pattern:
 //   if (!(await toast.later('ok', 'Bill will be saved when this closes.'))) return;
 //   ...then call the API.
@@ -259,10 +259,11 @@ class ToastStore {
     }
   }
 
+  // A waiting popup is never paused: its action runs on time even with the mouse over it.
   setPaused(id, paused) {
     let changed = false;
     this.items = this.items.map(item => {
-      if (item.id === id && item.paused !== paused) {
+      if (item.id === id && !item.pending && item.paused !== paused) {
         changed = true;
         return { ...item, paused };
       }

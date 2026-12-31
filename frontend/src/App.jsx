@@ -42,7 +42,9 @@ import {
 } from './components/masters/Masters';
 import ApiReport from './components/reports/ApiReport';
 import { REPORTS } from './components/reports/reportDefs';
-import { PurchaseIndent, SalesReturn, StockDeduction } from './components/transactions/StockTransactions';
+import { StockDeduction } from './components/transactions/StockTransactions';
+import SalesReturn from './components/transactions/SalesReturn';
+import PurchaseIndent from './components/transactions/PurchaseIndent';
 import PurchaseBill from './components/transactions/PurchaseBill';
 import SalesCounterMaster from './components/masters/SalesCounterMaster';
 import { NO_COUNTER, } from './data/salesCounters';

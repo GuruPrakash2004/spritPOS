@@ -20,6 +20,19 @@ describe('KeyGenerator', () => {
     expect(api.getLicenceKey).toHaveBeenCalledWith('59183')
   })
 
+  it('shows the key on the Get Key button, which waits for a Reg. No.', async () => {
+    api.getKeyGeneratorAvailable.mockResolvedValue({ available: true })
+    api.getLicenceKey.mockResolvedValue({ reg_no: '59183', key: 'CWZMTD' })
+    render(<KeyGenerator />)
+
+    const button = await screen.findByRole('button', { name: 'Get Key' })
+    expect(button).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Reg. No.'), '59183')
+    await userEvent.click(button)
+
+    await waitFor(() => expect(screen.getByLabelText('Key')).toHaveValue('CWZMTD'))
+  })
+
   it('says it is not set up when the server has no key file', async () => {
     api.getKeyGeneratorAvailable.mockResolvedValue({ available: false })
     render(<KeyGenerator />)

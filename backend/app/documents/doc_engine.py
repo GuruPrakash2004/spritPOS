@@ -17,7 +17,7 @@ from .. import store
 DOCS = {
     "purchase_indent": {"name": "Purchase Indent",
                         "line": {"PIQTY": "qty", "PIRATE": "rate", "STKQTY": "qty", "NOOFCASES": "cases", "NOOFBOTTLES": "bottles", "MRP": "item.mrp"},
-                        "header": {}},
+                        "header": {"OTHAMT": "totals.other"}},
     "sales_return": {"name": "Sales Return",
                      "line": {"SRQTY": "qty", "SRRATE": "rate", "STKQTY": "qty", "LTRPERBOT": "item.litres_per_bottle"},
                      "header": {}},
@@ -101,7 +101,7 @@ def compute(kind: str, doc: dict) -> dict:
         return {"header": {}, "rows": [], "problems": []}
     every = (schema_meta.screen(doc_id) or {}).get("fields", [])
     lines = doc.get("lines") or []
-    rows = [{col: _source(src, line, doc) for col, src in spec["line"].items()} for line in lines]
+    rows = [{**(line.get("extras") or {}), **{col: _source(src, line, doc) for col, src in spec["line"].items()}} for line in lines]
     header = {**(doc.get("extras") or {}), **{col: _source(src, None, doc) for col, src in spec["header"].items()}}   # typed inputs, then what the designer added
     result = formulas.compute(every, header, rows, {"SVTSYSNAME": "WEB", "SVTUSERCODE": str(doc.get("added_by") or "")})
     plain = lambda v: float(v) if isinstance(v, Decimal) else v   # noqa: E731

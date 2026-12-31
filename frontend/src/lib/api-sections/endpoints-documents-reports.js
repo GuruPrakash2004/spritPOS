@@ -293,3 +293,8 @@ export const getRewriteStock = () => request('/tools/rewrite-stock?desktop=false
 export const getRewriteStockDesktopTab = (key, fresh = false) => request(`/tools/rewrite-stock/desktop/${encodeURIComponent(key)}${fresh ? '?fresh=true' : ''}`);
 /** Run rewrite stock. */
 export const runRewriteStock = () => request('/tools/rewrite-stock', { method: 'POST' });
+
+/** The shop's stock locations (Location Master). */
+export const getLocations = () => request('/masters/locations');
+/** The designer fields of a saved expense entry. */
+export const getExpenseExtras = (docNo) => request(`/accounting/expense-extras${qs({ doc_no: docNo })}`);

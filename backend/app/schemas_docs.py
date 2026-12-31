@@ -16,12 +16,14 @@ class Line(BaseModel):
     cases: int = Field(0, ge=0, le=100_000)
     bottles: int = Field(0, ge=0, le=1_000_000)
     rate: float | None = Field(None, ge=0, description="Defaults to MRP (sales) or purchase rate (purchase)")
+    extras: dict[str, object] = Field(default_factory=dict, description="Line columns added in the Doc Designer")
 
 
 class PurchaseIndentIn(BaseModel):
     date: date_type
     supplier: str = "KSBCL"
     lines: list[Line] = Field(min_length=1, max_length=MAX_LINES)
+    other: float = Field(0, ge=-10_000_000, le=10_000_000, description="Other Amount (TrnHdrPI.OTHAMT)")
     remarks: str = Field("", max_length=500)
     extras: dict[str, object] = Field(default_factory=dict, description="Header columns the database / Doc Designer added")
 
@@ -38,6 +40,7 @@ class PurchaseBillIn(BaseModel):
     lines: list[Line] = Field([], max_length=MAX_LINES)
     tcs: float = Field(0, ge=0)
     cess: float = Field(0, ge=0)
+    other: float = Field(0, ge=-10_000_000, le=10_000_000, description="The desktop's Other Amount (OTHAMT), added to the total; may be negative")
     remarks: str = Field("", max_length=500)
     extras: dict[str, object] = Field(default_factory=dict, description="Header columns the database / Doc Designer added")
 
@@ -81,6 +84,8 @@ class SalesReturnIn(BaseModel):
     date: date_type
     against_invoice: str | None = None
     customer: str = "CASH"
+    counter: str | None = Field(None, description="Sales counter code (TrnHdrSR.SCID)")
+    salesperson: str | None = Field(None, description="Sales person (TrnHdrSR.SPID)")
     lines: list[Line] = Field(min_length=1, max_length=MAX_LINES)
     remarks: str = Field("", max_length=500)
     extras: dict[str, object] = Field(default_factory=dict, description="Header columns the database / Doc Designer added")
@@ -101,6 +106,7 @@ class ExpenseIn(BaseModel):
     date: date_type
     paid_from: Literal["CASH", "BANK"] = "CASH"
     lines: list[ExpenseLine] = Field(min_length=1, max_length=MAX_LINES)
+    extras: dict[str, object] = Field(default_factory=dict, description="Header columns the Doc Designer added")
 
 
 class StockDeductionIn(BaseModel):

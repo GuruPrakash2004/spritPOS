@@ -35,15 +35,16 @@ _EXPLICIT: dict[str, dict[str, str]] = {
 _EXPLICIT["company"] = {"name": "CompName", "email": "EMAIL", "address1": "Address1", "address2": "Address2", "address3": "Address3", "phone": "TELNO", "fax": "FAXNO", "mobile": "MOBNO", "website": "WEB",
                         "gstin": "GSTNO", "pan": "PANNO", "cin": "CINNO", "excise_phone": "PHNO", "ksbcl_code": "RTLCODE"}
 _EXPLICIT["sales-invoice"] = {"date": "SINVDate", "counter": "SCID", "customer": "CUSTID", "salesperson": "SPID",
-                              "payment_type": "SALTYP", "discount": "TOTDISCAMT"}
+                              "payment_type": "SALTYP", "discount": "TOTDISCAMT", "location": "LOCID", "currency": "CURID"}
 _EXPLICIT["purchase-bill"] = {"date": "PBDate", "supplier": "SUPPID", "supplier_inv_no": "SUPPINVNO", "supplier_inv_date": "SUPPINVDATE",
                               "supplier_inv_value": "SUPPINVVALUE", "purchase_type": "PURCHASETYPE", "remarks": "RMKS",
-                              "tcs": "TCSAMT", "cess": "TOTCESS"}
-_EXPLICIT["purchase-indent"] = {"date": "PIDate", "supplier": "SUPPID", "remarks": "RMKS"}
+                              "tcs": "TCSAMT", "cess": "TOTCESS", "other": "OTHAMT"}
+_EXPLICIT["purchase-indent"] = {"date": "PIDate", "supplier": "SUPPID", "remarks": "RMKS", "other": "OTHAMT"}
 _EXPLICIT["sales-return"] = {"date": "SRDate"}
 _EXPLICIT["stock-deduction"] = {"date": "STKDEDDate"}
 DOC_PATHS = {"trnhdrsinv": "sales-invoice", "trnhdrpb": "purchase-bill", "trnhdrpi": "purchase-indent",
-             "trnhdrsr": "sales-return", "trnhdrstkded": "stock-deduction"}   # header table (lower case) -> document path
+             "trnhdrsr": "sales-return", "trnhdrstkded": "stock-deduction", "trnhdrexp": "expense", "trnhdrqtn": "quotation",
+             **{f"trnhdr{v}": f"voucher-{v}" for v in ("pmtvch", "rcptvch", "crdnt", "dbtnt", "cntvch", "jnrvch")}}   # header table (lower case) -> document path
 
 for _s in SPECS:   # the simple masters are described once in master_specs.py
     _EXPLICIT[_s["path"]] = {"code": _s["code"], "name": _s["name"], **{f: c for f, c, _kind in _s["extras"]}}

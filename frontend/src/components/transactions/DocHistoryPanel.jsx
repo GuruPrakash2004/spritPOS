@@ -117,7 +117,8 @@ export default function WithHistory({ kind, title, children, onNew, options = []
 
 
   // Only the recent documents are fetched (at least the last FETCH_DAYS, or the days chosen in the panel if more), not every document ever made.
-  const fetchDays = Math.max(days, FETCH_DAYS);   // typing days below FETCH_DAYS does not reload
+  // Purchase Indent and Sales Return are few and their record buttons walk them, so a year of them is read.
+  const fetchDays = Math.max(days, navigate && kind !== 'purchase_bill' ? 365 : FETCH_DAYS);   // typing days below that does not reload
   const fetchDocs = useCallback(() => listDocuments(kind, { from_date: isoDaysAgo(fetchDays) })
     .then(list => { setDocs(list); setError(''); })
     .catch(e => setError(errorText(e))), [kind, fetchDays]);
@@ -166,6 +167,8 @@ export default function WithHistory({ kind, title, children, onNew, options = []
     label: walk.length ? (at >= 0 ? `${at + 1} / ${walk.length}` : `${walk.length} bills`) : '',
   } : undefined;
   const moduleName = MODULES[kind] ?? title;
+  // Purchase Bill and Purchase Indent have the exe's Print button for the document on screen; Purchase Bill also its Options → PB Print.
+  const printShown = ['purchase_bill', 'purchase_indent'].includes(kind) ? () => (viewNo ? setPrintNo(viewNo) : toast.error('Open a saved document from the List first.')) : undefined;
   const found = walk.find(d => d.doc_no === viewNo);
   const viewDoc = found && full?.doc_no === viewNo ? { ...found, ...full } : found;
   // The bill on a screen that shows it itself follows the list: a cancel or an edit made elsewhere refreshes the picture.
@@ -193,10 +196,10 @@ export default function WithHistory({ kind, title, children, onNew, options = []
       listLabel="List"
       onEdit={onEdit && canDo(moduleName, 'edit') ? () => viewDoc && onEdit(viewDoc) : undefined} canEdit={!!viewDoc && !['CANCELLED', 'DELETED', 'HOLD'].includes(viewDoc.status)}
       noEditReason="Open a saved one from the List first (a cancelled one can't be edited)"
-      onDelete={kind === 'sales_invoice' ? () => setCancelNo(viewNo || '') : cancelable ? () => void cancelDocument(viewNo) : undefined} deleteLabel={CANCEL_LABELS[kind] ?? 'Cancel Bill'} canDelete={canDo(moduleName, 'delete') && !(cancelable && viewDoc && ['CANCELLED', 'DELETED'].includes(viewDoc.status))}
+      onDelete={kind === 'sales_invoice' ? () => setCancelNo(viewNo || '') : cancelable ? () => void cancelDocument(viewNo) : undefined} deleteLabel={printShown ? 'Delete' : CANCEL_LABELS[kind] ?? 'Cancel Bill'} onPrint={printShown} canDelete={canDo(moduleName, 'delete') && !(cancelable && viewDoc && ['CANCELLED', 'DELETED'].includes(viewDoc.status))}
       noDeleteReason={viewDoc && ['CANCELLED', 'DELETED'].includes(viewDoc.status) ? 'This one is already cancelled' : undefined}
       onList={() => setListOpen(true)} onAttach={attachOn ? () => setAttachOpen(true) : undefined} canAttach={!!viewNo} onClose={goHome}
-      options={[...options, { label: open ? 'Hide history' : 'Show history', onClick: toggle }]}
+      options={[...(kind === 'purchase_bill' ? [{ label: 'PB Print', onClick: printShown }] : []), ...options, { label: open ? 'Hide history' : 'Show history', onClick: toggle }]}
     />
   );
 

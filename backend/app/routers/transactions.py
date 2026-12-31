@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from .. import admin_audit, db, db_store, gsettings, security, sqlstore, store
 from ..integrations import sms
 from ..documents import doc_engine, doc_meta, doc_settings, invoice_numbers, schema_meta
-from ..billing import expense_db
+from ..billing import doc_extras, expense_db, line_extras
 from ..schemas import (
     CancelIn, ClosingStockIn, ExpenseIn, ExpenseOpeningIn, GenerateInvoiceIn, Line, PurchaseBillIn, PurchaseIndentIn, SalesInvoiceIn,
     SalesReturnIn, StockDeductionIn,
@@ -150,7 +150,7 @@ def _get(kind: str, doc_no: str) -> dict:
 # (quantities stay, e.g. the Dashboard counts indent bottles).
 COST_DOCS = {"purchase_indent", "purchase_bill", "stock_deduction"}
 LINE_MONEY = ("rate", "amount", "cgst", "sgst")
-TOTAL_MONEY = ("basic", "cgst", "sgst", "net", "tcs", "cess", "balance_vs_supplier_value")
+TOTAL_MONEY = ("basic", "cgst", "sgst", "net", "tcs", "cess", "other", "balance_vs_supplier_value")
 
 
 def _shown(kind: str, doc: dict, user: dict) -> dict:
@@ -160,7 +160,7 @@ def _shown(kind: str, doc: dict, user: dict) -> dict:
     return {
         **doc,
         "supplier_inv_value": None if "supplier_inv_value" in doc else doc.get("supplier_inv_value"),
-        "lines": [{**l, **{k: None for k in LINE_MONEY if k in l}} for l in doc.get("lines", [])],
+        "lines": [{**l, **{k: None for k in LINE_MONEY if k in l}, **line_extras.hidden_cost(kind, l)} for l in doc.get("lines", [])],
         "totals": {**doc.get("totals", {}), **{k: None for k in TOTAL_MONEY if k in doc.get("totals", {})}},
     }
 
@@ -173,7 +173,7 @@ def _listing(kind: str, tag: str):
         """List docs."""
         if kind == "sales_invoice":
             db_store.refresh_recent_sales()   # bills made on other PCs since start-up
-        docs = [_shown(kind, d, current_user) for d in store.DOCS[kind].values()
+        docs = [_shown(kind, d, current_user) for d in line_extras.filled(kind, store.DOCS[kind].values())
                 if (not from_date or d["date"] >= from_date.isoformat()) and (not to_date or d["date"] <= to_date.isoformat())
                 and (not status or d.get("status") == status)]
         # The documents are plain dicts already: FastAPI's jsonable_encoder walking every value took ~90% of the time on a few hundred bills.
@@ -182,7 +182,7 @@ def _listing(kind: str, tag: str):
     @router.get(f"/{kind.replace('_', '-')}/{{doc_no:path}}", tags=[tag], name=f"Get {tag}")
     def get_doc(doc_no: str, current_user: dict = Depends(get_current_user)):
         """Get doc."""
-        return _shown(kind, _get(kind, doc_no), current_user)
+        return _shown(kind, line_extras.filled(kind, [_get(kind, doc_no)])[0], current_user)
 
 
 # ---------- Purchase Indent (does not affect stock) ----------
@@ -203,10 +203,10 @@ def create_indent_doc(body: PurchaseIndentIn, doc_no: str | None = None, base: d
         raise HTTPException(422, f"Unknown supplier '{body.supplier}'")
     security.check_authorised("suppliers", sup["code"], "Supplier")
     body.supplier = sup["code"]
-    lines, tot = _price_lines(body.lines, "purchase_rate", with_gst=False)
+    lines, tot = line_extras.attach("purchase_indent", body.lines, _price_lines(body.lines, "purchase_rate", with_gst=False), base=base)
     doc_no = doc_no or store.next_doc_no("purchase_indent", doc_settings.prefix("purchase_indent"))
     store.DOCS["purchase_indent"][doc_no] = {"doc_no": doc_no, "date": body.date.isoformat(), "supplier": body.supplier,
-                                             "lines": lines, "totals": tot, "remarks": body.remarks, "extras": body.extras}
+                                             "lines": lines, "totals": doc_extras.add_other(tot, body.other), "remarks": body.remarks, "extras": body.extras}
     admin_audit.record("Purchase Indent", "Edited" if base else "Added", doc_no, "", f"supplier {body.supplier}",
                        admin_audit.doc_items(store.DOCS["purchase_indent"][doc_no], "Added"))
     return store.DOCS["purchase_indent"][doc_no]
@@ -280,9 +280,9 @@ def _build_purchase_bill(body: PurchaseBillIn, doc_no: str | None = None, base: 
     body.supplier = sup["code"]
     if not opening:
         doc_settings.check_lines("purchase_bill", src, body.date)
-    lines, tot = _price_lines(src, "purchase_rate", with_gst=not opening, kind="purchase_bill")
-    tot["tcs"], tot["cess"] = body.tcs, body.cess
-    tot["net"] = round(tot["net"] + body.tcs + body.cess, 2)
+    lines, tot = line_extras.attach("purchase_bill", src, _price_lines(src, "purchase_rate", with_gst=not opening, kind="purchase_bill"), base=base)
+    tot["tcs"], tot["cess"], tot["other"] = body.tcs, body.cess, body.other
+    tot["net"] = round(tot["net"] + body.tcs + body.cess + body.other, 2)
     tot["balance_vs_supplier_value"] = round(body.supplier_inv_value - tot["net"], 2)
     doc_no = doc_no or store.next_doc_no("purchase_bill", doc_settings.prefix("purchase_bill"))
     sign = -1 if body.purchase_type == "Purchase Return" else 1
@@ -477,7 +477,7 @@ def _create_split_bills(body: SalesInvoiceIn, parts: list, current_user: dict) -
     try:
         for n, part in enumerate(parts):
             sub = body.model_copy(update={
-                "lines": [Line(item_code=c, bottles=q, rate=r) for c, q, r in part],
+                "lines": [Line(item_code=c, bottles=q, rate=r, extras=next((x.extras for x in body.lines if x.item_code == c), {})) for c, q, r in part],
                 "discount": body.discount if n == 0 else 0, "redeem_points": body.redeem_points if n == 0 else 0,
                 "denominations": body.denominations if n == 0 else [], "collected": body.collected if n == 0 and len(parts) == 1 else None,
             })
@@ -508,7 +508,7 @@ def _build_sales_invoice(body: SalesInvoiceIn, current_user: dict, doc_no: str |
         raise HTTPException(422, f"Unknown customer '{body.customer}'")
     security.check_authorised("customers", cust["code"], "Customer")
     body.customer = cust["code"]
-    lines, tot = _price_lines(body.lines, "mrp", with_gst=True, kind="sales_invoice")
+    lines, tot = line_extras.attach("sales_invoice", body.lines, _price_lines(body.lines, "mrp", with_gst=True, kind="sales_invoice"), body.hold, base)
     if not body.hold:
         if not gsettings.yes("AllowNegative"):   # the desktop's AllowNegative setting: Y sells below zero stock
             _check_stock(lines)
@@ -719,7 +719,7 @@ def _build_sales_return(body: SalesReturnIn, doc_no: str | None = None, base: di
     doc_settings.check_lines("sales_return", body.lines, body.date)
     if body.customer:
         security.check_authorised("customers", body.customer, "Customer")
-    lines, tot = _price_lines(body.lines, "mrp", with_gst=True)
+    lines, tot = line_extras.attach("sales_return", body.lines, _price_lines(body.lines, "mrp", with_gst=True), base=base)
     if body.against_invoice:
         inv = _get("sales_invoice", body.against_invoice)
         if inv["status"] != "SAVED":
@@ -802,7 +802,7 @@ def _build_stock_deduction(body: StockDeductionIn, doc_no: str | None = None, ba
     gsettings.check_not_frozen(body.date, "This stock deduction")
     _doc_extras("TrnHdrSTKDED", body)
     doc_settings.check_lines("stock_deduction", body.lines, body.date)
-    lines, tot = _price_lines(body.lines, "purchase_rate", with_gst=False)
+    lines, tot = line_extras.attach("stock_deduction", body.lines, _price_lines(body.lines, "purchase_rate", with_gst=False), base=base)
     _check_stock(lines)
     doc_no = doc_no or store.next_doc_no("stock_deduction", doc_settings.prefix("stock_deduction"))
     for l in lines:

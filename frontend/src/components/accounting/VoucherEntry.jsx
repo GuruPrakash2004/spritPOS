@@ -17,6 +17,9 @@ import { goHome } from '../../lib/nav';
 import { canDo, cancelVoucher, errorText, getAccountingLedgers, getVoucher, listVouchers, saveVoucher, todayIso, updateVoucher } from '../../lib/api';
 import { field, label, money, pageHeader, pageSub, pageTitle, panel, primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
 import DateInput from '../common/DateInput';
+import BillExtras from '../transactions/BillExtras';
+import { useBillExtras } from '../transactions/useBillExtras';
+import { useCaptions } from '../../hooks/useCaptions';
 
 /** Blank. */
 const blank = (side = 'Dr') => ({ ledger_id: '', side, amount: '' });
@@ -29,6 +32,9 @@ const HINT = {
   'credit-note': 'A credit note raised on a party.', 'debit-note': 'A debit note raised on a party.',
   contra: 'Move money between cash and bank accounts.', journal: 'Adjust accounts without cash: debits must equal credits.',
 };
+
+// Each voucher's header table, for the fields the Doc Designer has beyond the boxes drawn here.
+const TABLE = { payment: 'PMTVCH', receipt: 'RCPTVCH', 'credit-note': 'CRDNT', 'debit-note': 'DBTNT', contra: 'CNTVCH', journal: 'JNRVCH' };
 
 /** Renders the voucher entry component. */
 export default function VoucherEntry({ kind, title }) {
@@ -46,6 +52,8 @@ export default function VoucherEntry({ kind, title }) {
   const [listOpen, setListOpen] = useState(false);   // the bar's List window
   const [all, setAll] = useState(null);   // the last year, for the List window
   const { confirm, dialog } = useConfirm();
+  const extras = useBillExtras(`TrnHdr${TABLE[kind]}`, 'v');
+  const cap = useCaptions(`TrnHdr${TABLE[kind]}`);
 
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 3000); return () => clearTimeout(t); } }, [toast]);
   useEffect(() => { getAccountingLedgers().then(setLedgers).catch(e => setProblem(errorText(e))); }, []);
@@ -74,8 +82,10 @@ export default function VoucherEntry({ kind, title }) {
     if (lines.some(l => (l.ledger_id && !(Number(l.amount) > 0)) || (!l.ledger_id && Number(l.amount) > 0))) return setProblem('Every line needs a ledger and an amount above zero.');
     if (filled.length < 2 || !totals.dr || !totals.cr) return setProblem('Enter at least one debit and one credit.');
     if (totals.dr !== totals.cr) return setProblem('Debit and Credit totals are NOT matching!');
+    if (!extras.check()) return setProblem('Fill the additional details marked in red.');
     setProblem('');
     const body = {
+      ...(extras.fields.length ? { extras: extras.body() } : {}),
       date, narration, lines: filled.map(l => ({ ledger_id: Number(l.ledger_id), side: l.side, amount: Number(l.amount) })),
       ...(HAS_CHEQUE.has(kind) && chequeNo ? { cheque_no: chequeNo, cheque_date: chequeDate || null } : {}),
     };
@@ -87,11 +97,12 @@ export default function VoucherEntry({ kind, title }) {
     }).catch(e => setProblem(errorText(e)));
   };
   /** Reset form. */
-  const resetForm = () => { setEditing(null); setDate(todayIso()); setLines([blank('Dr'), blank('Cr')]); setNarration(''); setChequeNo(''); setChequeDate(''); setProblem(''); };
+  const resetForm = () => { setEditing(null); setDate(todayIso()); setLines([blank('Dr'), blank('Cr')]); setNarration(''); setChequeNo(''); setChequeDate(''); setProblem(''); extras.refresh(); };
   /** Start edit. */
   const startEdit = (v) => {   // load a saved voucher into the form; saving then rewrites it (the number stays)
     setEditing({ id: v.id, doc_no: v.doc_no }); setDate(v.date); setNarration(v.narration || ''); setChequeNo(v.cheque_no || ''); setChequeDate(v.cheque_date || '');
     setLines(v.lines.map(l => ({ ledger_id: String(l.ledger_id), side: l.side, amount: String(l.amount) }))); setProblem('');
+    extras.load(v.extras);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   /** Cancel doc. */
@@ -148,11 +159,12 @@ export default function VoucherEntry({ kind, title }) {
 
       <div className={`${panel} flex flex-wrap items-end gap-3 px-5 py-3`}>
         <div><label htmlFor="v-date" className={label}>Date<span className="ml-0.5 text-red-600" aria-hidden="true">*</span></label><DateInput id="v-date" value={date} onChange={e => setDate(e.target.value)} className={`${field} tabular-nums`} /></div>
-        <div className="min-w-60 flex-1"><label htmlFor="v-narr" className={label}>Narration</label><input id="v-narr" value={narration} maxLength={250} onChange={e => setNarration(e.target.value)} className={`${field} w-full`} /></div>
+        <div className="min-w-60 flex-1"><label htmlFor="v-narr" className={label}>{cap('NARR', 'Narration')}</label><input id="v-narr" value={narration} maxLength={250} onChange={e => setNarration(e.target.value)} className={`${field} w-full`} /></div>
         {HAS_CHEQUE.has(kind) && (<>
           <div><label htmlFor="v-chq" className={label}>Cheque No</label><input id="v-chq" value={chequeNo} maxLength={10} onChange={e => setChequeNo(e.target.value)} className={`${field} w-32`} /></div>
           <div><label htmlFor="v-chqd" className={label}>Cheque Date</label><DateInput id="v-chqd" value={chequeDate} onChange={e => setChequeDate(e.target.value)} className={`${field} tabular-nums`} /></div>
         </>)}
+        <BillExtras bill={extras} idPrefix="v" />
       </div>
 
       <div className={`${panel} overflow-auto`}>

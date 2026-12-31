@@ -76,7 +76,7 @@ describe('WithHistory', () => {
     await userEvent.click(screen.getByText('26/S-0000001'))
     await userEvent.click(screen.getByRole('button', { name: 'Open Selected' }))
     expect(await screen.findByText('KF500')).toBeInTheDocument()   // the document's line
-    expect(screen.getByRole('button', { name: /Print/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Print/ })).toHaveLength(2)   // the viewer's, and the bar's on Purchase Bill
   })
 
   it('has no First / Previous / Search / Next / Last record buttons on any document screen', () => {

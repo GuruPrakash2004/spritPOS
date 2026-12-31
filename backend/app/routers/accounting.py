@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from ..billing import accounting
+from ..billing import accounting, expense_db
 from .auth import can_use, get_current_user, has_right
 
 router = APIRouter(prefix="/accounting", tags=["Accounting"])
@@ -24,6 +24,7 @@ class VoucherIn(BaseModel):
     cheque_no: str = Field("", max_length=10)
     cheque_date: date | None = None
     lines: list[VoucherLine] = Field(min_length=2, max_length=200)
+    extras: dict[str, object] = Field(default_factory=dict, description="Header columns the Doc Designer added")
 
 
 def _title(kind: str) -> str:
@@ -84,6 +85,13 @@ def _require(user: dict, module: str) -> None:
     """Require."""
     if not can_use(user, module):
         raise HTTPException(403, f"Your role ({user.get('role')}) is not allowed to use {module}")
+
+
+@router.get("/expense-extras")
+def expense_extras(doc_no: str, user: dict = Depends(get_current_user)):
+    """The designer fields of one saved expense entry, for editing it."""
+    _require(user, "Expense Entry")
+    return expense_db.saved_extras(doc_no)
 
 
 @router.get("/general-ledger")

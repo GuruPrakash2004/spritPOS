@@ -78,7 +78,7 @@ const SHORTCUT_GROUPS = [
     icon: FileText,
     shortcuts: [
       { keys: ['⌘', 'S'], description: 'Save the record, entry or bill' },
-      { keys: ['F10'], description: 'Save & print (stock entries and purchase bill)' },
+      { keys: ['F10'], description: 'Save & print (Stock Deduction)' },
       { keys: ['F4'], description: 'Purchase bill: add item (liquor list; F12 adds)' },
       { keys: ['Alt', 'X'], description: 'Purchase bill: cancel the bill' },
       { keys: ['Enter'], description: 'Next field (entries) / save (masters)' },

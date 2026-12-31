@@ -1,8 +1,9 @@
 ﻿<#
     Install-vLQMS.ps1 - one-click installer / updater for the e-vLQMS ERP backend (Windows service) on a PC or server.
 
-    Menu (double-click Install-vLQMS.cmd):  1 Install / Repair   2 Update   3 Status   4 Uninstall
-                                            5 Stop service and print bridge, copy the new files, restart
+    Menu (double-click Install-vLQMS.cmd):  1 Install / Repair   2 Stop all, then start again
+                                            3 Update (stop all, copy the new files, start all)   4 Uninstall   5 Status
+    Modes: Install, Restart, StopForUpdate (menu 3), Update (files already copied), Uninstall, Status.
     StopForUpdate: stops the service (NSSM) and every app process, including the print bridge (RptBridge.exe), waits for
     the new files to be copied into the app folder and Enter, then runs Update (which starts the service again).
     Unattended:  -Mode Install -AppPath C:\vLQMS -Port 8001 -Unattended [-DbServer .. -DbName .. -DbUser .. (password: -DbPassword or env VLQMS_DB_PASSWORD)]
@@ -14,7 +15,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu', 'Install', 'Update', 'Status', 'Uninstall', 'StopForUpdate')][string]$Mode = 'Menu',
+    [ValidateSet('Menu', 'Install', 'Update', 'Status', 'Uninstall', 'StopForUpdate', 'Restart')][string]$Mode = 'Menu',
     [string]$AppPath,
     [int]$Port = 0,
     [string]$ServiceName = 'vLQMS',
@@ -363,8 +364,8 @@ function Get-Installer([string]$file, [string[]]$urls, [string]$sha, [string]$pu
     $path = Join-Path $dir $file
     if (-not (Test-Path -LiteralPath $path)) {
         if ($script:DryRun) { Step DRY "Download $file" 'would be downloaded and verified'; return $null }
-        if ($script:Offline) { Stop-Install "Installer $file" "not found in $dir (offline mode)" "Copy $file into deploy\installers on a PC with internet access." }
-        if (-not (Download-File $urls $path)) { Stop-Install "Download $file" 'could not download it' 'Check the internet / proxy, or copy the file into deploy\installers and run again.' }
+        if ($script:Offline) { Stop-Install "Installer $file" "not found in $dir (offline mode)" "Copy $file into deployment\installers on a PC with internet access." }
+        if (-not (Download-File $urls $path)) { Stop-Install "Download $file" 'could not download it' 'Check the internet / proxy, or copy the file into deployment\installers and run again.' }
     }
     if ($sha) {
         $h = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
@@ -402,7 +403,7 @@ function Ensure-Python {
     $f = Get-Installer $script:PY_FILE $script:PY_URLS $script:PY_SHA 'Python Software Foundation'
     if (Change 'Install Python 3.12.10 for all users') {
         $r = Invoke-Proc $f @('/quiet', 'InstallAllUsers=1', 'PrependPath=1', 'Include_test=0', 'Shortcuts=0') -TimeoutSec 1200 -Dots
-        if ($r.ExitCode -ne 0 -and $r.ExitCode -ne 3010) { Stop-Install 'Install Python' ("installer exit code $($r.ExitCode)") 'Run the installer in deploy\installers by hand to see its message; Windows 8.1 / 2012 R2 needs the latest Windows updates.' }
+        if ($r.ExitCode -ne 0 -and $r.ExitCode -ne 3010) { Stop-Install 'Install Python' ("installer exit code $($r.ExitCode)") 'Run the installer in deployment\installers by hand to see its message; Windows 8.1 / 2012 R2 needs the latest Windows updates.' }
         Refresh-Path
         $py = Get-MachinePython
         if (-not $py) { Stop-Install 'Install Python' 'installed, but the all-users Python 3.12 was not found' 'Restart the PC and run the installer again.' }
@@ -706,7 +707,7 @@ function Ensure-Packages {
     Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
     if ($r.ExitCode -ne 0) {
         Say (Last-Lines ($r.Out + "`r`n" + $r.Err) 15) 'Yellow'
-        Stop-Install 'pip install' "exit code $($r.ExitCode)" 'No internet or proxy block? Use -Offline with wheels in deploy\wheels. A package without a Windows wheel needs the same Python version as the wheels.'
+        Stop-Install 'pip install' "exit code $($r.ExitCode)" 'No internet or proxy block? Use -Offline with wheels in deployment\wheels. A package without a Windows wheel needs the same Python version as the wheels.'
     }
     $c = Test-Imports
     if ($c.ExitCode -ne 0) { Stop-Install 'Package import check' (Last-Lines ($c.Out + $c.Err) 5) 'Delete backend\.venv and run Install again.' }
@@ -720,7 +721,11 @@ function Test-AppImport {
     $r = Invoke-Proc $script:VenvPy @('-c', "import sys;sys.path.insert(0,'.');import app.main") -WorkDir $script:Backend -TimeoutSec 180 -EnvVars @{ VLQMS_KEYS_IN_MEMORY = '1'; PYTHONUTF8 = '1' }
     if ($r.ExitCode -ne 0) {
         Say (Last-Lines ($r.Out + "`r`n" + $r.Err) 15) 'Yellow'
-        Stop-Install 'Application import check' "app.main did not import (exit $($r.ExitCode))" 'See the lines above: a missing package or a damaged copy of backend\app.'
+        $hint = 'See the lines above: a missing package or a damaged copy of backend\app.'
+        if (($r.Out + $r.Err) -match "No module named '([^'.]+)" -and $Matches[1] -ne 'app') {
+            $hint = "The Python package '$($Matches[1])' is not installed. backend\requirements.txt here is probably older than backend\app: copy it (or the whole new zip) over this folder and run this again."
+        }
+        Stop-Install 'Application import check' "app.main did not import (exit $($r.ExitCode))" $hint
     }
     Step OK 'Application import check' 'app.main loads'
 }
@@ -1229,18 +1234,33 @@ function Do-StopForUpdate {
     Do-Install $true
 }
 
+function Do-Restart {
+    # Stop the service, the print bridge and every process using the app folder, then start the service again.
+    Test-OS
+    Resolve-Installed
+    if (-not (Get-Svc)) { Stop-Install 'Restart' "service $($script:SvcName) is not installed here" 'Use Install / Repair first.' }
+    if ($Port -gt 0) { $script:PortNo = $Port } else { $script:PortNo = [int]$script:Settings['Port'] }
+    if ($script:PortNo -le 0) { $script:PortNo = 8001 }
+    Resolve-AppFolder
+    Stop-AppService
+    Stop-AppProcesses
+    if (-not $script:DryRun) { Step DONE 'Stopped' 'service and print bridge are not running' }
+    if (-not $script:Unattended) { $null = Read-Host 'Press Enter to start them again' }
+    [void](Verify-Running)
+}
+
 function Show-Menu {
     Write-Host ''
     Write-Host '  e-vLQMS ERP  -  installer' -ForegroundColor Cyan
     Write-Host '  ---------------------------------'
-    Write-Host '   1  Install / Repair'
-    Write-Host '   2  Update (after copying a new package over this folder)'
-    Write-Host '   3  Status'
-    Write-Host '   4  Uninstall (keeps files, .env, logs)'
-    Write-Host '   5  Stop service and print bridge, copy the new files, restart'
+    Write-Host '   1  Install / Repair                  (first time on a PC, or when something is wrong)'
+    Write-Host '   2  Stop all services, then start them again'
+    Write-Host '   3  Update                            (stop all, copy the new files, start all)'
+    Write-Host '   4  Uninstall                         (keeps files, .env, logs)'
+    Write-Host '   5  Check status'
     Write-Host '   0  Exit'
-    $c = Read-Host '  Choose'
-    switch ($c.Trim()) { '1' { return 'Install' } '2' { return 'Update' } '3' { return 'Status' } '4' { return 'Uninstall' } '5' { return 'StopForUpdate' } default { return 'Exit' } }
+    $c = Read-Host '  Type a number and press Enter'
+    switch ($c.Trim()) { '1' { return 'Install' } '2' { return 'Restart' } '3' { return 'StopForUpdate' } '4' { return 'Uninstall' } '5' { return 'Status' } default { return 'Exit' } }
 }
 
 # ===================================================================================================================
@@ -1290,6 +1310,7 @@ try {
         'Status' { Do-Status }
         'Uninstall' { Do-Uninstall }
         'StopForUpdate' { Do-StopForUpdate }
+        'Restart' { Do-Restart }
     }
 } catch {
     $exit = 1

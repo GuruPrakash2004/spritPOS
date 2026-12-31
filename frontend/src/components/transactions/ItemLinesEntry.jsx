@@ -20,6 +20,9 @@ import WithHistory from './DocHistoryPanel';
 import DocFieldsPanel from '../docs/DocFieldsPanel';
 import { useDocHeader } from '../docs/useDocHeader';
 import { useColumnTone } from '../../hooks/useColumnTone';
+import { useCaptions } from '../../hooks/useCaptions';
+import { LineExtraCells, LineExtraHeads } from './LineExtraCells';
+import { lineBody, lineFields, lineProblem, workedLines } from '../../lib/lineExtras';
 import { useScreenFields } from '../../hooks/useScreenFields';
 import { downloadDocTemplate, readDocLines } from '../../lib/docExcel';
 import { GRID_OUTLINE, useResizableTable } from '../../hooks/useResizableTable';
@@ -96,9 +99,18 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
   const docLines = filled.map(l => ({ item_code: l.item_code, qty: qty(l), rate: l.rate, cases: l.cases, bottles: l.bottles }));
   const { ref: tableRef, onMouseDown: gridDown, onDoubleClick: gridDouble } = useResizableTable(`lines-${kind}`);   // stretchable columns, remembered on this computer
   const tone = useColumnTone(HEADER_TABLE[kind] ?? '');
+  const cap = useCaptions(HEADER_TABLE[kind]);
   const cols = DETAIL[kind] ?? {};
   const doc = useDocHeader(HEADER_TABLE[kind] ?? '', { skip: OWN[kind] ?? [], lines: docLines, itemOf: code => byCode.get(code), idPrefix: 'ile' });
   const total = filled.reduce((acc, l) => acc + qty(l) * l.rate, 0);
+  // Columns the designer added to the document's lines: drawn after the grid's own, saved with each line.
+  const added = lineFields(doc.screen);
+  const worked = workedLines(doc.screen, lines.map(l => ({ ...l, qty: qty(l) })), l => byCode.get(l.item_code));
+  /** The request body: the screen's own, the designer's header fields and each line's added columns. */
+  const requestBody = () => {
+    const own = buildBody(filled);
+    return { ...own, ...doc.body(), lines: own.lines.map((l, i) => ({ ...l, ...lineBody(added, filled[i]) })) };
+  };
 
   // Import from Excel / Excel Template: shown when the Doc Designer's Allow Import/Export is on for this document (frmTrnPBM.svtImport, svtTemplate).
   const importOn = Boolean(useScreenFields(`table:${HEADER_TABLE[kind] ?? ''}`).screen?.flags?.allow_import_export);
@@ -141,7 +153,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
     if (filled.length && !(await confirm(`Open ${saved.doc_no} for editing? What is on the screen is cleared.`))) return;
     const missing = (saved.lines ?? []).find(l => !byCode.has(l.item_code));
     if (missing) return setToast({ kind: 'error', text: `${saved.doc_no} has an item (${missing.item_code}) that is no longer an active item, so it can't be edited here.` });
-    setLines((saved.lines ?? []).map(l => ({ item_code: l.item_code, cases: l.cases ?? 0, bottles: l.bottles ?? l.qty, rate: l.rate ?? 0 })));
+    setLines((saved.lines ?? []).map(l => ({ item_code: l.item_code, cases: l.cases ?? 0, bottles: l.bottles ?? l.qty, rate: l.rate ?? 0, extras: l.extras })));
     onEditLoad?.(saved);
     setEditing({ no: saved.doc_no, date: saved.date });
     setToast({ kind: 'ok', text: `Editing ${title} ${saved.doc_no}. Save updates it.` });
@@ -158,10 +170,12 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
   const save = async (andPrint = false) => {
     if (!filled.length) return setToast({ kind: 'error', text: 'Add at least one item.' });
     if (filled.some(l => qty(l) <= 0)) return setToast({ kind: 'error', text: 'Every item needs cases or bottles.' });
+    const wrongLine = lineProblem(added, filled);
+    if (wrongLine) return setToast({ kind: 'error', text: wrongLine });
     if (!doc.check()) return setToast({ kind: 'error', text: 'Fill the additional details marked in red.' });
     if (editing) {   // a saved document changed in place: same number
       if (!(await toastStore.defer('ok', `${title} ${editing.no} (${filled.length} items) will be updated when this closes.`, 'Update cancelled. Nothing was changed.'))) return;
-      updateDocument(`${endpoint}/${editing.no}`, { ...buildBody(filled), ...doc.body(), date: editing.date }).then(saved => {
+      updateDocument(`${endpoint}/${editing.no}`, { ...requestBody(), date: editing.date }).then(saved => {
         setToast({ kind: 'ok', text: `${title} ${saved.doc_no} updated — ${saved.totals.qty} bottles.` });
         if (andPrint) setPrintDocNo(saved.doc_no);
         newDocument();
@@ -170,7 +184,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
       return;
     }
     if (!(await toastStore.defer('ok', `${title} with ${filled.length} items will be saved when this closes.`, 'Save cancelled. Nothing was changed.'))) return;
-    saveStockDocument(endpoint, { ...buildBody(filled), ...doc.body() })
+    saveStockDocument(endpoint, requestBody())
       .then(saved => {
         setToast({ kind: 'ok', text: `${title} ${saved.doc_no} saved — ${saved.totals.qty} bottles.` });
         // The Doc Designer's default print option decides (Global Settings is the fallback).
@@ -223,8 +237,9 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
           <thead className={tableHead}>
             <tr>
               <th className="px-3 py-2">Sl</th><th className="px-3 py-2">Item</th><th className="px-3 py-2 text-right">QOH</th>
-              <th className="px-3 py-2 text-right">Cases</th><th className="px-3 py-2 text-right">Bottles</th><th className={cn('px-3 py-2 text-right', tone(cols.qty))}>Qty</th>
-              <th className={cn('px-3 py-2 text-right', tone(cols.rate))}>{rateLabel}</th><th className={cn('px-3 py-2 text-right', tone(cols.amount))}>Amount</th>
+              <th className="px-3 py-2 text-right">Cases</th><th className="px-3 py-2 text-right">Bottles</th><th className={cn('px-3 py-2 text-right', tone(cols.qty))}>{cap(cols.qty, 'Qty')}</th>
+              <th className={cn('px-3 py-2 text-right', tone(cols.rate))}>{cap(cols.rate, rateLabel)}</th><th className={cn('px-3 py-2 text-right', tone(cols.amount))}>{cap(cols.amount, 'Amount')}</th>
+              <LineExtraHeads fields={added} />
             </tr>
           </thead>
           <tbody ref={gridRef} className={`${tableBody} tabular-nums`}>
@@ -245,6 +260,7 @@ export default function ItemLinesEntry({ title, subtitle, endpoint, rateField, r
                   <td className="px-3 py-1.5 text-right font-bold">{l.item_code ? qty(l) : '—'}</td>
                   <td className="px-3 py-1.5 text-right"><input type="number" min={0} step="0.01" value={l.rate || ''} onChange={e => update(i, { rate: Math.max(0, Number(e.target.value) || 0) })} className={`${field} w-24 py-0.5 text-right`} aria-label={`Rate row ${i + 1}`} /></td>
                   <td className="px-3 py-1.5 text-right">{money(qty(l) * l.rate)}</td>
+                  <LineExtraCells fields={added} line={l} row={i} worked={worked[i]} onChange={(key, v) => update(i, { extras: { ...l.extras, [key]: v } })} />
                 </tr>
               );
             })}

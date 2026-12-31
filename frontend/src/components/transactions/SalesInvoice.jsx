@@ -36,9 +36,14 @@ import {  badge, field as baseField, fieldTone, ghostButton, iconButton, label a
 import Toast from '../common/Toast';
 import { toastStore } from '../common/toastStore';
 import BillExtras from './BillExtras';
-import DesignerHeader from './DesignerHeader';
+import SalesHeader from './SalesHeader';
+import SalesTotals from './SalesTotals';
+import { captionOf, captionedRows } from '../../lib/captions';
 import CustomerPicker from './CustomerPicker';
 import { useBillExtras } from './useBillExtras';
+import { GRID_COLS, GRID_DEFAULTS, GRID_KEEP } from './salesInvoiceConfig';
+import { LineExtraCells, LineExtraHeads } from './LineExtraCells';
+import { lineBody, lineFields, lineProblem, workedLines } from '../../lib/lineExtras';
 import { deleteSalesInvoice, errorText, getCustomers, getInvoiceKeys, getNextNumber, getPartyRecords, getSalesPersons, getSettingValues, listSalesInvoices, newIdempotencyKey, saveSalesInvoice, todayIso, updateSalesInvoice, } from '../../lib/api';
 import { CancelInvoiceDialog, HeldBillsDialog, ReprintDialog } from './SalesInvoiceDialogs';
 import { STOCK_ITEMS, lineName, litresPerBottle, loadStockItems, stockIndex, useStockItems } from '../../data/stockData';
@@ -91,19 +96,6 @@ const field = baseField;
 const payRow = 'flex items-center justify-between gap-3 py-1.5';
 const cellInput = 'w-full min-w-0 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-right tabular-nums hover:border-line-strong focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20';
 
-// The bill grid's columns in the desktop's order (id, caption, field-tone code, starting width in px). The user can drag
-// a header's right edge to resize; the widths are remembered on this computer (hooks/useGridWidths.js).
-const GRID_COLS = [
-  ['sl', 'Sl No', null, 64], ['item', 'Item', null, 240], ['qoh', 'QOH', null, 58], ['qty', 'Qty', 'SINVQTY', 70],
-  ['rate', 'MRP', 'SINVRATE', 84], ['discPct', 'Disc.%', 'DISCPER', 66], ['disc', 'Disc.Amt', 'DISCAMT', 80],
-  ['amount', 'Amount', 'SINVAMT', 92], ['total', 'Total Item Amt', null, 112], ['cgstPct', 'CGST%', 'CGSTPER', 70],
-  ['cgst', 'CGST Amt', 'CGSTAMT', 86], ['sgstPct', 'SGST%', 'SGSTPER', 70], ['sgst', 'SGST Amt', 'SGSTAMT', 86],
-  ['cessPct', 'Cess%', 'CESSPER', 66], ['cess', 'Cess Amt', 'CESSAMT', 80], ['compCess', 'Comp.Cess', 'COMPCESSAMT', 86],
-  ['itemAmt', 'Item Amt', 'ITEMAMT', 104],
-];
-const GRID_DEFAULTS = Object.fromEntries(GRID_COLS.map(([id, , , w]) => [id, w]));
-// Columns the bill can't work without (the designer may rename or reorder them, never hide them); Qty can't be locked either.
-const GRID_KEEP = new Set(['sl', 'item', 'qty', 'rate', 'lock:qty']);
 // What a column sorts by (the line's own figure); Sl No sorts as the order the items were added.
 const SORT_VALUE = {
   item: l => l.name, qoh: l => l.qoh, qty: l => l.qty, rate: l => l.rate, discPct: l => l.discPct, disc: discAmt, amount: gross,
@@ -213,6 +205,9 @@ export default function SalesInvoice({ setup, onClose }) {
   const cols = useMemo(() => applyGridDefinition(GRID_COLS, live.screen, GRID_KEEP), [live.screen]);   // the grid as the designer lays it out
   /** Col of. */
   const colOf = (id) => cols.find(c => c.id === id);
+  // Columns the designer added to the bill's lines (TrnDtlSINV): drawn after the grid's own, saved with each line.
+  const added = useMemo(() => lineFields(live.screen), [live.screen]);
+  const worked = workedLines(live.screen, lines.map(l => ({ ...l, ...STOCK_ITEMS[l.id], qty: l.qty, rate: l.rate, bottles: l.qty, cases: 0 })), l => ({ mrp: STOCK_ITEMS[l.id]?.rate, cgst_per: l.cgstPct, sgst_per: l.sgstPct }));
   // Select Columns (as the desktop's Column Extend): the clerk's own order and choice laid over the designer's grid; the columns the bill
   // can't work without always stay. Sort: click a header (ascending, descending, off); it only changes how the lines are shown.
   const [colPref, setColPref] = useState(readColsPref);
@@ -462,7 +457,7 @@ export default function SalesInvoice({ setup, onClose }) {
 
   useEffect(() => {
     if (!lines.length || editing) return;
-    try { localStorage.setItem(draftKey, JSON.stringify(lines.map(l => ({ code: STOCK_ITEMS[l.id]?.code, qty: l.qty, rate: l.rate })))); } catch { /* not kept */ }
+    try { localStorage.setItem(draftKey, JSON.stringify(lines.map(l => ({ code: STOCK_ITEMS[l.id]?.code, qty: l.qty, rate: l.rate, extras: l.extras })))); } catch { /* not kept */ }
   }, [lines, editing, draftKey]);
   /** Restore draft. */
   const restoreDraft = () => {
@@ -471,7 +466,7 @@ export default function SalesInvoice({ setup, onClose }) {
       const stock = stockIndex(d.code);
       if (stock !== -1) cur = addItem(stock, d.qty, cur);
     }
-    setLines(cur.map(l => { const d = draft.find(x => x.code === STOCK_ITEMS[l.id]?.code); return d ? { ...l, rate: d.rate } : l; }));
+    setLines(cur.map(l => { const d = draft.find(x => x.code === STOCK_ITEMS[l.id]?.code); return d ? { ...l, rate: d.rate, extras: d.extras } : l; }));
     setDraft(null);
     focusSearch();
   };
@@ -615,7 +610,7 @@ export default function SalesInvoice({ setup, onClose }) {
   const billBody = (hold) => ({
     date: editing?.date ?? todayIso(), counter: editing?.counter ?? setup.counter.code, customer: party || 'CASH', salesperson: salesPerson,
     payment_type: paymentType,
-    lines: lines.map(l => ({ item_code: STOCK_ITEMS[l.id].code, bottles: l.qty, rate: l.rate })),
+    lines: lines.map(l => ({ item_code: STOCK_ITEMS[l.id].code, bottles: l.qty, rate: l.rate, ...lineBody(added, l) })),
     discount: totals.disc + (Number(writeOff) || 0),
     redeem_points: totals.points,
     payment: { cash: totals.cash, card: totals.card, upi: totals.other, credit: 0 },
@@ -654,9 +649,9 @@ export default function SalesInvoice({ setup, onClose }) {
       setToast({ kind: 'ok', text: `The bill you were making was held as ${parked.doc_no} (${lines.length} items).` });
     }
     await deleteSalesInvoice(inv.doc_no);
-    const found = inv.lines.map(l => ({ stock: stockIndex(l.item_code), qty: l.qty, rate: l.rate }));
+    const found = inv.lines.map(l => ({ stock: stockIndex(l.item_code), qty: l.qty, rate: l.rate, extras: l.extras }));
     const missing = found.filter(l => l.stock === -1).length;
-    const recalled = found.filter(l => l.stock !== -1).map(l => ({ ...toLine(l.stock, l.qty), rate: l.rate }));
+    const recalled = found.filter(l => l.stock !== -1).map(l => ({ ...toLine(l.stock, l.qty), rate: l.rate, extras: l.extras }));
     saveKey.current = newIdempotencyKey();   // a recalled bill is a different bill
     setLines(recalled);
     extrasBill.load(inv.extras);
@@ -678,11 +673,12 @@ export default function SalesInvoice({ setup, onClose }) {
       const stock = stockIndex(l.item_code);
       if (stock === -1) return setToast({ kind: 'error', text: `${doc.doc_no} has an item (${l.item_code}) that is no longer in Item Master, so it can't be edited here.` });
       const was = merged.get(stock);
-      merged.set(stock, { stock, qty: (was?.qty ?? 0) + l.qty, rate: was?.rate ?? l.rate });
+      if (was && JSON.stringify(was.extras) !== JSON.stringify(l.extras)) return setToast({ kind: 'error', text: `${doc.doc_no} has ${l.item_code} on two lines with different details, so it can't be edited here.` });
+      merged.set(stock, { stock, qty: (was?.qty ?? 0) + l.qty, rate: was?.rate ?? l.rate, extras: was?.extras ?? l.extras });
     }
     const bonus = Object.fromEntries([...merged.values()].map(m => [m.stock, m.qty]));
     saveKey.current = newIdempotencyKey();
-    setLines([...merged.values()].map(m => ({ ...toLine(m.stock, m.qty), rate: m.rate, qoh: STOCK_ITEMS[m.stock].clQty + m.qty })));
+    setLines([...merged.values()].map(m => ({ ...toLine(m.stock, m.qty), rate: m.rate, extras: m.extras, qoh: STOCK_ITEMS[m.stock].clQty + m.qty })));
     setSelectedId(null);
     setEditQty(bonus);
     setEditing({ no: doc.doc_no, date: doc.date, counter: doc.counter && !/^\d+$/.test(String(doc.counter)) ? doc.counter : setup.counter.code });
@@ -721,6 +717,8 @@ export default function SalesInvoice({ setup, onClose }) {
     if (headDef('salesperson').required && !salesPerson) return setToast({ kind: 'error', text: `Choose the ${headDef('salesperson').label}.` });
     const overLimit = liqLimits.find(x => x.over);
     if (overLimit) return setToast({ kind: 'error', text: `${overLimit.label} quantity exceeds the limit of ${overLimit.limit} Ltr.` });
+    const wrongLine = lineProblem(added, lines);
+    if (wrongLine) return setToast({ kind: 'error', text: wrongLine });
     if (!extrasBill.check()) return setToast({ kind: 'error', text: 'Fill the additional details marked in red.' });
     // Waits for its popup (Cancel keeps the bill open). The bill is taken as it was when Save was pressed.
     const body = billBody(false);
@@ -793,10 +791,10 @@ export default function SalesInvoice({ setup, onClose }) {
     Escape: focusSearch,
   });
 
-  const totalRows = [
-    ['Basic amount', totals.basic], ['Discount', totals.disc], ['CGST', totals.cgst],
-    ['SGST', totals.sgst], ['Cess', totals.cess], ['Comp. cess', totals.compCess], ['Points redeemed', totals.points],
-  ];
+  const totalRows = captionedRows(live.screen, [
+    ['TOTBASICAMT', 'Basic amount', totals.basic], ['TOTDISCAMT', 'Discount', totals.disc], ['TOTCGSTAMT', 'CGST', totals.cgst], ['TOTSGSTAMT', 'SGST', totals.sgst],
+    ['TOTCESS', 'Cess', totals.cess], ['TOTCOMPCESS', 'Comp. cess', totals.compCess], ['POINTS', 'Points redeemed', totals.points], ['TOT', 'Total', totals.total],
+  ]);
 
   return (
     <WithHistory kind="sales_invoice" title="bills" onNew={resetBill} onEdit={doc => void loadForEdit(doc)} navigate>
@@ -883,7 +881,7 @@ export default function SalesInvoice({ setup, onClose }) {
 
             <div className={`${panel} flex min-h-[22rem] flex-col overflow-hidden xl:h-full xl:min-h-[22rem]`}>
               <div className="flex min-h-0 flex-1 cursor-grab flex-col overflow-auto active:cursor-grabbing" onMouseDown={panGrid}>
-                <table className={`${GRID_OUTLINE} table-fixed text-left text-xs`} style={{ width: shownCols.reduce((n, { id }) => n + widths[id], 0), minWidth: '100%' }}>
+                <table className={`${GRID_OUTLINE} table-fixed text-left text-xs`} style={{ width: shownCols.reduce((n, { id }) => n + widths[id], added.length * 110), minWidth: '100%' }}>
                   <thead className={tableHead}>
                     <tr>
                       {shownCols.map(({ id, caption, code }) => (
@@ -898,6 +896,7 @@ export default function SalesInvoice({ setup, onClose }) {
                             className="absolute inset-y-0 right-0 w-1.5 cursor-col-resize hover:bg-accent/40" />
                         </th>
                       ))}
+                      <LineExtraHeads fields={added} width={110} className="px-3 py-2.5" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line-soft tabular-nums">
@@ -928,6 +927,7 @@ export default function SalesInvoice({ setup, onClose }) {
                       return (
                         <tr key={line.id} onClick={e => { setSelectedId(line.id); if (!e.target.closest('input,button,select')) focusSearch(); }} aria-selected={selectedId === line.id} className={`cursor-pointer transition-colors ${selectedId === line.id ? 'bg-accent-soft' : 'hover:bg-subtle/70'}`}>
                           {shownCols.map(({ id }) => <Fragment key={id}>{cell[id]}</Fragment>)}
+                          <LineExtraCells fields={added} line={line} row={i} worked={worked[i]} onChange={(key, v) => setLines(cur => cur.map(x => (x.id === line.id ? { ...x, extras: { ...x.extras, [key]: v } } : x)))} />
                         </tr>
                       );
                     })}
@@ -982,14 +982,14 @@ export default function SalesInvoice({ setup, onClose }) {
                 <input type="number" min={0} max={customer.points} value={redeem} onChange={e => setRedeem(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); focusField('si-collected'); } }} placeholder="Redeem" className={`${field} w-24 py-1 text-right tabular-nums`} aria-label="Points to redeem" />
               </div>
             )}
-            <DesignerHeader screen={live.screen} bill={extrasBill} idPrefix="si" widgets={{ salesperson: !headDef('salesperson').hidden && <div className="min-w-0">
+            <SalesHeader screen={live.screen} bill={extrasBill} salesperson={!headDef('salesperson').hidden && <div className="min-w-0">
               <label htmlFor="si-salesperson" className={cn(labelClass, fieldTone(headDef('salesperson').required, headDef('salesperson').locked))}>{headDef('salesperson').label}{headDef('salesperson').required && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}</label>
               <select id="si-salesperson" value={salesPerson} disabled={headDef('salesperson').locked} onChange={e => setSalesPerson(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); focusSearch(); } }} className={`${field} h-8 py-1 text-xs`}>
                 {!salesPersons.length && <option value="">No sales persons (Sales Person Master)</option>}
                 {salesPersons.map(p => <option key={p}>{p}</option>)}
               </select>
-            </div> }} />
-            <BillExtras bill={extrasBill} screen={live.screen} idPrefix="si" />
+            </div>} />
+            <BillExtras bill={extrasBill} screen={live.screen} idPrefix="si" totalsInPanel />
           </div>
           </div>
 
@@ -1041,33 +1041,26 @@ export default function SalesInvoice({ setup, onClose }) {
             </div>
             <dl className="grid grid-cols-3 gap-2 tabular-nums">
               <div className="rounded-lg border border-line px-2 py-1.5">
-                <dt className="text-[11px] text-stone-500 dark:text-stone-400">Card</dt>
+                <dt className="text-[11px] text-stone-500 dark:text-stone-400">{captionOf(live.screen, 'CARDAMT', 'Card')}</dt>
                 <dd className="mt-0.5">{paymentType === 'SPLIT'
                   ? <input type="number" min={0} value={cardInput} onChange={e => setCardInput(e.target.value)} className={`${field} h-7 w-full py-0.5 text-right tabular-nums`} aria-label="Card amount" />
                   : <span className="font-medium text-stone-800 dark:text-stone-200">{money(totals.card)}</span>}</dd>
               </div>
               <div className="rounded-lg border border-line px-2 py-1.5">
-                <dt className="text-[11px] text-stone-500 dark:text-stone-400">UPI / other</dt>
+                <dt className="text-[11px] text-stone-500 dark:text-stone-400">{captionOf(live.screen, 'OTHPAYAMT', 'UPI / other')}</dt>
                 <dd className="mt-0.5">{paymentType === 'SPLIT'
                   ? <input type="number" min={0} value={otherPay} onChange={e => setOtherPay(e.target.value)} className={`${field} h-7 w-full py-0.5 text-right tabular-nums`} aria-label="Other pay amount" />
                   : <span className="font-medium text-stone-800 dark:text-stone-200">{money(totals.other)}</span>}</dd>
               </div>
               <div className="rounded-lg border border-line bg-subtle px-2 py-1.5">
-                <dt className="text-[11px] font-medium text-stone-700 dark:text-stone-200">Cash</dt>
+                <dt className="text-[11px] font-medium text-stone-700 dark:text-stone-200">{captionOf(live.screen, 'CASHAMT', 'Cash')}</dt>
                 <dd className="mt-0.5 font-semibold text-stone-900 dark:text-stone-50">{money(totals.cash)}</dd>
               </div>
             </dl>
             {/* The desktop's totals grid, always open so the amounts are seen without scrolling */}
-            <dl aria-label="Amount breakdown" className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg border border-line px-3 py-2 tabular-nums">
-              {[...totalRows, ['Total', totals.total]].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-2">
-                  <dt className={label === 'Total' ? 'font-medium text-stone-700 dark:text-stone-200' : 'text-stone-500 dark:text-stone-400'}>{label}</dt>
-                  <dd className={label === 'Total' ? 'font-semibold text-stone-900 dark:text-stone-50' : value ? 'text-stone-800 dark:text-stone-200' : 'text-stone-400'}>{money(value)}</dd>
-                </div>
-              ))}
-            </dl>
+            <SalesTotals rows={totalRows} screen={live.screen} bill={extrasBill} />
             <div className={payRow}>
-              <label htmlFor="si-writeoff" className="whitespace-nowrap text-stone-500 dark:text-stone-400">Write-off</label>
+              <label htmlFor="si-writeoff" className="whitespace-nowrap text-stone-500 dark:text-stone-400">{captionOf(live.screen, 'WRITEOFFAMT', 'Write-off')}</label>
               <input id="si-writeoff" type="number" min={0} disabled={!lines.length} value={writeOff} onFocus={e => e.target.select()} onChange={e => setWriteOff(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); focusField('si-collected'); } }} className={`${field} w-28 py-1 text-right tabular-nums`} />
             </div>
           </div>

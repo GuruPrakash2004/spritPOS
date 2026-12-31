@@ -88,6 +88,24 @@ describe('toastStore.defer', () => {
     expect(toastStore.getSnapshot()[0].duration).toBe(TOAST_DURATION_MS)
   })
 
+  it('keeps counting down with the mouse over it', async () => {
+    noMotion()
+    vi.useFakeTimers()
+    let done
+    toastStore.defer('backup', 'Backup starts when this closes').then(v => { done = v })
+    toastStore.setPaused(toastStore.getSnapshot()[0].id, true)
+    await vi.advanceTimersByTimeAsync(TOAST_FAST_MS + 700)
+    expect(done).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it('still pauses a plain message on hover', () => {
+    noMotion()
+    toastStore.add('ok', 'Item saved')
+    toastStore.setPaused(toastStore.getSnapshot()[0].id, true)
+    expect(toastStore.getSnapshot()[0].paused).toBe(true)
+  })
+
   it('runs once on a double-click', async () => {
     noMotion()
     const first = toastStore.defer('backup', 'Backup starts when this closes')

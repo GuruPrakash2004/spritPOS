@@ -72,7 +72,7 @@ PURCHASE_BILL = _HEAD + """
 {% for l in lines %}<tr><td>{{ l.ITEMNAME }}</td><td class="r">{{ num(l.PBQty) }}</td><td class="r">{{ m(l.PBRate) }}</td>
 <td class="r">{{ m(l.PBAmt) }}</td><td class="r">{{ m(l.NETAMT) }}</td></tr>{% endfor %}
 <tr class="tot"><td>Total</td><td></td><td></td><td class="r">{{ m(h.TOTAMT) }}</td><td class="r">{{ m(h.GRNDTOT) }}</td></tr></table>
-<p class="small">CGST {{ m(h.TOTCGST) }} &nbsp; SGST {{ m(h.TOTSGST) }} &nbsp; TCS {{ m(h.TCSAMT) }} &nbsp; Cess {{ m(h.TOTCESS) }}</p>
+<p class="small">CGST {{ m(h.TOTCGST) }} &nbsp; SGST {{ m(h.TOTSGST) }} &nbsp; TCS {{ m(h.TCSAMT) }} &nbsp; Cess {{ m(h.TOTCESS) }} &nbsp; Other {{ m(h.OTHAMT) }}</p>
 {% if h.RMKS %}<p class="small">{{ h.RMKS }}</p>{% endif %}"""
 
 DSR = _HEAD + """

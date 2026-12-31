@@ -85,6 +85,12 @@ def document_id(kind: str, doc_no: str) -> int:
         if not pse_id:
             raise HTTPException(404, f"{doc_no} is not in the database yet.")
         return int(pse_id)
+    if kind == "quotation":   # printed as "26//00001"; the report's formula names another table alias, so it keeps selecting by ID (no number cached)
+        rows = db.fetchall("SELECT TOP 1 QTNID AS id FROM dbo.TrnHdrQTN WITH (NOLOCK) WHERE PrintQTNNO = CAST(? AS VARCHAR(30))", (doc_no,))
+        if not rows:
+            raise HTTPException(404, f"{doc_no} is not in the database yet.")
+        _NUMBERS.pop(int(rows[0]["id"]), None)   # another document's number cached under the same ID
+        return int(rows[0]["id"])
     # The desktop's number columns are varchar(12): the web's "26/PB-0000012" is saved as "26PB0000012" (db_store.short_no),
     # so look for the number either way.
     # CAST: the number column is varchar, a unicode parameter would turn the key seek into a scan of the whole table (2 s on a big shop).

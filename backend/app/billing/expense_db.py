@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 from fastapi import HTTPException
 
-from . import accounting
+from . import accounting, doc_extras
 from .. import db, db_store, gsettings, store
 from ..documents import formulas
 
@@ -22,13 +22,14 @@ def create_expense(body, user: str) -> dict:
     if set(codes) - set(ids):
         raise HTTPException(422, f"Unknown ledger(s): {sorted(set(codes) - set(ids))}")
     total = round(sum(l.amount for l in body.lines), 2)
+    extras = doc_extras.checked("TrnHdrEXP", body.extras)
     have, now = accounting._columns("TrnHdrEXP"), datetime.now()
     with db.direct_writes():
         with db.transaction() as cur:
             no, print_no, _ = accounting.next_number(cur, "TrnHdrEXP", "EXPNO")
             hdr = {"EXPNO": no, "Prefix": "", "PrintEXPNO": print_no, "EXPDate": body.date.isoformat(), "EXPDateYear": date(body.date.year, 1, 1).isoformat(),
                    "EXPDateMonth": date(body.date.year, body.date.month, 1).isoformat(), "Authorised": "Y", "AuthBy": "", "ChangedBy": user, "Cancelled": "N",
-                   "AddedBy": user, "AddedOn": now, "RMKS": " ", "AMTINWORDS": formulas.amount_in_words(total)[:250], "TOTAMT": total}
+                   "AddedBy": user, "AddedOn": now, "RMKS": " ", "AMTINWORDS": formulas.amount_in_words(total)[:250], "TOTAMT": total, **extras}
             eid = accounting._insert(cur, "TrnHdrEXP", {k: v for k, v in hdr.items() if k.lower() in have}, "EXPID")
             cur.execute("SELECT COLUMNPROPERTY(OBJECT_ID('TrnDtlEXP'), 'EXPDtlID', 'IsIdentity')")
             ident = cur.fetchone()[0] == 1
@@ -62,8 +63,9 @@ def update_expense(doc_no: str, body, user: str) -> dict:
     eid = int(h["EXPID"])
     kept = [(int(r["LEDID"]), float(r["RAMT"] or 0), (r["REMARKS"] or "")) for r in db.fetchall("SELECT LEDID, RAMT, REMARKS FROM TrnDtlEXP WITH (NOLOCK) WHERE EXPID = ? AND RAMT > 0", (eid,))]
     total = round(sum(l.amount for l in body.lines), 2)
+    extras = doc_extras.checked("TrnHdrEXP", body.extras)
     have = accounting._columns("TrnHdrEXP")
-    vals = {k: v for k, v in {"EXPDate": body.date.isoformat(), "EXPDateYear": date(body.date.year, 1, 1).isoformat(), "EXPDateMonth": date(body.date.year, body.date.month, 1).isoformat(),
+    vals = {k: v for k, v in {**extras, "EXPDate": body.date.isoformat(), "EXPDateYear": date(body.date.year, 1, 1).isoformat(), "EXPDateMonth": date(body.date.year, body.date.month, 1).isoformat(),
                               "AMTINWORDS": formulas.amount_in_words(total)[:250], "TOTAMT": total, "ChangedBy": user, "ChangedOn": datetime.now()}.items() if k.lower() in have}
     with db.direct_writes():
         with db.transaction() as cur:
@@ -82,6 +84,13 @@ def update_expense(doc_no: str, body, user: str) -> dict:
     db_store.load_expenses()
     return {"doc_no": doc_no, "date": body.date.isoformat(), "paid_from": body.paid_from, "total": total,
             "lines": [{"ledger": l.ledger, "amount": l.amount, "narration": l.narration} for l in body.lines]}
+
+
+def saved_extras(doc_no: str) -> dict:
+    """The designer fields of a saved entry ({} when there is no such entry or no database)."""
+    if not db.configured():
+        return {}
+    return doc_extras.saved("TrnHdrEXP", db.fetchone("SELECT * FROM TrnHdrEXP WITH (NOLOCK) WHERE PrintEXPNO = ? OR EXPNO = ?", (doc_no, doc_no)))
 
 
 def cancel_expense(doc_no: str, user: str) -> dict:

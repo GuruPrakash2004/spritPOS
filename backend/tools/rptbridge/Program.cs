@@ -257,6 +257,8 @@ static class Program
             {
                 if (!Cached(job)) { try { rpt.Dispose(); } catch { } }
             }
+            MarkUsed(job);
+            Spare(job);   // the answer has already been sent
         }
     }
 
@@ -348,9 +350,12 @@ static class Program
     // keeps its report open too. A kept report is brought back to how the file was saved before each job: the shop-label texts that
     // FillLabels added are put back, the selection formula is replaced (or cleared) and the parameters are set again, and the data
     // is read again. RPT_BRIDGE_CACHE=0 turns this off (every job loads the file, as before).
-    class Kept { public string LogonSig = ""; public ReportDocument Doc; public DateTime Stamp; public long Used; public List<KeyValuePair<TextObject, string>> Texts = new List<KeyValuePair<TextObject, string>>(); public Dictionary<ReportObject, int> Tops; public Dictionary<ReportObject, int> ObjHeights; public Dictionary<ReportObject, int> LineBottoms; public Dictionary<Section, int> Heights; }
+    class Kept { public bool Unused = true; public string LogonSig = ""; public ReportDocument Doc; public DateTime Stamp; public long Used; public List<KeyValuePair<TextObject, string>> Texts = new List<KeyValuePair<TextObject, string>>(); public Dictionary<ReportObject, int> Tops; public Dictionary<ReportObject, int> ObjHeights; public Dictionary<ReportObject, int> LineBottoms; public Dictionary<Section, int> Heights; }
     static readonly Dictionary<string, Kept> Reports = new Dictionary<string, Kept>(StringComparer.OrdinalIgnoreCase);
     static long Tick;
+    // Reports whose Refresh() throws (fmtQTN.rpt: an empty InternalException): a used copy of one can't be read again, so after each
+    // print a fresh, unused copy is opened for the next (see Spare). An unused copy has read no data yet, so it needs no Refresh.
+    static readonly HashSet<string> NoRefresh = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     const int KeepReports = 12;
     static readonly bool CacheOn = Environment.GetEnvironmentVariable("RPT_BRIDGE_CACHE") != "0";
 
@@ -391,10 +396,14 @@ static class Program
                 kept.Texts.Clear();
                 kept.Used = ++Tick;
                 Configure(kept.Doc, job, kept);
-                kept.Doc.Refresh();                                   // read the data again for this document
-                // Refresh() clears the parameter values (the next export then fails with "Missing parameter values"): set them again.
-                if (job.ContainsKey("parameters") && job["parameters"] is Dictionary<string, object> again)
-                    foreach (var kv in again) SetValue(kept.Doc, kv.Key, kv.Value);
+                if (!kept.Unused)
+                {
+                    try { kept.Doc.Refresh(); }                       // read the data again for this document
+                    catch { NoRefresh.Add(key); throw; }
+                    // Refresh() clears the parameter values (the next export then fails with "Missing parameter values"): set them again.
+                    if (job.ContainsKey("parameters") && job["parameters"] is Dictionary<string, object> again)
+                        foreach (var kv in again) SetValue(kept.Doc, kv.Key, kv.Value);
+                }
                 reused = true;
                 return kept.Doc;
             }
@@ -412,6 +421,22 @@ static class Program
         entry.Doc = doc;
         Reports[key] = entry;
         return doc;
+    }
+
+    // The kept copy has now read its data.
+    static void MarkUsed(Dictionary<string, object> job)
+    {
+        Kept k;
+        if (Reports.TryGetValue(KeyOf(job), out k)) k.Unused = false;
+    }
+
+    // After a print of a report that can't be refreshed: open the next copy now, so the next print doesn't wait for the Load.
+    static void Spare(Dictionary<string, object> job)
+    {
+        if (!CacheOn || !NoRefresh.Contains(KeyOf(job))) return;
+        Drop(job);
+        try { bool reused; Open(job, out reused); }
+        catch (Exception e) { Log("spare copy not opened: " + e.Message); Drop(job); }
     }
 
     // Load the .rpt and set it up for this job (the first time a report is used, or with the cache off).

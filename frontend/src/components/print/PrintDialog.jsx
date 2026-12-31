@@ -4,12 +4,11 @@
 //   with no option designed it lists the FMTSINV*.rpt files, as the desktop's invoice screen does (the pick is remembered).
 // - Click a format and it is shown on the right: Crystal Reports lays the report out through the server and the PDF is
 //   shown as it prints (the report's own page size). Nothing is redrawn here, so what prints is the .rpt itself.
-// - Print prints what is shown (the browser's print dialog); Print directly sends the report to the chosen printer
-//   (the option's own printer unless another is picked) without showing it; Email sends it as a PDF.
-// Keyboard: the Print button has focus when it opens (Enter prints); ↑/↓ choose the format; Ctrl/⌘+Enter prints
-// directly; Esc closes (useDialogKeys).
+// - Print sends the report straight to the chosen printer (the option's own unless another is picked); with no printer
+//   chosen it opens the browser's print dialog for what is shown. Email sends it as a PDF.
+// Keyboard: the Print button has focus when it opens (Enter prints); ↑/↓ choose the format; Esc closes (useDialogKeys).
 import { useEffect, useRef, useState } from 'react';
-import { Download, Mail, Printer, Send } from 'lucide-react';
+import { Download, Mail, Printer } from 'lucide-react';
 import Modal from '../common/Modal';
 import { toast, toastStore } from '../common/toastStore';
 import { downloadPrintAgent, errorText, getPrintBridge, renderPrint } from '../../lib/api';
@@ -134,6 +133,9 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
     }
   };
 
+  /** Print: straight to the chosen printer; the browser's own print dialog only when there is none. */
+  const print = () => (printer ? void printDirect() : printShown());
+
   /** Send email. */
   const sendEmail = async () => {
     if (!current) return;
@@ -159,9 +161,6 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
       const usable = choices.filter(c => c.option?.available !== false);
       const i = usable.findIndex(c => c.key === chosen);
       if (usable.length) setChosen(usable[(i + (e.key === 'ArrowDown' ? 1 : usable.length - 1)) % usable.length].key);
-    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      void printDirect();
     }
   };
 
@@ -176,10 +175,8 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
       </> : <>
         <button onClick={onClose} className={secondaryButton}>Close</button>
         <button onClick={() => setEmailing(true)} disabled={!current || busy} className={secondaryButton}><Mail size={14} />Email</button>
-        <button onClick={printDirect} disabled={!current || !printer || busy} className={secondaryButton}
-          title={printer ? `Prints on ${printer} without showing it (Ctrl+Enter)` : 'Choose a printer first'}><Send size={14} />Print directly</button>
-        <button ref={mainRef} onClick={printShown} disabled={!url || loading || busy} className={primaryButton} data-autofocus
-          title="Opens this computer's print window: choose any printer connected to this PC"><Printer size={14} />Print</button>
+        <button ref={mainRef} onClick={print} disabled={!current || (!printer && (!url || loading)) || busy} className={primaryButton} data-autofocus
+          title={printer ? `Prints on ${printer}` : "Opens this computer's print window: choose any printer connected to this PC"}><Printer size={14} />Print</button>
       </>}
     >
       <div onKeyDown={onKeyDown}>
@@ -226,7 +223,7 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
                 </div>
               </fieldset>
               <label className="mt-4 block">
-                <span className={labelClass}>Printer (for Print directly)</span>
+                <span className={labelClass}>Printer</span>
                 <select value={printer} onChange={e => setPrinter(e.target.value)} className={field}>
                   <option value="">Choose a printer…</option>
                   {printer && !printer.startsWith(PC_PREFIX) && !printers.includes(printer) && <option value={printer}>{printer}</option>}
@@ -244,7 +241,7 @@ export default function PrintDialog({ kind, docNo, title, onClose, initialFormat
                 <span className="mt-1 block text-[11px] leading-snug text-stone-500">
                   {agent
                     ? <>Printers connected to this PC are listed under <b>This PC</b> and print without asking; its default printer is chosen first.</>
-                    : <>To print straight to the printers of this PC, install the Print Agent on it once. Without it, <b>Print</b> opens your browser's print window, which lists this PC's printers.</>}
+                    : <>To print straight to the printers of this PC, install the Print Agent on it once. Choose no printer to use your browser's print window instead.</>}
                 </span>
                 {!agent && (
                   <button type="button" onClick={getAgent} className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent-ink underline">

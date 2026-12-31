@@ -135,6 +135,12 @@ def _default_conditions(row: dict) -> list[dict]:
     return out
 
 
+def _override(captions: dict, code: str) -> str:
+    """UtlFldCaptions' caption for a field; one that only repeats the column name (SRQty -> SRQty) is no caption."""
+    text = str(captions.get(code.lower()) or "").strip()
+    return "" if text.lower() == code.lower() else text
+
+
 def _field(row: dict, col: dict | None, captions: dict) -> dict:
     """Field."""
     code = str(row.get("FldCode") or "").strip()
@@ -152,7 +158,7 @@ def _field(row: dict, col: dict | None, captions: dict) -> dict:
                  "where": str(row.get("FldCmbAddnlCond") or "").strip()}
     return {
         "code": col["name"] if col else code,   # the table's own spelling: extras are loaded and saved under it
-        "caption": captions.get(code.lower()) or str(row.get("FldCaption") or "").strip() or _humanise(code),
+        "caption": _override(captions, code) or str(row.get("FldCaption") or "").strip() or _humanise(code),
         "section": str(row.get("FldSection") or "Header").strip() or "Header",
         "sub_section": str(row.get("SubSectionName") or "").strip(),
         "order": _num(row.get("FldOrderBy")),
@@ -197,7 +203,7 @@ def _standard(col: dict, position: int, captions: dict) -> dict:
     audit = not editable(col) or (kind == "number" and name.lower().endswith("id"))   # keys, audit, odd types: not offered
     width = col["max_length"] // (2 if str(col["type"]).startswith("n") else 1) if kind == "text" and col["max_length"] > 0 else 0
     return {
-        "code": name, "caption": captions.get(name.lower()) or _humanise(name), "section": "Header", "sub_section": "",
+        "code": name, "caption": _override(captions, name) or _humanise(name), "section": "Header", "sub_section": "",
         "order": -1000 + position, "type": kind, "width": width, "decimals": col["scale"] if kind == "number" else 0,
         "align": "", "multiline": kind == "text" and (width > 120 or width < 0), "readonly": bool(col["is_identity"] or col["is_computed"] or audit),
         "hidden": audit, "mandatory": False,   # the table's own default / the writer fills a column the designer does not require
@@ -362,8 +368,10 @@ def clean_extras(table: str, extras: dict, skip: set | None = None, context: dic
     designer-mandatory fields must be filled. Raises ValueError with a message for the user."""
     cols = {c["name"].lower(): c for c in columns(table)}
     skip = skip or set()
-    doc = next((d for d in store.UTL_DOCS.values() if str(d.get("HdrTblName") or "").lower() == table.lower()), None)
-    rules = {str(f.get("FldCode") or "").strip().lower(): f for f in (designer.fields_for(int(doc["DocID"])) if doc else [])}
+    doc = next((d for d in store.UTL_DOCS.values() if table.lower() in (str(d.get("HdrTblName") or "").lower(), str(d.get("DtlTblName") or "").lower())), None)
+    detail = bool(doc) and str(doc.get("DtlTblName") or "").lower() == table.lower()   # the line table takes the Detail rows' rules
+    rules = {str(f.get("FldCode") or "").strip().lower(): f for f in (designer.fields_for(int(doc["DocID"])) if doc else [])
+             if (str(f.get("FldSection") or "").strip().lower() == "detail") == detail}
     out = {}
     # What a condition may look at: the record's other fields (the caller's typed values by column code) and the extras.
     values = {**{str(k).lower(): v for k, v in (context or {}).items()}, **{str(k).lower(): v for k, v in (extras or {}).items()}}

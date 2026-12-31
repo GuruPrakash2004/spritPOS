@@ -5,19 +5,27 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { useScreenFields } from '../../hooks/useScreenFields';
-import { extraProblem, ruleHolds, ruleValues, valueOf } from '../../lib/designerFields';
+import { defaultFor, extraProblem, ruleHolds, ruleValues, valueOf } from '../../lib/designerFields';
 
 // `omit`: a pattern matched against a field's column name and caption; matching fields are not drawn or sent
 // (Sales Invoice leaves out "Amount In Words" and "Remarks", which the desktop's bill screen does not show).
 /** Dropped. */
 const dropped = (omit, list) => (omit ? list.filter(f => !omit.test(`${f.key} ${f.label ?? ''}`)) : list);
 
+/** The designer's default values (FldDefStdDefault) a new document starts with, later ones seeing the earlier ones. */
+const startValues = (fields) => fields.reduce((values, f) => {
+  const v = defaultFor(f, values);
+  return v === undefined ? values : { ...values, [f.key]: v };
+}, {});
+
 /** Use bill extras. */
 export function useBillExtras(table, idPrefix, omit) {
   const live = useScreenFields(`table:${table}`);
-  const [form, setForm] = useState({ extras: {} });
+  const [typed, setForm] = useState({ extras: {} });
   const [errors, setErrors] = useState({});
   const fields = useMemo(() => dropped(omit, live.fields), [live.fields, omit]);
+  // What is on screen: the defaults, with whatever has been typed (or cleared) laid over them.
+  const form = useMemo(() => ({ extras: { ...startValues(fields), ...typed.extras } }), [fields, typed]);
   /** Clears the typed values for the next bill. */
   const refresh = useCallback(() => { setForm({ extras: {} }); setErrors({}); }, []);
 
@@ -40,7 +48,7 @@ export function useBillExtras(table, idPrefix, omit) {
   /** Put a recalled held bill's extras back (the server names columns as the table spells them). */
   const load = (saved) => {
     const lower = Object.fromEntries(Object.entries(saved ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
-    setForm({ extras: Object.fromEntries(fields.filter(f => f.key.toLowerCase() in lower).map(f => [f.key, lower[f.key.toLowerCase()] ?? ''])) });
+    setForm({ extras: Object.fromEntries(fields.map(f => [f.key, lower[f.key.toLowerCase()] ?? ''])) });   // a saved bill shows what it holds, not the defaults
   };
 
   return { fields, form, setForm, errors, check, body, load, refresh };

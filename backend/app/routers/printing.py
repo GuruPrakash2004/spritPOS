@@ -33,7 +33,7 @@ from .auth import get_current_user, has_right, require_admin, require_module
 # The documents whose screens in the desktop check the Print right (frmTrnPBM, frmTrnPartyDoc, frmTrnCloseStk): print kind -> module. The sales
 # invoice screens do not check it in the exe, so a bill can always be printed by whoever may bill.
 PRINT_RIGHT = {"purchase_bill": "Purchase Bill", "purchase_indent": "Purchase Indent", "sales_return": "Sales Return",
-               "stock_deduction": "Stock Deduction", "closing_stock": "Closing Stock Entry"}
+               "stock_deduction": "Stock Deduction", "closing_stock": "Closing Stock Entry", "quotation": "Quotation"}
 
 
 def _check_rewrite_not_running(kind: str) -> None:

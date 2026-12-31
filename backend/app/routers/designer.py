@@ -16,6 +16,8 @@ from fastapi.responses import StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 
 from .. import db_store, security, sqlstore, store
+from ..billing import line_extras
+from ..billing import doc_extras  # noqa: F401 - adds the vouchers' core columns to sqlstore.DOC_CORE
 from ..documents import designer, doc_engine, doc_meta, field_columns, schema_meta
 from .auth import get_current_user, require_admin
 
@@ -75,6 +77,7 @@ async def screen(doc_id: int, user: dict = Depends(get_current_user)):
         for f in result["fields"]:
             f["modelled"] = f["code"].lower() in core or sqlstore.doc_blocked(f["code"])
             f["web_key"] = field_columns.web_key_for(doc_path, f["code"])
+            f["line_extra"] = line_extras.is_added(line_extras.kind_of(result["header_table"]), f)
         return result
     if result["master_path"] in security.TABLES:   # the typed fields of the master's request model (the screen is built from both)
         result["web_fields"] = field_columns.web_fields(result["master_path"])

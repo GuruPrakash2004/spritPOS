@@ -683,7 +683,7 @@ def _write_invoice_lines(cur, doc: dict, sinv_id: int) -> None:
         item_id, uom_id = _item_ids(cur, l["item_code"])
         amount = _num(l.get("amount"))
         _insert(cur, "TrnDtlSINV", {
-            "SINVID": sinv_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "SINVQty": _num(l.get("qty")),
+            **(l.get("extras") or {}), "SINVID": sinv_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "SINVQty": _num(l.get("qty")),
             "STKQty": _num(l.get("qty")), "SINVRate": _num(l.get("rate")), "SINVAmt": amount, "MRP": _num(l.get("rate")),
             "CGSTAMT": _num(l.get("cgst")), "SGSTAMT": _num(l.get("sgst")), "SINVQtyInLtrs": _num(l.get("litres")),
             "ITEMAMT": amount, "NETTOT": round(amount + _num(l.get("cgst")) + _num(l.get("sgst")), 2),
@@ -772,7 +772,7 @@ def _purchase_header_values(cur, doc: dict, user: str | None, calc: dict) -> dic
         "SUPPINVNO": doc.get("supplier_inv_no") or "", "SUPPINVDATE": doc.get("supplier_inv_date") or None,
         "SUPPINVVALUE": _num(doc.get("supplier_inv_value")), "PURCHASETYPE": doc.get("purchase_type") or "Purchase",
         "TOTAMT": _num(tot.get("basic")), "TOT": _num(tot.get("basic")), "TOTCGST": _num(tot.get("cgst")), "TOTSGST": _num(tot.get("sgst")),
-        "TCSAMT": _num(tot.get("tcs")), "TOTCESS": _num(tot.get("cess")), "GRNDTOT": _num(tot.get("net")), "TOTNET": _num(tot.get("net")),
+        "TCSAMT": _num(tot.get("tcs")), "TOTCESS": _num(tot.get("cess")), "OTHAMT": _num(tot.get("other")), "GRNDTOT": _num(tot.get("net")), "TOTNET": _num(tot.get("net")),
         "RMKS": doc.get("remarks") or "", "Cancelled": "N", "Authorised": "Y",
     })
 
@@ -782,7 +782,7 @@ def _write_purchase_lines(cur, doc: dict, pb_id: int, calc: dict) -> None:
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
         _insert(cur, "TrnDtlPB", _with(calc["rows"][n - 1] if n - 1 < len(calc["rows"]) else {}, {
-            "PBID": pb_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "PBQty": _num(l.get("qty")),
+            **(l.get("extras") or {}), "PBID": pb_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "PBQty": _num(l.get("qty")),
             "StkQty": _num(l.get("qty")), "PBRate": _num(l.get("rate")), "PBAmt": _num(l.get("amount")),
             "NOOFCASES": _num(l.get("cases")), "NOOFBOTTLES": _num(l.get("bottles")), "PBQtyInLtrs": _num(l.get("litres")),
             "CGSTAMT": _num(l.get("cgst")), "SGSTAMT": _num(l.get("sgst")),
@@ -945,7 +945,7 @@ def _indent_header(cur, doc: dict, user: str | None, calc: dict) -> dict:
         **_doc_extras(doc), "PINO": _short_no(no), "Prefix": _prefix(no), "PrintPINO": _print_no(no, "TrnHdrPI"), "PIDate": doc["date"],
         "SUPPID": _lookup(cur, "MstSUPP", "SUPPID", supp.get("code") or doc.get("supplier"), "SUPPCODE", "SUPPNAME"),
         "PartyName": supp.get("name") or doc.get("supplier") or "", "LOCID": LOCID, "AddedBy": user or "", "AddedOn": datetime.now(),
-        "TOTAMT": _num(tot.get("basic")), "GRNDTOT": _num(tot.get("net")), "RMKS": doc.get("remarks") or "",
+        "TOTAMT": _num(tot.get("basic")), "OTHAMT": _num(tot.get("other")), "GRNDTOT": _num(tot.get("net")), "RMKS": doc.get("remarks") or "",
         "BILLSYSTEM": "WEB", "Cancelled": "N", "Authorised": "Y",
     })
 
@@ -955,7 +955,7 @@ def _indent_lines(cur, doc: dict, pi_id: int, calc: dict) -> None:
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
         _insert(cur, "TrnDtlPI", _with(calc["rows"][n - 1] if n - 1 < len(calc["rows"]) else {}, {
-            "PIID": pi_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "PIQty": _num(l.get("qty")),
+            **(l.get("extras") or {}), "PIID": pi_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "PIQty": _num(l.get("qty")),
             "StkQty": _num(l.get("qty")), "PIRate": _num(l.get("rate")), "PIAmt": _num(l.get("amount")),
             "NOOFCASES": _num(l.get("cases")), "NOOFBOTTLES": _num(l.get("bottles")), "NETAMT": _num(l.get("amount")),
         }))
@@ -973,14 +973,17 @@ def _return_header(cur, doc: dict, user: str | None, calc: dict) -> dict:
 
 
 def _return_counter_and_person(cur, doc: dict) -> dict:
-    """frmTrnSR writes the sales counter and sales person (SCID, SPID) of the return; a web return against an invoice carries that invoice's."""
+    """frmTrnSR writes the sales counter and sales person (SCID, SPID) of the return: the ones chosen, else those of the invoice it is against."""
     inv = store.DOCS["sales_invoice"].get(doc.get("against_invoice") or "") or {}
     out = {}
-    scid = int((store.COUNTERS.get(inv.get("counter")) or {}).get("_scid") or 0)
-    if scid:
-        out["SCID"] = scid
-    if inv.get("salesperson"):
-        out["SPID"] = _lookup(cur, "MstSP", "SPID", inv["salesperson"], "SPCODE", "SPNAME")
+    scid = int((store.COUNTERS.get(doc.get("counter") or inv.get("counter")) or {}).get("_scid") or 0)
+    if scid or doc.get("counter") == "":   # "" = the counter the saved return had was cleared
+        out["SCID"] = 0 if doc.get("counter") == "" else scid
+    person = doc.get("salesperson") or inv.get("salesperson")
+    if doc.get("salesperson") == "":
+        out["SPID"] = 0
+    elif person:
+        out["SPID"] = _lookup(cur, "MstSP", "SPID", person, "SPCODE", "SPNAME")
     return out
 
 
@@ -989,7 +992,7 @@ def _return_lines(cur, doc: dict, sr_id: int, calc: dict) -> None:
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
         _insert(cur, "TrnDtlSR", _with(calc["rows"][n - 1] if n - 1 < len(calc["rows"]) else {}, {
-            "SRID": sr_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "SRQty": _num(l.get("qty")),
+            **(l.get("extras") or {}), "SRID": sr_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "SRQty": _num(l.get("qty")),
             "StkQty": _num(l.get("qty")), "SRRate": _num(l.get("rate")), "SRAmt": _num(l.get("amount")), "SRQTYINLTRS": _num(l.get("litres")),
         }))
 
@@ -1010,15 +1013,15 @@ def _deduction_lines(cur, doc: dict, sd_id: int, calc: dict) -> None:
     for n, l in enumerate(doc.get("lines", []), start=1):
         item_id, uom_id = _item_ids(cur, l["item_code"])
         _insert(cur, "TrnDtlSTKDED", _with(calc["rows"][n - 1] if n - 1 < len(calc["rows"]) else {}, {
-            "STKDEDID": sd_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "STKDEDQty": _num(l.get("qty")),
+            **(l.get("extras") or {}), "STKDEDID": sd_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "STKDEDQty": _num(l.get("qty")),
             "StkQty": _num(l.get("qty")), "STKDEDQTYINLTRS": _num(l.get("litres")),
         }))
 
 
 # kind -> (header table, id column, number column, detail table, header values, line writer, columns an edit leaves alone)
 _STOCK_DOCS = {
-    "purchase_indent": ("TrnHdrPI", "PIID", "PINO", "TrnDtlPI", _indent_header, _indent_lines, ("PINO", "Prefix", "PrintPINO", "AddedBy", "AddedOn")),
-    "sales_return": ("TrnHdrSR", "SRID", "SRNO", "TrnDtlSR", _return_header, _return_lines, ("SRNO", "Prefix", "PrintSRNO", "AddedBy", "AddedOn")),
+    "purchase_indent": ("TrnHdrPI", "PIID", "PINO", "TrnDtlPI", _indent_header, _indent_lines, ("PINO", "Prefix", "PrintPINO", "AddedBy", "AddedOn", "BILLSYSTEM")),
+    "sales_return": ("TrnHdrSR", "SRID", "SRNO", "TrnDtlSR", _return_header, _return_lines, ("SRNO", "Prefix", "PrintSRNO", "AddedBy", "AddedOn", "BILLSYSTEM")),
     "stock_deduction": ("TrnHdrSTKDED", "STKDEDID", "STKDEDNO", "TrnDtlSTKDED", _deduction_header, _deduction_lines, ("STKDEDNO", "Prefix", "PrintSTKDEDNO", "AddedBy", "AddedOn")),
 }
 

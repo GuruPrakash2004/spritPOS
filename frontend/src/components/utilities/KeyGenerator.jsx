@@ -1,5 +1,5 @@
 // Utilities → Key Generation (the desktop's frmKeyReg "Key Generator", the vendor's tool): type a customer's Reg. No. (numbers only) and press
-// Enter; the Key shows below, or "-" when that Reg. No. has none. Administrator only, and only on a server that holds the vendor's key file
+// Enter or Get Key; the Key shows below, or "-" when that Reg. No. has none. Administrator only, and only on a server that holds the vendor's key file
 // (backend/app/licence_keys.py): the table of keys never leaves the server, only the one key asked for.
 
 import { useEffect, useState } from 'react';
@@ -7,7 +7,7 @@ import { KeyRound, X } from 'lucide-react';
 import { InlineError } from '../common/FormErrorSummary';
 import { errorText, getKeyGeneratorAvailable, getLicenceKey } from '../../lib/api';
 import { goHome } from '../../lib/nav';
-import { field, label, pageSub, pageTitle, panel, secondaryButton } from '../../lib/styles';
+import { field, label, pageSub, pageTitle, panel, primaryButton, secondaryButton } from '../../lib/styles';
 
 /** Renders the key generator component. */
 export default function KeyGenerator() {
@@ -49,6 +49,7 @@ export default function KeyGenerator() {
               onChange={e => { setRegNo(e.target.value.replace(/\D/g, '')); setKey(''); setProblem(''); }}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void generate(); } }} />
           </div>
+          <button type="button" className={primaryButton} disabled={!regNo} onClick={() => { void generate(); }}><KeyRound size={14} />Get Key</button>
           <div>
             <label htmlFor="kg-key" className={label}>Key</label>
             <div className="relative">
@@ -56,7 +57,7 @@ export default function KeyGenerator() {
               <KeyRound size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-400" />
             </div>
           </div>
-          <p className="text-[11px] text-stone-500">Type the Reg. No. and press Enter. A dash means that number has no key.</p>
+          <p className="text-[11px] text-stone-500">Type the Reg. No. and press Enter or Get Key. A dash means that number has no key.</p>
           {problem && <InlineError message={problem} />}
         </section>
       )}

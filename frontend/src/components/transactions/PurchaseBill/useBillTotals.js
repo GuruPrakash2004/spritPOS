@@ -11,7 +11,7 @@ import { amt, cgstOf, isFilled, pctOf, sgstOf, today } from './purchaseBillData'
  * @param {object} input the bill's values and the designer's screen definition
  * @returns {{ priced: object[], totals: object, balance: number, balanced: boolean, billDate: string, ready: boolean, gridEditable: boolean, boxed: string }}
  */
-export function useBillTotals({ rows, screen, opening, editing, view, tcsAmt, invValue, supplier, pbDate, allowEditDate }) {
+export function useBillTotals({ rows, screen, opening, editing, view, tcsAmt, otherAmt, invValue, supplier, pbDate, allowEditDate }) {
   // The rows with the designer's formula figures (amount, CGST, SGST) laid over them; the totals and the figure cells read these, the
   // inputs read the rows themselves.
   const priced = useMemo(() => {
@@ -26,15 +26,17 @@ export function useBillTotals({ rows, screen, opening, editing, view, tcsAmt, in
     const basic = filled.reduce((acc, r) => acc + amt(r), 0);
     // TCS is typed as an amount (default 0), kept to paise.
     const tcs = Math.max(0, Math.round((Number(tcsAmt) || 0) * 100) / 100);
+    // Other Amount (the desktop's OTHAMT): typed, may be negative.
+    const other = Math.round((Number(otherAmt) || 0) * 100) / 100;
     const cgst = filled.reduce((acc, r) => acc + cgstOf(r), 0);
     const sgst = filled.reduce((acc, r) => acc + sgstOf(r), 0);
     const cess = filled.reduce((acc, r) => acc + pctOf(r, r.cessPct), 0);
     const compCess = filled.reduce((acc, r) => acc + r.compCess, 0);
     // No round-off: the desktop's purchase bill total is TOT + OTHAMT with the paise kept (frmTrnPBM designer GRNDTOT).
-    const net = Math.round((basic + tcs + cgst + sgst + cess + compCess) * 100) / 100;   // paise kept, as the desktop stores it
+    const net = Math.round((basic + tcs + cgst + sgst + cess + compCess + other) * 100) / 100;   // paise kept, as the desktop stores it
     const qty = filled.reduce((acc, r) => acc + r.qty, 0);
-    return { basic, tcs, cgst, sgst, cess, compCess, net, qty, items: filled.length };
-  }, [priced, tcsAmt]);
+    return { basic, tcs, cgst, sgst, cess, compCess, other, net, qty, items: filled.length };
+  }, [priced, tcsAmt, otherAmt]);
 
   const balance = (Number(invValue) || 0) - totals.net;
   const balanced = invValue !== '' && Math.abs(balance) < 0.005;

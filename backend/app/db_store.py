@@ -249,8 +249,8 @@ def load_simple_masters() -> None:
     """The simple masters of master_specs.py (groups, states, currencies, locations, taxes, banks, holidays)."""
     from .master_specs import SPECS
     for sp in SPECS:
-        cols = [sp["id"], sp["code"], sp["name"]] + [c for _f, c, _k in sp["extras"]] + ([] if sp.get("plain") else ["InActive"])
-        rows = db.fetchall(f"SELECT {', '.join(cols)} FROM {sp['table']} WHERE {sp['id']} > 0")
+        cols = [sp["id"], sp["code"], sp["name"]] + ([] if sp.get("plain") else ["InActive"])
+        rows = db.fetchall(f"SELECT {', '.join(cols)}{_optional(sp['table'], tuple(c for _f, c, _k in sp['extras']))} FROM {sp['table']} WHERE {sp['id']} > 0")   # a shop's table may lack an extra column (MstCUR without ExRate)
         target = getattr(store, sp["store"])
         target.clear()
         for r in rows:
@@ -650,7 +650,7 @@ def load_sales_invoices(limit: int = 200, days: tuple[date, date] | None = None)
 def load_purchase_bills(limit: int = 100, days: tuple[date, date] | None = None) -> None:
     """Load the most recent purchase bills fast (or, with `days`, those of that first..last date, keeping what is loaded)."""
     pick = (f"TOP {limit}" if not days else "")
-    names = ("SUPPINVNO", "SUPPINVDATE", "SUPPINVVALUE", "PURCHASETYPE", "TCSAMT", "TOTCESS", "GRNDTOT", "RMKS", "Cancelled")
+    names = ("SUPPINVNO", "SUPPINVDATE", "SUPPINVVALUE", "PURCHASETYPE", "TCSAMT", "TOTCESS", "OTHAMT", "GRNDTOT", "RMKS", "Cancelled")
     opt, hopt, dopt = _optional("TrnHdrPB", names), _optional("TrnHdrPB", names, "h."), _optional("TrnDtlPB", ("CGSTAMT", "SGSTAMT"), "d.")
     where = (f"WHERE PBDate >= '{days[0].isoformat()}' AND PBDate < '{(days[1] + timedelta(days=1)).isoformat()}'" if days else "")
     rows = db.fetchall(f"""
@@ -690,9 +690,9 @@ def load_purchase_bills(limit: int = 100, days: tuple[date, date] | None = None)
                 "purchase_type": _s(r.get("PURCHASETYPE")) or "Purchase",
                 "remarks": _s(r.get("RMKS")),
                 "status": "CANCELLED" if _s(r.get("Cancelled")).upper() == "Y" else "SAVED",
-                "tcs": _f(r.get("TCSAMT")), "cess": _f(r.get("TOTCESS")),
+                "tcs": _f(r.get("TCSAMT")), "cess": _f(r.get("TOTCESS")), "other": _f(r.get("OTHAMT")),
                 "lines": [],
-                "totals": {"qty": 0, "basic": 0.0, "cgst": 0, "sgst": 0, "tcs": _f(r.get("TCSAMT")), "cess": _f(r.get("TOTCESS")), "net": 0.0},
+                "totals": {"qty": 0, "basic": 0.0, "cgst": 0, "sgst": 0, "tcs": _f(r.get("TCSAMT")), "cess": _f(r.get("TOTCESS")), "other": _f(r.get("OTHAMT")), "net": 0.0},
             }
         qty = _f(r.get("PBQty"))
         rate = _f(r.get("PBRate"))
@@ -835,15 +835,19 @@ def load_desktop_documents(limit: int = 5000) -> None:
 
     def sales_returns():
         """Sales returns."""
+        opt = ("BILLSYSTEM", "SCID", "SPID")
+        counters = {c.get("_scid"): code for code, c in store.COUNTERS.items() if c.get("_scid")}
+        persons = {p.get("_spid"): p.get("name") or code for code, p in store.SALES_PERSONS.items() if p.get("_spid")}
         rows = db.fetchall(f"""
-            WITH R AS (SELECT TOP {int(limit)} SRID, SRNO, PrintSRNO, SRDate, Cancelled, AddedBy, TOTAMT FROM TrnHdrSR WITH (NOLOCK) ORDER BY SRID DESC)
-            SELECT h.SRID, h.SRNO, h.PrintSRNO, h.SRDate, h.Cancelled, h.AddedBy, h.TOTAMT, d.ITEMID, d.SRQty, d.SRRate, d.SRAmt, d.SRQTYINLTRS
+            WITH R AS (SELECT TOP {int(limit)} SRID, SRNO, PrintSRNO, SRDate, Cancelled, AddedBy, TOTAMT{_optional("TrnHdrSR", opt)} FROM TrnHdrSR WITH (NOLOCK) ORDER BY SRID DESC)
+            SELECT h.SRID, h.SRNO, h.PrintSRNO, h.SRDate, h.Cancelled, h.AddedBy, h.TOTAMT, h.BILLSYSTEM, h.SCID, h.SPID, d.ITEMID, d.SRQty, d.SRRate, d.SRAmt, d.SRQTYINLTRS
             FROM R h JOIN TrnDtlSR d WITH (NOLOCK) ON d.SRID = h.SRID ORDER BY h.SRID DESC, d.SlNo""")
         docs: dict = {}
         for r in rows:
             no = _doc_key(_s(r.get("PrintSRNO")), _s(r.get("SRNO")))
             d = docs.setdefault(no, {"doc_no": no, "date": str(r.get("SRDate", ""))[:10], "customer": "CASH", "against_invoice": None, "lines": [],
                                      "remarks": "", "added_by": _s(r.get("AddedBy")), "head_total": _f(r.get("TOTAMT")),
+                                     "bill_system": _s(r.get("BILLSYSTEM")), "counter": counters.get(_s(r.get("SCID"))), "salesperson": persons.get(_s(r.get("SPID"))),
                                      "status": "CANCELLED" if _s(r.get("Cancelled")) == "Y" else "SAVED"})
             d["lines"].append(_doc_line(item_by_id, r.get("ITEMID"), _f(r.get("SRQty")), _f(r.get("SRRate")), _f(r.get("SRAmt")), _f(r.get("SRQTYINLTRS"))))
         for d in docs.values():
@@ -872,18 +876,18 @@ def load_desktop_documents(limit: int = 5000) -> None:
     def purchase_indents():
         """Purchase indents."""
         rows = db.fetchall(f"""
-            WITH R AS (SELECT TOP {int(limit)} PIID, PINO, PrintPINO, PIDate, SUPPID, PartyName, Cancelled, AddedBy, RMKS, GRNDTOT FROM TrnHdrPI WITH (NOLOCK) ORDER BY PIID DESC)
-            SELECT h.PIID, h.PINO, h.PrintPINO, h.PIDate, h.PartyName, su.SUPPCODE, h.Cancelled, h.AddedBy, h.RMKS, h.GRNDTOT, d.ITEMID, d.PIQty, d.PIRate, d.PIAmt
+            WITH R AS (SELECT TOP {int(limit)} PIID, PINO, PrintPINO, PIDate, SUPPID, PartyName, Cancelled, AddedBy, RMKS, GRNDTOT{_optional("TrnHdrPI", ("OTHAMT", "BILLSYSTEM"))} FROM TrnHdrPI WITH (NOLOCK) ORDER BY PIID DESC)
+            SELECT h.PIID, h.PINO, h.PrintPINO, h.PIDate, h.PartyName, su.SUPPCODE, h.Cancelled, h.AddedBy, h.RMKS, h.GRNDTOT, h.OTHAMT, h.BILLSYSTEM, d.ITEMID, d.PIQty, d.PIRate, d.PIAmt
             FROM R h JOIN TrnDtlPI d WITH (NOLOCK) ON d.PIID = h.PIID LEFT JOIN MstSUPP su WITH (NOLOCK) ON su.SUPPID = h.SUPPID ORDER BY h.PIID DESC, d.SlNo""")
         docs: dict = {}
         for r in rows:
             no = _doc_key(_s(r.get("PrintPINO")), _s(r.get("PINO")))
             d = docs.setdefault(no, {"doc_no": no, "date": str(r.get("PIDate", ""))[:10], "supplier": _s(r.get("SUPPCODE")) or _s(r.get("PartyName")), "lines": [],
-                                     "remarks": _s(r.get("RMKS")).strip(), "added_by": _s(r.get("AddedBy")), "head_total": _f(r.get("GRNDTOT")),
+                                     "remarks": _s(r.get("RMKS")).strip(), "added_by": _s(r.get("AddedBy")), "head_total": _f(r.get("GRNDTOT")), "other": _f(r.get("OTHAMT")), "bill_system": _s(r.get("BILLSYSTEM")),
                                      "status": "CANCELLED" if _s(r.get("Cancelled")) == "Y" else "SAVED"})
             d["lines"].append(_doc_line(item_by_id, r.get("ITEMID"), _f(r.get("PIQty")), _f(r.get("PIRate")), _f(r.get("PIAmt"))))
         for d in docs.values():
-            d["totals"] = _totals(d["lines"], d.pop("head_total"))
+            d["totals"] = {**_totals(d["lines"], d.pop("head_total")), "other": d.get("other", 0)}
         _replace_loaded("purchase_indent", docs)
         logger.info("Loaded %d desktop purchase indents", len(docs))
 

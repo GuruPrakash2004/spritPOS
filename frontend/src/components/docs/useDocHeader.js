@@ -25,7 +25,7 @@ const SECTION_RANK = { header: 0, footer: 1, total: 2 };
 const lineSource = (source, line, itemOf) => (source.startsWith('item.') ? itemOf?.(line.item_code)?.[source.slice(5)] : line[source]);
 
 /** Use doc header. */
-export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 'doc' } = {}) {
+export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 'doc', given } = {}) {
   const live = useScreenFields(table ? `table:${table}` : 'table:');
   const screen = live.screen;
   const [values, setValues] = useState({});
@@ -46,8 +46,8 @@ export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 
     if (!screen) return { values: {}, rows: [], problems: [] };
     const inputs = {};
     for (const f of screen.fields) inputs[f.code] = values[f.code] ?? (f.default || undefined);
-    return compute(screen.fields, inputs, rows, { SVTSYSNAME: 'WEB' });
-  }, [screen, values, rows]);
+    return compute(screen.fields, { ...inputs, ...given }, rows, { SVTSYSNAME: 'WEB' });
+  }, [screen, values, rows, given]);
 
   const fields = useMemo(() => headerFields.map(f => {
     const computed = !!f.formula && isSupported(f.formula);
@@ -102,6 +102,9 @@ export function useDocHeader(table, { skip = [], lines = [], itemOf, idPrefix = 
   /** Clears the typed values for the next document. */
   const refresh = () => { setValues({}); setErrors({}); };
 
-  return { ready: !!screen, fields, form, setForm, errors, computed: worked.values, rowsComputed: worked.rows, problems: worked.problems,
+  /** Puts a saved document's typed values back. */
+  const load = (saved) => { setValues({ ...saved }); setErrors({}); };
+
+  return { load, ready: !!screen, fields, form, setForm, errors, computed: worked.values, rowsComputed: worked.rows, problems: worked.problems,
     body, check, refresh, screen };
 }

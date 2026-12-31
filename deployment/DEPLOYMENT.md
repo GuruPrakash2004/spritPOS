@@ -36,7 +36,7 @@ URL to edit. It works directly on the shop's own SQL Server database (the one th
 3. Check nothing stale was baked in: search `frontend\dist\assets\*.js` for `localhost:8001`. It must find nothing.
 4. Copy to the server, for example into `C:\vLQMS\`:
    ```
-   C:\vLQMS\backend\    app, migrations, tools, Rpts, requirements.txt, .env.example
+   C:\vLQMS\backend\    app, migrations, tools, Rpts, requirements.txt
    C:\vLQMS\frontend\dist\
    ```
    Leave out `.venv`, `node_modules`, `.env`, `backend\data\` and `backend\uploads\` (the last three belong to each server).
@@ -58,7 +58,7 @@ URL to edit. It works directly on the shop's own SQL Server database (the one th
    cd C:\vLQMS\backend
    python -m venv .venv
    .venv\Scripts\python -m pip install -r requirements.txt
-   copy .env.example .env
+   type nul > .env
    ```
 8. **Edit `C:\vLQMS\backend\.env`:**
    - `JWT_SECRET` and `SECRET_KEY`: long random values, not the placeholder
@@ -129,12 +129,12 @@ URL to edit. It works directly on the shop's own SQL Server database (the one th
 20. On the development PC repeat A1–A4. On the server:
     ```
     nssm stop vLQMS
-    (replace backend\app, backend\migrations and frontend\dist)
+    (replace backend\app, backend\tools, backend\migrations and frontend\dist)
     nssm start vLQMS
     ```
     Never overwrite `.env`, `backend\data\` or `backend\uploads\`.
 
-    **One-step option (installer, menu item 5):** run `Install-vLQMS.cmd` on the server and choose **5**. It stops the
+    **One-step option (installer, menu item 3):** run `Install-vLQMS.cmd` on the server and choose **3**. It stops the
     NSSM service, the print bridge (`RptBridge.exe`) and every other app process, waits while you copy the new
     files into the app folder, and restarts the service when you press **Enter**. It then runs the normal Update.
     The `.env`, `backend\data\` and `backend\uploads\` folders are kept.

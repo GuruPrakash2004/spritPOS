@@ -29,3 +29,6 @@ export const HEADER_TYPED = [
 /** Header boxes that are never mandatory, whatever the Doc Designer says. */
 export const OPTIONAL_HEADS = new Set(['supplier_inv_no', 'supplier_inv_date']);
 export const HEADER_KEEP = new Set(['date', 'supplier', 'supplier_inv_value']);
+
+// The designer's Amount In Words column: the screen shows it worked out under Notes, and the server stores its formula.
+export const NOT_AN_EXTRA = /amount\s*_?in\s*_?wo?rds|amtinwo?rds/i;

@@ -3,3 +3,4 @@ installers/
 wheels/
 out/
 tests/
+_package/

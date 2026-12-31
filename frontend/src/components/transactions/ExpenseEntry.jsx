@@ -10,10 +10,13 @@ import { enterMovesNext, useShortcuts } from '../../lib/keys';
 import { toastStore } from '../common/toastStore';
 import { useConfirm } from '../common/ConfirmDialog';
 import Modal from '../common/Modal';
-import { errorText, getExpenseOpening, getLedgers, saveExpense, saveExpenseOpening, todayIso, updateDocument, } from '../../lib/api';
+import { errorText, getExpenseExtras, getExpenseOpening, getLedgers, saveExpense, saveExpenseOpening, todayIso, updateDocument, } from '../../lib/api';
 import WithHistory from './DocHistoryPanel';
 import { field, label, money, pageSub, pageTitle, panel, primaryButton, secondaryButton, tableBody, tableHead, pageHeader } from '../../lib/styles';
 import DateInput from '../common/DateInput';
+import BillExtras from './BillExtras';
+import { useBillExtras } from './useBillExtras';
+import { useCaptions } from '../../hooks/useCaptions';
 
 
 /** Blank. */
@@ -30,6 +33,8 @@ export default function ExpenseEntry() {
   const [editing, setEditing] = useState(null);   // a saved entry opened from the List to change (PUT keeps its number): { no }
   const [opening, setOpening] = useState(null);   // Day's OP-Balance dialog: { amount } while open
   const { confirm, dialog: confirmDialog } = useConfirm();
+  const extras = useBillExtras('TrnHdrEXP', 'ex');
+  const cap = useCaptions('TrnHdrEXP');
   // A row with something on it asks first; an empty row goes without asking.
   /** Remove row. */
   const removeRow = async (i) => {
@@ -57,6 +62,12 @@ export default function ExpenseEntry() {
   /** Load for edit. */
   const loadForEdit = async (saved) => {
     if (filled.length && !(await confirm(`Open ${saved.doc_no} for editing? What is on the screen is cleared.`))) return;
+    // Read first: saving without them would blank what is stored.
+    let stored = saved.extras;
+    if (!stored && extras.fields.length) {
+      try { stored = await getExpenseExtras(saved.doc_no); } catch (e) { return setToast({ kind: 'error', text: errorText(e) }); }
+    }
+    extras.load(stored);
     const own = (saved.lines ?? []).filter(l => Number(l.amount) > 0);
     setDate(saved.date);
     setPaidFrom(saved.paid_from || 'CASH');
@@ -65,7 +76,7 @@ export default function ExpenseEntry() {
     setToast({ kind: 'ok', text: `Editing expense ${saved.doc_no}. Save updates it.` });
   };
   /** New entry. */
-  const newEntry = () => { setEditing(null); setLines([blank()]); };
+  const newEntry = () => { setEditing(null); setLines([blank()]); extras.refresh(); };
   /** Stop editing. */
   const stopEditing = async () => {
     if (filled.length && !(await confirm(`Stop editing ${editing.no}? Your changes are thrown away.`))) return;
@@ -76,7 +87,8 @@ export default function ExpenseEntry() {
   const save = async () => {
     if (!filled.length) return setToast({ kind: 'error', text: 'Add at least one expense line.' });
     if (filled.some(l => !(Number(l.amount) > 0))) return setToast({ kind: 'error', text: 'Every line needs an amount above zero.' });
-    const body = { date, paid_from: paidFrom, lines: filled.map(l => ({ ledger: l.ledger, amount: Number(l.amount), narration: l.narration })) };
+    if (!extras.check()) return setToast({ kind: 'error', text: 'Fill the additional details marked in red.' });
+    const body = { ...(extras.fields.length ? { extras: extras.body() } : {}), date, paid_from: paidFrom, lines: filled.map(l => ({ ledger: l.ledger, amount: Number(l.amount), narration: l.narration })) };
     if (editing) {   // a saved entry changed in place: same number
       if (!(await toastStore.defer('ok', `Expense ${editing.no} (₹ ${money(total)}) will be updated when this closes.`, 'Update cancelled. Nothing was changed.'))) return;
       updateDocument(`/transactions/expense/${editing.no}`, body).then(doc => {
@@ -86,9 +98,9 @@ export default function ExpenseEntry() {
       return;
     }
     if (!(await toastStore.defer('ok', `Expense of ₹ ${money(total)} will be saved when this closes.`, 'Save cancelled. Nothing was changed.'))) return;
-    saveExpense({ date, paid_from: paidFrom, lines: filled.map(l => ({ ledger: l.ledger, amount: Number(l.amount), narration: l.narration })) }).then(doc => {
+    saveExpense(body).then(doc => {
       setToast({ kind: 'ok', text: `Expense ${doc.doc_no} saved — ₹ ${money(doc.total)}.` });
-      setLines([blank()]);
+      newEntry();
     }).catch(e => setToast({ kind: 'error', text: errorText(e) }));
   };
 
@@ -137,6 +149,7 @@ export default function ExpenseEntry() {
           </select>
         </div>
         <button type="button" onClick={() => void openOpening()} className={secondaryButton}>Day's OP-Balance</button>
+        <BillExtras bill={extras} idPrefix="ex" />
       </div>
       {opening && (
         <Modal title="Opening Balance (Petty Cash / Expense)" onClose={() => setOpening(null)}
@@ -150,7 +163,7 @@ export default function ExpenseEntry() {
       <div className={`${panel} overflow-auto`}>
         <table className="w-full text-xs">
           <thead className={tableHead}>
-            <tr><th className="px-3 py-2">Sl</th><th className="px-3 py-2">Ledger</th><th className="px-3 py-2 text-right">Amount (₹)</th><th className="px-3 py-2">Narration</th></tr>
+            <tr><th className="px-3 py-2">Sl</th><th className="px-3 py-2">{cap('LEDID', 'Ledger')}</th><th className="px-3 py-2 text-right">{cap('AMT', 'Amount (₹)')}</th><th className="px-3 py-2">{cap('REMARKS', 'Narration')}</th></tr>
           </thead>
           <tbody className={tableBody}>
             {lines.map((l, i) => (
@@ -170,7 +183,7 @@ export default function ExpenseEntry() {
         </table>
         <div className="flex items-center justify-between border-t border-line px-3 py-2">
           <button onClick={() => setLines([...lines, blank()])} className={secondaryButton}><PlusCircle size={14} />Add Row</button>
-          <span className="text-sm font-bold text-accent-ink">Total ₹ {money(total)}</span>
+          <span className="text-sm font-bold text-accent-ink">{cap('TOTAMT', 'Total')} ₹ {money(total)}</span>
         </div>
       </div>
     </div>

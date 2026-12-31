@@ -180,8 +180,8 @@ describe('PurchaseBill Edit', () => {
     await user.click(bar().getByRole('button', { name: /^Edit/ }))
     expect(await screen.findByText(/Editing purchase bill 26PB00005/)).toBeInTheDocument()
     expect(screen.getByDisplayValue('INV-5')).toBeEnabled()                                  // now it can be changed
-    expect(bar().getByRole('button', { name: /^Save(?! &)/ })).toBeInTheDocument()           // Save (and Save & print) and Cancel, as in New
-    expect(bar().getByRole('button', { name: /^Save & print/ })).toBeInTheDocument()
+    expect(bar().getByRole('button', { name: /^Save(?! &)/ })).toBeInTheDocument()           // Save and Cancel only, as in New
+    expect(bar().queryByRole('button', { name: /^Save & print/ })).not.toBeInTheDocument()
     expect(bar().getByRole('button', { name: /^Cancel/ })).toBeInTheDocument()
     expect(bar().queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
     await user.click(bar().getByRole('button', { name: /^Cancel/ }))

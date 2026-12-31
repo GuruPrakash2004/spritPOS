@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 
 from fastapi import HTTPException
 
+from . import doc_extras
 from .. import db, gsettings, store
 from ..documents import formulas
 
@@ -100,6 +101,7 @@ def get_voucher(kind: str, voucher_id: int) -> dict:
     return {"id": voucher_id, "kind": kind, "title": title, "doc_no": (h.get(n["print"]) or "").strip(), "date": str(h.get(n["date"]))[:10],
             "narration": (h.get("NARR") or "").strip(), "cheque_no": (h.get("CHQNO") or "").strip(), "cheque_date": str(h.get("CHQDT"))[:10] if h.get("CHQDT") else "", "total": money(h.get("TOTDR")),
             "status": "CANCELLED" if h.get("Cancelled") == "Y" else "SAVED", "added_by": (h.get("AddedBy") or "").strip(),
+            "extras": doc_extras.saved(n["hdr"], h),
             "lines": [{"ledger_id": int(r["AcLedID"] or 0), "ledger": (r["AcLedName"] or "").strip(), "side": (r["AmtType"] or "").strip(),
                        "amount": money(r["DrAmt"] if (r["AmtType"] or "").strip() == "Dr" else r["CrAmt"])} for r in lines]}
 
@@ -172,13 +174,14 @@ def create_voucher(kind: str, body, user: str) -> dict:
     _need(n["hdr"], n["dtl"], "TrnHdrAcc", "TrnDtlAcc", "MstAcLed")
     gsettings.check_not_frozen(body.date, f"This {title.lower()}")
     dr, cr = _checked_totals(body)
+    extras = doc_extras.checked(n["hdr"], body.extras)
     now = datetime.now()
     have = _columns(n["hdr"])
     with db.direct_writes():
         with db.transaction() as cur:
             no, print_no, _ = next_number(cur, n["hdr"], n["no"])
             hdr = {n["no"]: no, "Prefix": "", n["print"]: print_no, "Authorised": "Y", "Cancelled": "N", "ChangedBy": user, "AddedBy": user, "AddedOn": now,
-                   **{k: v for k, v in _header_values(sh, n, body, dr, cr, have).items() if v is not None}}
+                   **{k: v for k, v in _header_values(sh, n, body, dr, cr, have).items() if v is not None}, **extras}
             vid = _insert(cur, n["hdr"], {k: v for k, v in hdr.items() if k.lower() in have}, n["id"])
             _insert_lines(cur, n, vid, body)
             acc = _insert(cur, "TrnHdrAcc", {"DocType": sh, "AccType": "V", "TrnID": vid, "TrnNo": print_no, "TrnDate": body.date.isoformat(),
@@ -213,7 +216,7 @@ def update_voucher(kind: str, voucher_id: int, body, user: str) -> dict:
         vals["CHQNO"] = ""
     if vals.get("CHQDT") is None:
         vals.pop("CHQDT", None)
-    vals.update({"ChangedBy": user, "ChangedOn": datetime.now()})
+    vals.update({**doc_extras.checked(n["hdr"], body.extras), "ChangedBy": user, "ChangedOn": datetime.now()})
     vals = {k: v for k, v in vals.items() if k.lower() in have}
     with db.direct_writes():
         with db.transaction() as cur:

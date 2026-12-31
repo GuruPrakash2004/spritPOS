@@ -20,7 +20,10 @@ class QuotationIn(BaseModel):
     date: date
     customer: str = Field("CASH", max_length=60)
     remarks: str = Field("", max_length=250)
+    stype: str = Field("CASH", max_length=20, description="Sales Type (TrnHdrQTN.STYPE)")
+    card_amount: float = Field(0, ge=0, description="Card Amount (CRAMT); the rest of the total is the Cash Amount")
     lines: list[QuotationLine] = Field(min_length=1, max_length=500)
+    extras: dict[str, object] = Field(default_factory=dict, description="Header columns the Doc Designer added")
 
 
 def _use(user: dict) -> None:
