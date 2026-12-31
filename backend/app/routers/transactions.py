@@ -25,6 +25,8 @@ from ..schemas import (
     SalesReturnIn, StockDeductionIn,
 )
 from .auth import get_current_user, hides_cost, require_right
+from .doc_list import catch_up
+from ..billing import cess
 
 router = APIRouter(prefix="/transactions")
 
@@ -87,11 +89,12 @@ def _price_lines(lines: list[Line], rate_field: str, with_gst: bool, kind: str |
             raise HTTPException(422, f"Qty cannot Be zero or less than One.... ({ln.item_code})")
         rate = ln.rate if ln.rate is not None else it[rate_field]
         amt = round(qty * rate, 2)
-        cgst = round(amt * it["cgst_per"] / 100, 2) if with_gst else 0.0
-        sgst = round(amt * it["sgst_per"] / 100, 2) if with_gst else 0.0
+        typed = cess.typed(ln, it, amt, qty, kind, with_gst)
+        cgst = round(amt * typed.get("cgst_per", it["cgst_per"]) / 100, 2) if with_gst else 0.0
+        sgst = round(amt * typed.get("sgst_per", it["sgst_per"]) / 100, 2) if with_gst else 0.0
         litres = qty * store.PACKAGES.get(it["package"], {}).get("litres_per_bottle", 0)
         out.append({"item_code": it["code"], "item_name": it["name"], "cases": ln.cases, "bottles": ln.bottles,
-                    "qty": qty, "rate": rate, "amount": amt, "cgst": cgst, "sgst": sgst, "litres": round(litres, 3)})
+                    "qty": qty, "rate": rate, "amount": amt, "cgst": cgst, "sgst": sgst, "litres": round(litres, 3), **typed})
     if kind and with_gst:
         for line, own in zip(out, doc_engine.line_amounts(kind, out)):
             line.update(own)   # the designer's formula for that column, where there is one
@@ -149,7 +152,7 @@ def _get(kind: str, doc_no: str) -> dict:
 # Documents priced at purchase cost: their money figures are hidden from roles without cost access
 # (quantities stay, e.g. the Dashboard counts indent bottles).
 COST_DOCS = {"purchase_indent", "purchase_bill", "stock_deduction"}
-LINE_MONEY = ("rate", "amount", "cgst", "sgst")
+LINE_MONEY = ("rate", "amount", "cgst", "sgst", "cess", "comp_cess")
 TOTAL_MONEY = ("basic", "cgst", "sgst", "net", "tcs", "cess", "other", "balance_vs_supplier_value")
 
 
@@ -171,8 +174,7 @@ def _listing(kind: str, tag: str):
     def list_docs(from_date: date | None = None, to_date: date | None = None, status: str | None = None,
                   current_user: dict = Depends(get_current_user)):
         """List docs."""
-        if kind == "sales_invoice":
-            db_store.refresh_recent_sales()   # bills made on other PCs since start-up
+        catch_up(kind, from_date)
         docs = [_shown(kind, d, current_user) for d in line_extras.filled(kind, store.DOCS[kind].values())
                 if (not from_date or d["date"] >= from_date.isoformat()) and (not to_date or d["date"] <= to_date.isoformat())
                 and (not status or d.get("status") == status)]
@@ -281,8 +283,8 @@ def _build_purchase_bill(body: PurchaseBillIn, doc_no: str | None = None, base: 
     if not opening:
         doc_settings.check_lines("purchase_bill", src, body.date)
     lines, tot = line_extras.attach("purchase_bill", src, _price_lines(src, "purchase_rate", with_gst=not opening, kind="purchase_bill"), base=base)
-    tot["tcs"], tot["cess"], tot["other"] = body.tcs, body.cess, body.other
-    tot["net"] = round(tot["net"] + body.tcs + body.cess + body.other, 2)
+    tot["tcs"], tot["cess"], tot["other"] = body.tcs, cess.total(lines, body.cess), body.other
+    tot["net"] = round(tot["net"] + body.tcs + tot["cess"] + body.other, 2)
     tot["balance_vs_supplier_value"] = round(body.supplier_inv_value - tot["net"], 2)
     doc_no = doc_no or store.next_doc_no("purchase_bill", doc_settings.prefix("purchase_bill"))
     sign = -1 if body.purchase_type == "Purchase Return" else 1

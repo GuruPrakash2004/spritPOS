@@ -188,10 +188,9 @@ export default function SalesReturn() {
       <input ref={picker} type="file" hidden accept=".xlsx" onChange={e => void importFile(e)} />
       <div className="mx-auto flex max-w-[1600px] flex-col gap-4" onKeyDown={e => enterMovesNext(e)}>
         {dialog}
-        <div className="flex items-center gap-2">
-          <h1 className={pageTitle}>Sales Return</h1>
-          <span className={badge(view && shown?.status === 'CANCELLED' ? 'danger' : 'accent')}>{view ? (shown?.status === 'CANCELLED' ? 'Cancelled' : 'View') : mode === 'Edit' ? 'Editing' : 'New'}</span>
-        </div>
+        <h1 className={pageTitle}>Sales Return</h1>
+        {!view && mode === 'Edit' && <span className={`${badge('accent')} self-start`}>Editing {shown?.doc_no}</span>}
+        {view && shown?.status === 'CANCELLED' && <span className={`${badge('danger')} self-start`}>Cancelled</span>}
         <fieldset disabled={view} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <section aria-label="Return details" className={`${panel} grid content-start gap-4 p-5 sm:grid-cols-2`}>

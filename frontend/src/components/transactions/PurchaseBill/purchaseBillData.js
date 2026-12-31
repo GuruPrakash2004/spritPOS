@@ -18,13 +18,13 @@ export const money = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2
 
 let nextUid = 1;
 /** Blank row. */
-export const blankRow = () => ({ uid: nextUid++, stock: null, code: '', name: '', qoh: 0, qty: 0, rate: 0, cgstPct: 0, sgstPct: 0, cessPct: 0, compCess: 0 });
+export const blankRow = () => ({ uid: nextUid++, stock: null, code: '', name: '', qoh: 0, qty: 0, rate: 0, cgstPct: 0, sgstPct: 0, cessPct: 0, cessRate: 0 });
 /** Stock row. */
 export const stockRow = (stock, qty) => {
   const item = STOCK_ITEMS[stock];
   return {
     ...blankRow(), stock, code: item.code, name: `${item.name} ${item.pkg}`, qoh: item.clQty, qty, rate: item.purchaseRate,
-    cgstPct: item.cgstPct, sgstPct: item.sgstPct,
+    cgstPct: item.cgstPct, sgstPct: item.sgstPct, cessPct: item.cessPct ?? 0, cessRate: item.cessRate ?? 0,
   };
 };
 
@@ -38,6 +38,16 @@ export const pctOf = (r, pct) => (amt(r) * pct) / 100;
 export const cgstOf = (r) => r.fCgst ?? pctOf(r, r.cgstPct);
 /** Sgst of. */
 export const sgstOf = (r) => r.fSgst ?? pctOf(r, r.sgstPct);
+/** A saved line's GST %, worked back from its amounts (the desktop keeps only the amounts); `fallback` when they aren't shown. */
+export const savedPct = (per, tax, amount, fallback) => per ?? (tax == null || !amount ? fallback : Math.round((tax / amount) * 10000) / 100);
+
+/** Two decimals, as the desktop keeps each line's cess. */
+const paise = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+/** Cess Amount: PB Amt × Cess %. */
+export const cessOf = (r) => paise(pctOf(r, r.cessPct));
+/** Comp.Cess: PB Qty × the item's comp. cess per bottle (the desktop's hidden Cess Rate). */
+export const compCessOf = (r) => paise(r.qty * (r.cessRate || 0));
+
 /** Is filled. */
 export const isFilled = (r) => r.stock !== null || r.name.trim() !== '';
 

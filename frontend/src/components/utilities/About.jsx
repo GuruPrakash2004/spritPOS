@@ -57,7 +57,7 @@ export default function About() {
       <section className={`${panel} flex flex-col items-center gap-4 p-8 text-center`}>
         <VlqmsLogo size="lg" />
         <div>
-          <h1 className={pageTitle}>{about?.product ?? 'SpiritPOS'}</h1>
+          <h1 className={pageTitle.replace('screen-title ', '')}>{about?.product ?? 'SpiritPOS'}</h1>
           <p className={pageSub}>Liquor store management: masters, purchase, sales, stock and reports.</p>
         </div>
         {error && <p role="alert" className="text-xs text-[#9A4B45] dark:text-red-400">{error}</p>}

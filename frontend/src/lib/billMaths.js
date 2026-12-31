@@ -29,7 +29,7 @@ export function formulaAmounts(kind, screen, lines, itemOf) {
   const wanted = Object.keys(outCols).map(c => c.toLowerCase());
   if (!fields.some(f => f.formula && String(f.section).toLowerCase() === 'detail' && wanted.includes(f.code.toLowerCase()))) return none(lines);
   const rows = lines.map(line => Object.fromEntries(Object.entries(spec).map(([col, src]) =>
-    [col, src.startsWith('item.') ? itemOf?.(line.item_code)?.[src.slice(5)] : line[src]])));
+    [col, src.startsWith('item.') ? line[src.slice(5)] ?? itemOf?.(line.item_code)?.[src.slice(5)] : line[src]])));
   try {
     const worked = compute(fields, {}, rows, { SVTSYSNAME: 'WEB' });
     return worked.rows.map((row, i) => {

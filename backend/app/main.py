@@ -27,7 +27,7 @@ from .integrations import bridge_launcher, shop_hours
 from .documents import designer
 from .billing import held_bills
 from .ai import bootstrap as ai_bootstrap, enabled as ai_enabled
-from .routers import accounting as accounting_router, ai as ai_router, ai_key as ai_key_router, analytics_api as analytics_api_router, user_manual as user_manual_router, auth, quotation as quotation_router, quick_selection, sms as sms_router, attachments, rights_admin, company_files, custom_reports, designer as designer_router, masters, party_info, printing, physical_stock, purchase_import as purchase_import_router, reports, setup, tools, transactions, utilities
+from .routers import doc_list, accounting as accounting_router, ai as ai_router, ai_key as ai_key_router, analytics_api as analytics_api_router, user_manual as user_manual_router, auth, quotation as quotation_router, quick_selection, sms as sms_router, attachments, rights_admin, company_files, custom_reports, designer as designer_router, masters, party_info, printing, physical_stock, purchase_import as purchase_import_router, reports, setup, tools, transactions, utilities
 from .schemas import SettingsIn
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -246,6 +246,7 @@ app.include_router(auth.admin)
 app.include_router(company_files.router)
 app.include_router(masters.router)
 app.include_router(party_info.router)
+app.include_router(doc_list.router)   # before transactions: its {doc_no:path} routes would take these paths
 app.include_router(transactions.router)
 app.include_router(accounting_router.router)
 app.include_router(quotation_router.router)

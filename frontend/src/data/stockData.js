@@ -22,10 +22,13 @@ let version = 0;
 const listeners = new Set();
 let inFlight = null;
 
+/** A number the Item Master keeps in an extra column (CESSPER, COMPCESS), 0 without one. */
+const extra = (item, column) => Number(Object.entries(item.extras ?? {}).find(([k]) => k.toLowerCase() === column)?.[1]) || 0;
+
 /** To stock item. */
 const toStockItem = (i) => ({
   code: i.code, name: i.name, group: i.group, brand: i.brand, pkg: i.package, cat: i.liqtype,
-  clQty: i.qoh, rate: i.mrp, purchaseRate: i.purchase_rate ?? 0, cgstPct: i.cgst_per ?? 0, sgstPct: i.sgst_per ?? 0,
+  clQty: i.qoh, rate: i.mrp, purchaseRate: i.purchase_rate ?? 0, cgstPct: i.cgst_per ?? 0, sgstPct: i.sgst_per ?? 0, cessPct: extra(i, 'cessper'), cessRate: extra(i, 'compcess'),
   active: i.active ?? true,
   shortName: i.short_name ?? '', hotKey: i.hot_key ?? i.extras?.HotKey ?? '', aliases: i.aliases ?? [], bottlesPerCase: i.bottles_per_case ?? 1, rol: i.rol ?? 0, roq: i.roq ?? 0,
 });

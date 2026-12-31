@@ -27,11 +27,14 @@ const danger = `${base} bg-[#FCE9E7] text-[#B3392F] hover:bg-[#F9D9D5] dark:bg-r
 const outline = `${base} border border-[#E3D9CD] bg-white text-[#29231F] hover:bg-[#F3EEE6] dark:border-[#2A2A2A] dark:bg-transparent dark:text-stone-100 dark:hover:bg-[#1C1C1C]`;
 const round = 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E3D9CD] bg-white text-[#29231F] transition hover:bg-[#F3EEE6] disabled:pointer-events-none disabled:opacity-35 dark:border-[#2A2A2A] dark:bg-transparent dark:text-stone-100 dark:hover:bg-[#1C1C1C]';
 
-/** Wraps a screen so its action bar floats at the bottom of the window even when the screen is short. */
-export function ScreenFrame({ children, bar }) {
+/**
+ * Wraps a screen so its action bar floats at the bottom of the window even when the screen is short.
+ * `fit` (large screens): the screen is exactly one window high and scrolls inside its own parts, not as a page.
+ */
+export function ScreenFrame({ children, bar, fit = false }) {
   return (
-    <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col">
-      <div className="min-w-0 flex-1 pb-20">{children}</div>
+    <div className={`flex min-h-[calc(100dvh-8.5rem)] flex-col ${fit ? 'lg:-mt-3 lg:h-[calc(100dvh-7rem)]' : ''}`}>
+      <div className={`min-w-0 flex-1 pb-20 ${fit ? 'lg:min-h-0 lg:overflow-y-auto lg:pb-3' : ''}`}>{children}</div>
       {bar}
     </div>
   );

@@ -30,6 +30,7 @@ import { useShortcuts } from '../../lib/keys';
 import { useScreenFields } from '../../hooks/useScreenFields';
 import AttachmentsDialog from '../masters/AttachmentsDialog';
 import Kbd from '../common/Kbd';
+import { usePurchaseListFields } from './usePurchaseListFields';
 
 const KEY = 'vlqms_history_open';
 const SHOWN = 60;   // the latest documents listed
@@ -87,7 +88,7 @@ function describe(doc) {
  *  `navigate` adds the First / Previous / Search / Next / Last record buttons to the bar and the viewer: they walk through the saved documents (oldest
  *  first) and show each read-only: in a dialog, or on the screen itself when `onView(doc)` is given (Purchase Bill: View mode; `focusDoc` is then the
  *  number of the bill the screen shows, so the bar's Edit / Cancel Bill act on it). `mode` other than 'View' (a bill being entered or changed) turns the bar into Save and Cancel (`onSave`, `onCancel`). */
-export default function WithHistory({ kind, title, children, onNew, options = [], fetchDoc, onEdit, navigate = false, mode = 'View', onSave, onSavePrint, onCancel, saving = false, onView, focusDoc, onImport, importLabel, canImport }) {
+export default function WithHistory({ kind, title, children, onNew, options = [], fetchDoc, onEdit, navigate = false, mode = 'View', onSave, onSavePrint, onCancel, saving = false, onView, focusDoc, onImport, importLabel, canImport, fit = false }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [docs, setDocs] = useState(null);
   const [error, setError] = useState('');
@@ -117,11 +118,12 @@ export default function WithHistory({ kind, title, children, onNew, options = []
 
 
   // Only the recent documents are fetched (at least the last FETCH_DAYS, or the days chosen in the panel if more), not every document ever made.
-  // Purchase Indent and Sales Return are few and their record buttons walk them, so a year of them is read.
-  const fetchDays = Math.max(days, navigate && kind !== 'purchase_bill' ? 365 : FETCH_DAYS);   // typing days below that does not reload
+  // A screen with record buttons walks every saved document, so a year of them is read (as the desktop's list does).
+  const fetchDays = Math.max(days, navigate ? 365 : FETCH_DAYS);   // typing days below that does not reload
   const fetchDocs = useCallback(() => listDocuments(kind, { from_date: isoDaysAgo(fetchDays) })
     .then(list => { setDocs(list); setError(''); })
     .catch(e => setError(errorText(e))), [kind, fetchDays]);
+  const pb = usePurchaseListFields(listOpen && kind === 'purchase_bill', isoDaysAgo(fetchDays), docs);
   /** Refresh. */
   const refresh = async () => { setBusy(true); await fetchDocs(); setBusy(false); };
 
@@ -204,11 +206,11 @@ export default function WithHistory({ kind, title, children, onNew, options = []
   );
 
   return (
-    <ScreenFrame bar={bar}>
+    <ScreenFrame bar={bar} fit={fit}>
     {confirmDialog}
     {attachOpen && viewNo && <AttachmentsDialog master={kind} code={viewNo} name={viewNo} canEdit={canDo(moduleName, 'edit')} onClose={() => setAttachOpen(false)} />}
-    <div className="flex items-start gap-4">
-      <div className="min-w-0 flex-1">{children}</div>
+    <div className={`flex items-start gap-4 ${fit ? 'lg:h-full' : ''}`}>
+      <div className={`min-w-0 flex-1 ${fit ? 'lg:h-full' : ''}`}>{children}</div>
 
       {!open && (
         <button type="button" onClick={toggle} aria-label="Show history" title="Show history (Alt+H)"
@@ -221,7 +223,7 @@ export default function WithHistory({ kind, title, children, onNew, options = []
       {open && <div className="fixed inset-0 z-30 bg-black/30 2xl:hidden" onClick={toggle} aria-hidden="true" />}
       {open && (
         <aside aria-label="History"
-          className={`${panel} z-40 flex flex-col overflow-hidden max-2xl:fixed max-2xl:inset-y-0 max-2xl:right-0 max-2xl:w-[min(92vw,340px)] max-2xl:rounded-r-none 2xl:sticky 2xl:top-4 2xl:max-h-[calc(100vh-2rem)] 2xl:w-80 2xl:shrink-0`}>
+          className={`${panel} z-40 flex flex-col overflow-hidden max-2xl:fixed max-2xl:inset-y-0 max-2xl:right-0 max-2xl:w-[min(92vw,340px)] max-2xl:rounded-r-none 2xl:sticky 2xl:top-4 2xl:w-80 2xl:shrink-0 ${fit ? '2xl:max-h-full' : '2xl:max-h-[calc(100vh-2rem)]'}`}>
           <div className="flex items-center gap-1 border-b border-[#E3D9CD] px-3 py-2.5 dark:border-[#2A2A2A]">
             <History size={15} className="text-[#64283A] dark:text-[#D4A847]" />
             <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{TITLES[kind] ?? `Previous ${title ?? 'documents'}`}</h2>
@@ -304,9 +306,9 @@ export default function WithHistory({ kind, title, children, onNew, options = []
         </aside>
       )}
 
-      {listOpen && (
-        <ListModal title={title ? `${title[0].toUpperCase()}${title.slice(1)}` : 'Documents'} subtitle={`Listing of ${title ?? 'documents'}`} columns={LIST_COLUMNS} defaultKeys={['doc_no', 'date', 'party', 'status', 'amount']}
-          rows={walk.map(listRow).reverse()} rowKey={r => r.doc_no} loading={docs === null} error={error} storageKey={`doc-${kind}`} exportName={title ?? kind}
+      {listOpen && pb !== undefined && (
+        <ListModal title={title ? `${title[0].toUpperCase()}${title.slice(1)}` : 'Documents'} subtitle={`Listing of ${title ?? 'documents'}`} columns={pb?.columns ?? LIST_COLUMNS} defaultKeys={pb?.defaults ?? ['doc_no', 'date', 'party', 'status', 'amount']}
+          rows={walk.map(d => ({ ...listRow(d), ...pb?.values[d.doc_no] })).reverse()} rowKey={r => r.doc_no} loading={docs === null} error={error} storageKey={pb ? `doc-${kind}-fields` : `doc-${kind}`} exportName={title ?? kind}
           onRefresh={() => void refresh()} onOpen={r => showDoc(r.doc_no)} onClose={() => setListOpen(false)} openLabel="Open Selected"
           onEdit={onEdit && canDo(moduleName, 'edit') ? r => { const d = walk.find(x => x.doc_no === r.doc_no); if (d) onEdit(d); } : undefined}
           canEditRow={r => !['CANCELLED', 'DELETED', 'HOLD'].includes(r.status)}

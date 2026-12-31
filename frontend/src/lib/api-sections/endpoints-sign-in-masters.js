@@ -310,6 +310,9 @@ export const deleteSalesInvoice = (docNo) => request(salesInvoicePath(docNo), { 
 export const getSalesInvoice = (docNo) => request(`/transactions/sales-invoice/${docNo}`);   // one saved bill, whole (as the screen edits it)
 /** List documents. */
 export const listDocuments =(kind, params = {}) => request(`/transactions/${kind.replaceAll('_', '-')}${qs(params)}`);
+
+/** The desktop's List window fields for Purchase Bill: `{ columns, defaults, rows: { billNo: values } }`. */
+export const getPurchaseBillListFields = (params) => request(`/transactions/list-fields/purchase-bill${qs(params)}`);
 /** Get purchase indents. */
 export const getPurchaseIndents = (from_date, to_date) => request(`/transactions/purchase-indent${qs({ from_date, to_date })}`);
 /** List purchase bills. */

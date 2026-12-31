@@ -16,6 +16,10 @@ class Line(BaseModel):
     cases: int = Field(0, ge=0, le=100_000)
     bottles: int = Field(0, ge=0, le=1_000_000)
     rate: float | None = Field(None, ge=0, description="Defaults to MRP (sales) or purchase rate (purchase)")
+    cgst_per: float | None = Field(None, ge=0, le=100, description="Purchase Bill: CGST % typed on the line (else Item Master's)")
+    sgst_per: float | None = Field(None, ge=0, le=100, description="Purchase Bill: SGST % typed on the line (else Item Master's)")
+    cess_per: float | None = Field(None, ge=0, le=1000, description="Purchase Bill: Cess % (else Item Master's)")
+    cess_rate: float | None = Field(None, ge=0, le=100_000, description="Purchase Bill: comp. cess per bottle (else Item Master's)")
     extras: dict[str, object] = Field(default_factory=dict, description="Line columns added in the Doc Designer")
 
 

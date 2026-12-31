@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { formulaAmounts } from '../../../lib/billMaths';
 import { STOCK_ITEMS, stockIndex } from '../../../data/stockData';
-import { amt, cgstOf, isFilled, pctOf, sgstOf, today } from './purchaseBillData';
+import { amt, cessOf, cgstOf, compCessOf, isFilled, sgstOf, today } from './purchaseBillData';
 
 /**
  * @param {object} input the bill's values and the designer's screen definition
@@ -15,7 +15,7 @@ export function useBillTotals({ rows, screen, opening, editing, view, tcsAmt, ot
   // The rows with the designer's formula figures (amount, CGST, SGST) laid over them; the totals and the figure cells read these, the
   // inputs read the rows themselves.
   const priced = useMemo(() => {
-    const asked = rows.map(r => ({ item_code: r.code, qty: r.qty, rate: r.rate, cases: 0, bottles: r.qty }));
+    const asked = rows.map(r => ({ item_code: r.code, qty: r.qty, rate: r.rate, cases: 0, bottles: r.qty, cgst_per: opening ? 0 : r.cgstPct, sgst_per: opening ? 0 : r.sgstPct }));
     /** Item of. */
     const itemOf = (code) => { const it = STOCK_ITEMS[stockIndex(code)]; return it && { cgst_per: opening ? 0 : it.cgstPct, sgst_per: opening ? 0 : it.sgstPct, mrp: it.rate, bottles_per_case: it.bottlesPerCase }; };
     return formulaAmounts('purchase_bill', screen, asked, itemOf).map((f, i) => ({ ...rows[i], fAmount: f.amount, fCgst: f.cgst, fSgst: f.sgst }));
@@ -30,8 +30,8 @@ export function useBillTotals({ rows, screen, opening, editing, view, tcsAmt, ot
     const other = Math.round((Number(otherAmt) || 0) * 100) / 100;
     const cgst = filled.reduce((acc, r) => acc + cgstOf(r), 0);
     const sgst = filled.reduce((acc, r) => acc + sgstOf(r), 0);
-    const cess = filled.reduce((acc, r) => acc + pctOf(r, r.cessPct), 0);
-    const compCess = filled.reduce((acc, r) => acc + r.compCess, 0);
+    const cess = filled.reduce((acc, r) => acc + cessOf(r), 0);
+    const compCess = filled.reduce((acc, r) => acc + compCessOf(r), 0);
     // No round-off: the desktop's purchase bill total is TOT + OTHAMT with the paise kept (frmTrnPBM designer GRNDTOT).
     const net = Math.round((basic + tcs + cgst + sgst + cess + compCess + other) * 100) / 100;   // paise kept, as the desktop stores it
     const qty = filled.reduce((acc, r) => acc + r.qty, 0);

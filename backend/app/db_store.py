@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from . import db, store
+from .billing import cess
 
 logger = logging.getLogger("vlqms.db_store")
 
@@ -649,9 +650,9 @@ def load_sales_invoices(limit: int = 200, days: tuple[date, date] | None = None)
 
 def load_purchase_bills(limit: int = 100, days: tuple[date, date] | None = None) -> None:
     """Load the most recent purchase bills fast (or, with `days`, those of that first..last date, keeping what is loaded)."""
-    pick = (f"TOP {limit}" if not days else "")
-    names = ("SUPPINVNO", "SUPPINVDATE", "SUPPINVVALUE", "PURCHASETYPE", "TCSAMT", "TOTCESS", "OTHAMT", "GRNDTOT", "RMKS", "Cancelled")
-    opt, hopt, dopt = _optional("TrnHdrPB", names), _optional("TrnHdrPB", names, "h."), _optional("TrnDtlPB", ("CGSTAMT", "SGSTAMT"), "d.")
+    pick = (f"TOP {limit}" if not days else "TOP 100 PERCENT")   # SQL Server wants a TOP where a CTE orders
+    names = ("SUPPINVNO", "SUPPINVDATE", "SUPPINVVALUE", "PURCHASETYPE", "TCSAMT", "TOTCESS", "TOTCOMPCESS", "OTHAMT", "GRNDTOT", "RMKS", "Cancelled")
+    opt, hopt, dopt = _optional("TrnHdrPB", names), _optional("TrnHdrPB", names, "h."), _optional("TrnDtlPB", ("CGSTAMT", "SGSTAMT", "CESSPER", "CESSRATE", "CESSAMT", "COMPCESS"), "d.")
     where = (f"WHERE PBDate >= '{days[0].isoformat()}' AND PBDate < '{(days[1] + timedelta(days=1)).isoformat()}'" if days else "")
     rows = db.fetchall(f"""
         WITH RecentPB AS (
@@ -690,9 +691,9 @@ def load_purchase_bills(limit: int = 100, days: tuple[date, date] | None = None)
                 "purchase_type": _s(r.get("PURCHASETYPE")) or "Purchase",
                 "remarks": _s(r.get("RMKS")),
                 "status": "CANCELLED" if _s(r.get("Cancelled")).upper() == "Y" else "SAVED",
-                "tcs": _f(r.get("TCSAMT")), "cess": _f(r.get("TOTCESS")), "other": _f(r.get("OTHAMT")),
+                "tcs": _f(r.get("TCSAMT")), "cess": _f(r.get("TOTCESS")) + _f(r.get("TOTCOMPCESS")), "other": _f(r.get("OTHAMT")),
                 "lines": [],
-                "totals": {"qty": 0, "basic": 0.0, "cgst": 0, "sgst": 0, "tcs": _f(r.get("TCSAMT")), "cess": _f(r.get("TOTCESS")), "other": _f(r.get("OTHAMT")), "net": 0.0},
+                "totals": {"qty": 0, "basic": 0.0, "cgst": 0, "sgst": 0, "tcs": _f(r.get("TCSAMT")), "cess": _f(r.get("TOTCESS")) + _f(r.get("TOTCOMPCESS")), "other": _f(r.get("OTHAMT")), "net": 0.0},
             }
         qty = _f(r.get("PBQty"))
         rate = _f(r.get("PBRate"))
@@ -710,7 +711,7 @@ def load_purchase_bills(limit: int = 100, days: tuple[date, date] | None = None)
             "rate": rate,
             "amount": amt,
             "cgst": _f(r.get("CGSTAMT")),
-            "sgst": _f(r.get("SGSTAMT")),
+            "sgst": _f(r.get("SGSTAMT")), **cess.loaded(r),
             "litres": round(qty * item_obj.get("litres_per_bottle", 0.75), 3),
         })
         bills[pb_no]["totals"]["cgst"] = round(bills[pb_no]["totals"]["cgst"] + _f(r.get("CGSTAMT")), 2)

@@ -33,7 +33,7 @@ export function billBody({ filled, editing, allowEditDate, pbDate, today, suppli
   return {
     date: editing || allowEditDate ? pbDate : today(), supplier, supplier_inv_no: invNo, supplier_inv_date: invDate || null, supplier_inv_value: Number(invValue) || 0,
     purchase_type: purchaseType, remarks, tcs: totals.tcs, cess: totals.cess + totals.compCess, other: totals.other, ...(opening && !editing ? { opening: true } : {}),
-    lines: filled.map(r => ({ item_code: r.code, bottles: r.qty, rate: r.rate, ...lineBody(lineCols, r) })),
+    lines: filled.map(r => ({ item_code: r.code, bottles: r.qty, rate: r.rate, cgst_per: r.cgstPct, sgst_per: r.sgstPct, cess_per: r.cessPct, cess_rate: r.cessRate, ...lineBody(lineCols, r) })),
     ...(extras !== undefined ? { extras } : {}),
   };
 }

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { useBillTotals } from './useBillTotals';
 
 /** Builds one bill line with the given quantity and rate. */
-const row = (qty, rate) => ({ uid: 1, stock: null, code: 'X1', name: 'Test item', qoh: 0, qty, rate, cgstPct: 0, sgstPct: 0, cessPct: 0, compCess: 0 });
+const row = (qty, rate) => ({ uid: 1, stock: null, code: 'X1', name: 'Test item', qoh: 0, qty, rate, cgstPct: 0, sgstPct: 0, cessPct: 0, cessRate: 0 });
 
 /** Runs the bill totals hook on the given rows and invoice value. */
 function run(rows, invValue, otherAmt = '0') {

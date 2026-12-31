@@ -9,49 +9,35 @@
 // F12 or OK adds; the cursor goes to its PB Qty) · Alt+A add row · ⌘/Ctrl+S save · Alt+X cancel the bill.
 // Items can only be entered once the supplier and the invoice (PB) value are in, as in the desktop.
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowDownCircle, ArrowUpCircle, ChevronDown, ChevronsDown, ChevronsUp, Copy, FileInput,
-  Info, Paperclip, PlusCircle, RefreshCw, Search, Settings2, Trash2, UserPlus, XCircle,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useConfirm } from '../../common/ConfirmDialog';
 import PrintDialog from '../../print/PrintDialog';
 import { afterSavePlan } from '../../../lib/printing';
-import { badge, fieldTone, ghostButton, label as labelClass, pageTitle, primaryButton, secondaryButton, sectionTitle, tableHead } from '../../../lib/styles';
+import { fieldTone } from '../../../lib/styles';
 import Toast from '../../common/Toast';
 import { toastStore } from '../../common/toastStore';
-import DropdownMenu, { menuItem } from '../../common/DropdownMenu';
-import BillExtras from '../BillExtras';
-import SupplierInvoiceSection from './SupplierInvoiceSection';
-import TotalsRows from './TotalsRows';
-import NumberCell from './NumberCell';
-import PbValueBox from './PbValueBox';
-import { LineExtraCells, LineExtraHeads } from '../LineExtraCells';
-import { lineFields, workedLines } from '../../../lib/lineExtras';
+import BillHeader from './BillHeader';
+import BillLines from './BillLines';
+import BillTotalsPanel from './BillTotalsPanel';
+import { useBillRows } from './useBillRows';
+import { useSuppliers } from './useSuppliers';
+import SupplierPicker from './SupplierPicker';
+import { lineFields } from '../../../lib/lineExtras';
 import { totalRowsOf } from './billTotalRows';
-import { captionOf } from '../../../lib/captions';
-import { useColumnTone } from '../../../hooks/useColumnTone';
-import { GRID_OUTLINE, useResizableTable } from '../../../hooks/useResizableTable';
 import { cn } from '../../../lib/utils';
 import { useBillExtras } from '../useBillExtras';
 import { useScreenFields } from '../../../hooks/useScreenFields';
-import { applyGridDefinition } from '../../../lib/billGrid';
 import { applyDefinition, ruleHolds, ruleValues } from '../../../lib/designerFields';
-import { canDo, errorText, getNextNumber, getPurchaseIndents, getSettingValues, getSuppliers, newIdempotencyKey, savePurchaseBill, savePurchaseImportMappings, updatePurchaseBill, uploadAttachment, } from '../../../lib/api';
+import { canDo, errorText, getNextNumber, getPurchaseIndents, getSettingValues, newIdempotencyKey, savePurchaseBill, savePurchaseImportMappings, updatePurchaseBill, uploadAttachment, } from '../../../lib/api';
 import { loadStockItems, sellable, STOCK_ITEMS, useStockItems } from '../../../data/stockData';
-import { numberToWords } from '../../../lib/formatters';
 import { takeOpeningDraft } from '../../../lib/billDraft';
-import {
-  amt, blankRow, cell, cloneRow, field, headCell, iconButton, infoBar, isFilled,
-  cgstOf, money, panel, pctOf, PURCHASE_TYPES, sgstOf, stockRow, today,
-} from './purchaseBillData';
+import { blankRow, isFilled, money, PURCHASE_TYPES, savedPct, stockRow, today } from './purchaseBillData';
 import ImportFlow from './ImportFlow';
 import { AddLineItemModal, CopyFromModal, ItemLookupModal } from './PurchaseBillModals';
 import { useDocSettings } from '../../../lib/docSettings';
 import { enterMovesNext, focusField, useShortcuts } from '../../../lib/keys';
 import WithHistory from '../DocHistoryPanel';
-import DateInput from '../../common/DateInput';
-import { HEADER_KEEP, HEADER_TYPED, OPTIONAL_HEADS, GRID_KEEP, TAX_COLS, GRID_COLS, NOT_AN_EXTRA } from './purchaseBillConfig';
+import { HEADER_KEEP, HEADER_TYPED, OPTIONAL_HEADS, NOT_AN_EXTRA } from './purchaseBillConfig';
 import { billBody, billProblem } from './purchaseBillChecks';
 import { useBillTotals } from './useBillTotals';
 
@@ -79,7 +65,6 @@ export default function PurchaseBill() {
   // Transaction Settings for Purchase Bill: Copy From allowed, and whether the bill date can be changed.
   const docSettings = useDocSettings('purchase_bill');
   useStockItems();
-  const [suppliers, setSuppliers] = useState([]);
   const [supplier, setSupplier] = useState('');
   const [billingAddress, setBillingAddress] = useState('');
   const [editingAddress, setEditingAddress] = useState(false);
@@ -88,12 +73,7 @@ export default function PurchaseBill() {
   const [invValue, setInvValue] = useState('');
   const [purchaseType, setPurchaseType] = useState(PURCHASE_TYPES[0]);
   const [headerOpen, setHeaderOpen] = useState(true);
-  const [rows, setRows] = useState(() => [blankRow()]);
-  const [selectedUid, setSelectedUid] = useState(() => rows[rows.length - 1].uid);
-  const [showTaxColumns, setShowTaxColumns] = useState(true);
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const addMenuRef = useRef(null);
-  const closeAddMenu = useCallback(() => setAddMenuOpen(false), [setAddMenuOpen]);
+  const [pickSupplier, setPickSupplier] = useState(null);   // the Select Supplier window: null shut, else what was typed to open it
   const [lookupOpen, setLookupOpen] = useState(false);
   const [lineOpen, setLineOpen] = useState(false);   // the Add item button's two-pane "Add Line Item" window (F4 keeps the one-window lookup)
   const [indents, setIndents] = useState(null);
@@ -102,12 +82,13 @@ export default function PurchaseBill() {
   const [attachments, setAttachments] = useState([]);
   const [tcsAmt, setTcsAmt] = useState('0'), [otherAmt, setOtherAmt] = useState('0');   // TCS and Other Amount, 0 by default
   const [remarks, setRemarks] = useState('');
-  const [notesOpen, setNotesOpen] = useState(true);
   const { confirm, dialog } = useConfirm();
-  const [printDocNo, setPrintDocNo] = useState(null);
   const [toast, setToast] = useState(null);
+  const lines = useBillRows({ confirm, setToast });
+  const suppliers = useSuppliers(setToast);
+  const { rows, setRows, setSelectedUid } = lines;
+  const [printDocNo, setPrintDocNo] = useState(null);
   const [totalsOpen, setTotalsOpen] = useState(true);
-  const fileInput = useRef(null);
   // Import PDF (ImportFlow.jsx); applyImport below fills the bill from the reading. These two refs are read by save and reset.
   const importFile = useRef(null);   // { file_name, data } of the applied PDF: attached to the bill once it is saved
   const importMaps = useRef([]);     // [{ supplier, description, item_code }] the user picked: remembered once the bill is saved
@@ -115,14 +96,8 @@ export default function PurchaseBill() {
   // One key per bill, so a double-click on Save can't add the stock twice. Renewed for each new bill.
   const saveKey = useRef(newIdempotencyKey());
   const extrasBill = useBillExtras('TrnHdrPB', 'pb', NOT_AN_EXTRA);
-  const { ref: gridRef, onMouseDown: gridDown, onDoubleClick: gridDouble } = useResizableTable('purchase-bill');   // stretchable columns, remembered on this computer
-  const tone = useColumnTone('TrnHdrPB');   // red = mandatory, blue = read-only, from the Doc Designer
   const live = useScreenFields('table:TrnHdrPB');
-  const gridCols = useMemo(() => applyGridDefinition(GRID_COLS, live.screen, GRID_KEEP).filter(c => showTaxColumns || !TAX_COLS.has(c.id)), [live.screen, showTaxColumns]);
-  /** Col of. */
-  const colOf = (id) => gridCols.find(c => c.id === id);
   const added = useMemo(() => lineFields(live.screen), [live.screen]);   // columns the designer added to the bill's lines (TrnDtlPB)
-  const worked = workedLines(live.screen, rows, r => ({ mrp: STOCK_ITEMS[r.stock]?.rate, cgst_per: r.cgstPct, sgst_per: r.sgstPct }));
   const head = useMemo(() => applyDefinition(HEADER_TYPED, live.screen), [live.screen]);
 
   useEffect(() => {
@@ -147,21 +122,22 @@ export default function PurchaseBill() {
   const headLabel = (key, always = false) => { const d = headDef(key); return <>{d.label}{(always || d.required) && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}</>; };
   /** Head tone. */
   const headTone = (key) => fieldTone(headDef(key).required, headDef(key).locked);
+  const headBox = { def: headDef, label: headLabel, tone: headTone };
 
   // Derived figures and readiness of the bill (useBillTotals.js).
   const { priced, totals, balance, balanced, billDate, ready, gridEditable, boxed } = useBillTotals({
     rows, screen: live.screen, opening, editing, view, tcsAmt, otherAmt, invValue, supplier, pbDate, allowEditDate: docSettings.allow_edit_date,
   });
 
-  const selectedIndex = rows.findIndex(r => r.uid === selectedUid);
-  const selectedRow = rows[selectedIndex];
-
-
   // Global Settings PurchaseBill / CheckPBValue (frmTrnPBM.validFlds 2184-2191): only when Y must the bill's total equal the invoice value to save.
   const [checkPbValue, setCheckPbValue] = useState(true);
   /** Need first. */
-  const needFirst = () => focusField(
-    !billDate ? 'pb-date' : !supplier.trim() ? 'pb-supplier' : 'pb-inv-val');
+  const needFirst = () => {
+    const id = !billDate ? 'pb-date' : !supplier.trim() ? 'pb-supplier' : 'pb-inv-val';
+    if (id !== 'pb-inv-val') return focusField(id);
+    setHeaderOpen(true);   // the invoice value sits in the details
+    window.setTimeout(() => focusField(id), 0);
+  };
 
   // Opening the screen puts the cursor on Bill date (or on Supplier when the date is locked by Global Settings).
   useEffect(() => {
@@ -180,25 +156,16 @@ export default function PurchaseBill() {
     if (match) { setBillingAddress(match.address); setEditingAddress(false); }
   };
 
-  // Suppliers come from Supplier Master (address, else city).
-  useEffect(() => {
-    getSuppliers()
-      .then(list => setSuppliers(list.filter(x => x.active).map(x => ({
-        name: x.name, address: [x.address, x.city].filter(Boolean).join(', '),
-      }))))
-      .catch(e => setToast({ kind: 'error', text: errorText(e) }));
-  }, []);
+  /** The window's pick: the supplier goes on the bill and the cursor moves to the invoice boxes. */
+  const supplierPicked = (picked) => {
+    selectSupplier(picked.name);
+    setPickSupplier(null);
+    window.setTimeout(() => focusField(document.getElementById('pb-inv-no') ? 'pb-inv-no' : 'pb-inv-val'), 0);
+  };
 
-  // "New" opens Supplier Master in a new tab, already on a blank record (the bill here stays as it is); coming back to this tab
-  // reloads the supplier list so the new supplier can be picked.
+  // "New" opens Supplier Master in a new tab, already on a blank record (the bill here stays as it is).
   /** New supplier. */
   const newSupplier = () => { window.open('/supplier-master?new=1', '_blank'); };
-  useEffect(() => {
-    /** Reload. */
-    const reload = () => { void getSuppliers().then(list => setSuppliers(list.filter(x => x.active).map(x => ({ name: x.name, address: [x.address, x.city].filter(Boolean).join(', ') })))).catch(() => undefined); };
-    window.addEventListener('focus', reload);
-    return () => window.removeEventListener('focus', reload);
-  }, []);
 
   // Update Item Stock hands over the stock sheet's items (nothing is saved yet): they become this bill's lines, the supplier is KSBCL, and the bill has
   // no GST or TCS and the OP number. The user enters the supplier invoice no., date and value; the bill saves when its total equals the invoice value.
@@ -209,7 +176,7 @@ export default function PurchaseBill() {
       const lines = draft.lines
         .map(l => ({ stock: STOCK_ITEMS.findIndex(i => i.code === l.item_code), qty: l.qty, rate: l.rate }))
         .filter(l => l.stock !== -1)
-        .map(l => ({ ...stockRow(l.stock, l.qty), rate: l.rate, cgstPct: 0, sgstPct: 0 }));
+        .map(l => ({ ...stockRow(l.stock, l.qty), rate: l.rate, cgstPct: 0, sgstPct: 0, cessPct: 0, cessRate: 0 }));
       setOpening(true);
       setMode('New');
       setSupplier(draft.supplier);
@@ -220,89 +187,7 @@ export default function PurchaseBill() {
       loadNextNo(true);
       setToast({ kind: 'ok', text: `${lines.length} item${lines.length === 1 ? '' : 's'} from Update Item Stock are on this bill. Enter the invoice no., date and value to save it.` });
     }).catch(e => setToast({ kind: 'error', text: errorText(e) }));
-  }, [loadNextNo]);
-
-  /** Update row. */
-  const updateRow = (uid, patch) => setRows(rows.map(r => (r.uid === uid ? { ...r, ...patch } : r)));
-
-  // Typing an item code or name that matches stock fills in the rest of the row.
-  /** Set item. */
-  const setItem = (uid, key, value) => {
-    const term = value.trim().toLowerCase();
-    const stock = STOCK_ITEMS.findIndex(item => item.active && (key === 'code' ? item.code.toLowerCase() === term : `${item.name} ${item.pkg}`.toLowerCase() === term));
-    if (stock === -1) return updateRow(uid, { [key]: value, stock: null });
-    const filled = stockRow(stock, 0);
-    const current = rows.find(r => r.uid === uid);
-    updateRow(uid, {
-      stock, code: filled.code, name: filled.name, qoh: filled.qoh, rate: filled.rate, cgstPct: filled.cgstPct, sgstPct: filled.sgstPct,
-      qty: current?.qty || 1,
-    });
-  };
-
-  /** Number cell. */
-  const numberCell = (row, key, label, extra = '') => <NumberCell value={row[key]} whole={key === 'qty'} disabled={!gridEditable} readOnly={!!colOf(key)?.locked}
-    onChange={v => updateRow(row.uid, { [key]: v })} className={cn(cell, 'text-right', boxed, extra)} label={`${label} row ${rows.indexOf(row) + 1}`} />;
-
-  /** Add rows. */
-  const addRows = (count) => {
-    const added = Array.from({ length: count }, blankRow);
-    setRows([...rows, ...added]);
-    setSelectedUid(added[0].uid);
-    setAddMenuOpen(false);
-  };
-
-  // A row with an item on it asks first (as the desktop's "Item deletion" box does); a blank row goes without asking.
-  /** Sure. */
-  const sure = async (row) => !isFilled(row) || confirm(`Are you sure you want to delete the item '${row.name || row.code}'?`);
-
-  /** Delete row by uid. */
-  const deleteRowByUid = async (uid) => {
-    const row = rows.find(r => r.uid === uid);
-    if (row && !(await sure(row))) return;
-    setRows(cur => { const next = cur.filter(r => r.uid !== uid); return next.length ? next : [blankRow()]; });
-  };
-
-  /** Delete row. */
-  const deleteRow = async () => {
-    if (!selectedRow || !(await sure(selectedRow))) return;
-    const next = rows.filter(r => r.uid !== selectedUid);
-    const safe = next.length ? next : [blankRow()];
-    setRows(safe);
-    setSelectedUid(safe[Math.min(selectedIndex, safe.length - 1)].uid);
-  };
-
-  /** Move row. */
-  const moveRow = (direction) => {
-    const target = selectedIndex + direction;
-    if (selectedIndex === -1 || target < 0 || target >= rows.length) return;
-    const next = [...rows];
-    [next[selectedIndex], next[target]] = [next[target], next[selectedIndex]];
-    setRows(next);
-  };
-
-  /** Copy row. */
-  const copyRow = () => {
-    if (!selectedRow) return;
-    const copy = cloneRow(selectedRow);
-    const next = [...rows];
-    next.splice(selectedIndex + 1, 0, copy);
-    setRows(next);
-    setSelectedUid(copy.uid);
-  };
-
-  // Reload stock from the server, then copy each row's current QOH (and Item Master GST) into the grid.
-  /** Refresh qoh. */
-  const refreshQoh = async () => {
-    if (!(await toastStore.defer('refresh', 'QOH will be refreshed from current stock when this closes.', 'Refresh cancelled.'))) return;
-    loadStockItems()
-      .then(items => {
-        setRows(current => current.map(r => (r.stock === null ? r : {
-          ...r, qoh: items[r.stock].clQty, cgstPct: items[r.stock].cgstPct, sgstPct: items[r.stock].sgstPct,
-        })));
-        setToast({ kind: 'ok', text: 'QOH refreshed from current stock.' });
-      })
-      .catch(e => setToast({ kind: 'error', text: errorText(e) }));
-  };
+  }, [loadNextNo, setRows, setSelectedUid]);
 
   // Copy From: list saved Purchase Indents and load one's lines into this bill.
   /** Open copy from. */
@@ -314,47 +199,12 @@ export default function PurchaseBill() {
   };
 
   /** Copy from indent. */
-  const copyFromIndent = (indent) => {
-    const kept = rows.filter(isFilled);
-    const added = indent.lines
-      .map(l => ({ stock: STOCK_ITEMS.findIndex(i => i.code === l.item_code), qty: l.qty, rate: l.rate, extras: l.extras }))
-      .filter(l => l.stock !== -1)
-      .map(l => ({ ...stockRow(l.stock, l.qty), rate: l.rate, extras: l.extras }));
-    if (!added.length) return setToast({ kind: 'error', text: `Indent ${indent.doc_no} has no items to copy.` });
-    setRows([...kept, ...added]);
-    setSelectedUid(added[0].uid);
-    setCopyOpen(false);
-    setToast({ kind: 'ok', text: `Copied ${added.length} items from indent ${indent.doc_no}.` });
-  };
-
-  // Load reorder items (the desktop's getROLItems): every active liquor item whose stock is below its reorder level goes onto the bill,
-  // for the reorder quantity (or what is needed to reach the level).
-  /** Load reorder items. */
-  const loadReorderItems = () => {
-    const kept = rows.filter(isFilled);
-    const have = new Set(kept.map(r => r.stock));
-    const added = STOCK_ITEMS
-      .map((it, stock) => ({ it, stock }))
-      .filter(({ it, stock }) => it.active && it.cat !== 'Others' && it.rol > 0 && it.clQty < it.rol && !have.has(stock))
-      .map(({ it, stock }) => stockRow(stock, it.roq > 0 ? it.roq : Math.ceil(it.rol - it.clQty)));
-    if (!added.length) return setToast({ kind: 'ok', text: 'No item is below its reorder level.' });
-    setRows([...kept, ...added]);
-    setSelectedUid(added[0].uid);
-    setToast({ kind: 'ok', text: `Added ${added.length} item${added.length === 1 ? '' : 's'} below the reorder level.` });
-  };
+  const copyFromIndent = (indent) => { if (lines.copyFromIndent(indent)) setCopyOpen(false); };
 
   // The Add Item window's OK: the item with its total bottles and purchase rate goes into the selected empty row, or a new one.
   /** Add from lookup. */
-  const addFromLookup = ({ stock, qty, rate }, keepOpen = false) => {
-    const row = { ...stockRow(stock, qty), rate };
-    let at = rows.length;
-    if (selectedRow && !isFilled(selectedRow)) {
-      at = selectedIndex;
-      updateRow(selectedUid, { stock, code: row.code, name: row.name, qoh: row.qoh, rate, qty, cgstPct: row.cgstPct, sgstPct: row.sgstPct });
-    } else {
-      setRows([...rows, row]);
-      setSelectedUid(row.uid);
-    }
+  const addFromLookup = (picked, keepOpen = false) => {
+    const at = lines.putItem(picked);
     if (keepOpen) return;   // "Add & next" in Add Line Item: the window stays for the next item
     setLookupOpen(false);
     setLineOpen(false);
@@ -426,7 +276,8 @@ export default function PurchaseBill() {
     for (const l of doc.lines ?? []) {
       const stock = STOCK_ITEMS.findIndex(i => i.code === l.item_code);
       if (stock === -1) { setToast({ kind: 'error', text: `${doc.doc_no} has an item (${l.item_code}) that is no longer in Item Master, so it can't be shown here.` }); return false; }
-      lines.push({ ...stockRow(stock, l.qty), rate: l.rate, extras: l.extras });
+      const row = stockRow(stock, l.qty);
+      lines.push({ ...row, rate: l.rate, extras: l.extras, cgstPct: savedPct(l.cgst_per, l.cgst, l.amount, row.cgstPct), sgstPct: savedPct(l.sgst_per, l.sgst, l.amount, row.sgstPct), cessPct: l.cess_per ?? row.cessPct, cessRate: l.cess_rate ?? row.cessRate });
     }
     const supplierRow = suppliers.find(s => s.code === doc.supplier || s.name === doc.supplier);
     saveKey.current = newIdempotencyKey();
@@ -494,11 +345,18 @@ export default function PurchaseBill() {
   /** Save bill. */
   const saveBill = async (andPrint = false) => {
     const filled = rows.filter(isFilled);
+    let extrasWrong = false;   // a red box in the details, which may be folded away
     const problem = billProblem({
       filled, billDate, supplier, checkPbValue, balanced, balance, remarks,
-      remarksRequired: headDef('remarks').required, remarksLabel: headDef('remarks').label, checkExtras: extrasBill.check, lineCols: added,
+      remarksRequired: headDef('remarks').required, remarksLabel: headDef('remarks').label,
+      checkExtras: () => { const ok = extrasBill.check(); extrasWrong = !ok; return ok; }, lineCols: added,
     });
-    if (problem) return setToast({ kind: 'error', text: problem });
+    if (problem) {
+      // Open the details only when the mistake is in them; a mistake in the lines leaves the screen as it is.
+      const inDetails = extrasWrong || (headDef('remarks').required && !remarks.trim() && problem === `Enter the ${headDef('remarks').label}.`);
+      if (!headerOpen && inDetails) { setHeaderOpen(true); if (extrasWrong) window.setTimeout(() => extrasBill.check(), 0); }
+      return setToast({ kind: 'error', text: problem });
+    }
     // Waits for its popup (Cancel keeps the bill open). The bill is taken as it was when Save was pressed.
     const key = saveKey.current;
     const body = billBody({
@@ -549,223 +407,50 @@ export default function PurchaseBill() {
     'Mod+S': () => { if (!view) void saveBill(false); },
     F4: () => { if (!view) openLookup(); },
     F2: () => { if (!view) openLookup(); },
-    'Alt+A': () => { if (view) return; if (ready) addRows(1); else needFirst(); },
+    'Alt+A': () => { if (view) return; if (ready) lines.addRows(1); else needFirst(); },
     'Alt+X': () => { if (!view) void cancelBill(); },
   });
 
-  const sep = <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />;
-
   return (
-    <WithHistory kind="purchase_bill" title="purchase bills" onNew={startNew} onEdit={doc => void loadForEdit(doc)} navigate
+    <WithHistory fit kind="purchase_bill" title="purchase bills" onNew={startNew} onEdit={doc => void loadForEdit(doc)} navigate
       onView={showSaved} focusDoc={shownDoc?.doc_no ?? ''}
       onImport={editing ? undefined : () => setFlowOpen(true)} canImport={canDo('Purchase Bill', 'add')}
       mode={view ? 'View' : 'Edit'} onSave={() => void saveBill(false)} onCancel={() => void (editing ? stopEditing() : cancelBill())}>
-    <div className="mx-auto flex max-w-[1600px] flex-col gap-4" onKeyDown={e => enterMovesNext(e)}>
+    <div className="mx-auto flex max-w-[1600px] flex-col gap-3 lg:h-full lg:min-h-0" onKeyDown={e => enterMovesNext(e)}>
       {toast && <Toast kind={toast.kind} text={toast.text} />}
       {dialog}
       {opening && !editing && !view && (
-        <div role="status" className="mb-3 rounded-xl border border-[#B08A45]/60 bg-[#B08A45]/10 px-4 py-2 text-xs font-semibold text-[#64283A] dark:text-[#D4A847]">
+        <div role="status" className="rounded-xl border border-[#B08A45]/60 bg-[#B08A45]/10 px-4 py-1.5 text-xs font-semibold text-[#64283A] dark:text-[#D4A847]">
           Opening stock from Update Item Stock: nothing is saved yet. Change the quantities and rates in the boxes below as needed, then enter the supplier invoice no., date and value; the bill is saved when its total equals the invoice value, with the OP bill number and no GST.
         </div>
       )}
       {editing && !view && (
-        <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B08A45]/60 bg-[#B08A45]/10 px-4 py-2 text-xs font-semibold text-[#64283A] dark:text-[#D4A847]">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B08A45]/60 bg-[#B08A45]/10 px-4 py-1.5 text-xs font-semibold text-[#64283A] dark:text-[#D4A847]">
           <span>Editing purchase bill {editing.no}: Save updates it in place (the old bill's stock goes out, then the changed bill comes in). Cancel goes back to the bill.</span>
         </div>
       )}
 
-      {/* Document header */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className={pageTitle}>Purchase bill</h1>
-            <span className={badge(view && shownDoc?.status === 'CANCELLED' ? 'danger' : 'accent')}>{view ? (shownDoc?.status === 'CANCELLED' ? 'Cancelled' : 'View') : editing ? 'Editing' : 'New'}</span>
-          </div>
-          <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">PB <span className="font-mono font-medium text-stone-800 dark:text-stone-200">{pbDisplay}</span> · {totals.items} items · {totals.qty} bottles</p>
-        </div>
-        {!headerOpen && <PbValueBox ready={ready} balanced={balanced} balance={balance} net={totals.net} invValue={invValue} compact />}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <button onClick={() => setHeaderOpen(!headerOpen)} className={ghostButton} aria-expanded={headerOpen}>
-            {headerOpen ? <ChevronsUp size={14} /> : <ChevronsDown size={14} />}{headerOpen ? 'Hide details' : 'Show details'}
-          </button>
-        </div>
+      <BillHeader view={view} shownDoc={shownDoc} editing={editing} pbDisplay={pbDisplay} open={headerOpen} onToggle={() => setHeaderOpen(!headerOpen)}
+        head={headBox} screen={live.screen} bill={extrasBill} allowEditDate={docSettings.allow_edit_date} pbDate={pbDate} setPbDate={setPbDate}
+        supplier={supplier} suppliers={suppliers} onSupplier={selectSupplier} onPickSupplier={setPickSupplier} onNewSupplier={newSupplier}
+        billingAddress={billingAddress} setBillingAddress={setBillingAddress} editingAddress={editingAddress} setEditingAddress={setEditingAddress}
+        remarks={remarks} setRemarks={setRemarks}
+        invoice={{ invNo, setInvNo, invDate, setInvDate, invValue, setInvValue, purchaseType, setPurchaseType }}
+        pbValue={{ ready, balanced, balance, net: totals.net, invValue }} />
+
+      {/* Line items on the left, totals on the right. Read-only in View mode (a disabled fieldset disables everything inside it). */}
+      <div className={cn('grid grid-cols-1 gap-3 lg:min-h-[280px] lg:flex-1 lg:grid-rows-[minmax(0,1fr)]', totalsOpen ? 'lg:grid-cols-[minmax(0,1fr)_330px]' : 'lg:grid-cols-[minmax(0,1fr)_auto]')}>
+        <fieldset disabled={view} className="m-0 flex min-h-0 min-w-0 flex-col border-0 p-0">
+          <BillLines opening={opening} lines={lines} screen={live.screen} added={added} priced={priced} totals={totals} gridEditable={gridEditable} boxed={boxed} ready={ready}
+            note={view && !shownDoc ? 'View mode. Press New to enter a purchase bill, or open a saved one with the record buttons, the List window or the History panel.' : ''}
+            allowCopyFrom={docSettings.allow_copy_from} onAddItem={openLineItem} onLookup={openLookup} onCopyFrom={() => { setCopyOpen(true); openCopyFrom(); }}
+            attachments={attachments} setAttachments={setAttachments} />
+        </fieldset>
+        <BillTotalsPanel open={totalsOpen} onToggle={() => setTotalsOpen(!totalsOpen)} disabled={view} rows={totalRows} net={totals.net}
+          tcsAmt={tcsAmt} setTcsAmt={setTcsAmt} otherAmt={otherAmt} setOtherAmt={setOtherAmt} screen={live.screen} bill={extrasBill} />
       </div>
-      {view && !shownDoc && (
-        <p role="status" className="rounded-xl border border-line bg-subtle/60 px-4 py-3 text-xs text-stone-600 dark:text-stone-300">
-          View mode. Press New to enter a purchase bill, or open a saved one with the record buttons, the List window or the History panel.
-        </p>
-      )}
 
-      {/* Everything below is read-only in View mode (a disabled fieldset disables every box and button inside it). */}
-      <fieldset disabled={view} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-      {headerOpen && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          {/* PB number, supplier, billing address */}
-          <section aria-label="Bill details" className={`${panel} grid gap-4 p-5 sm:grid-cols-2`}>
-            <div>
-              <label className={labelClass} htmlFor="pb-no">{(view && shownDoc) || editing ? 'PB no.' : 'Next PB no.'}</label>
-              <input id="pb-no" value={pbDisplay} readOnly disabled title="Given when the bill is saved" className={`${field} font-mono`} />
-            </div>
-            <div>
-              <label className={cn(labelClass, headTone('date'))} htmlFor="pb-date">{headLabel('date', true)}</label>
-              <DateInput id="pb-date" value={docSettings.allow_edit_date ? pbDate : today()} disabled={!docSettings.allow_edit_date || headDef('date').locked} onChange={e => setPbDate(e.target.value)} className={`${field} tabular-nums`} />
-            </div>
-            <div className="sm:col-span-2">
-              <label htmlFor="pb-supplier" className={cn(labelClass, headTone('supplier'))}>{headLabel('supplier', true)}</label>
-              <div className="flex gap-2">
-                <input id="pb-supplier" list="pb-suppliers" readOnly={headDef('supplier').locked} value={supplier} onChange={e => selectSupplier(e.target.value)} placeholder="Select or type supplier" className={field} />
-                <button onClick={newSupplier} className={secondaryButton} title="Add a new supplier in Supplier Master (opens in a new tab)"><UserPlus size={14} /><span className="hidden sm:inline">New</span></button>
-              </div>
-              <datalist id="pb-suppliers">{suppliers.map(s => <option key={s.name} value={s.name} />)}</datalist>
-            </div>
-            <div className="sm:col-span-2">
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className={`${labelClass} mb-0`}>Billing address</span>
-                <button onClick={() => setEditingAddress(!editingAddress)} className="text-xs font-medium text-accent-ink hover:underline">{editingAddress ? 'Done' : 'Change'}</button>
-              </div>
-              {editingAddress
-                ? <textarea value={billingAddress} onChange={e => setBillingAddress(e.target.value)} rows={2} className={field} aria-label="Billing address" />
-                : <p className="text-xs leading-relaxed text-stone-700 dark:text-stone-300">{billingAddress || <span className="text-stone-400">—</span>}</p>}
-            </div>
-            <PbValueBox ready={ready} balanced={balanced} balance={balance} net={totals.net} invValue={invValue} />
-          </section>
-
-          {/* Supplier invoice: the Doc Designer's header boxes, in its order */}
-          <SupplierInvoiceSection screen={live.screen} bill={extrasBill} headDef={headDef} headLabel={headLabel} headTone={headTone} labelClass={labelClass}
-            invNo={invNo} setInvNo={setInvNo} invDate={invDate} setInvDate={setInvDate} invValue={invValue} setInvValue={setInvValue}
-            purchaseType={purchaseType} setPurchaseType={setPurchaseType} />
-        </div>
-      )}
-
-      {/* Line items */}
-      <section aria-label="Line items" className={`${panel} overflow-hidden`} onKeyDown={e => enterMovesNext(e, () => addRows(1))}>
-        <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2">
-          <button onClick={openLineItem} className={`${primaryButton} mr-2`}><PlusCircle size={14} />Add item</button>
-          <div className="relative flex items-center">
-            <button onClick={() => addRows(1)} className={iconButton} title="Add blank row (Alt+A)" aria-label="Add blank row"><PlusCircle size={16} /></button>
-            <button ref={addMenuRef} onClick={() => setAddMenuOpen(!addMenuOpen)} className={`${iconButton} w-6`} aria-label="More add options" aria-expanded={addMenuOpen} aria-haspopup="menu"><ChevronDown size={14} /></button>
-            <DropdownMenu anchorRef={addMenuRef} open={addMenuOpen} onClose={closeAddMenu} align="start" width={192}>
-              <button role="menuitem" onClick={() => addRows(1)} className={menuItem}>Add single item</button>
-              <button role="menuitem" onClick={() => addRows(5)} className={menuItem}>Add 5 blank rows</button>
-              <button role="menuitem" onClick={() => { const kept = rows.filter(isFilled); setRows(kept.length ? kept : [blankRow()]); setAddMenuOpen(false); }} className={menuItem}>Remove blank rows</button>
-            </DropdownMenu>
-          </div>
-          <button onClick={copyRow} className={iconButton} title="Duplicate selected row" aria-label="Duplicate selected row"><Copy size={16} /></button>
-          <button onClick={deleteRow} className={`${iconButton} hover:!text-red-600`} title="Delete selected row" aria-label="Delete selected row"><XCircle size={16} /></button>
-          {sep}
-          <button onClick={() => moveRow(-1)} disabled={selectedIndex <= 0} className={iconButton} title="Move row up" aria-label="Move row up"><ArrowUpCircle size={16} /></button>
-          <button onClick={() => moveRow(1)} disabled={selectedIndex === -1 || selectedIndex >= rows.length - 1} className={iconButton} title="Move row down" aria-label="Move row down"><ArrowDownCircle size={16} /></button>
-          {sep}
-          <button onClick={openLookup} className={iconButton} title="Item lookup (F4)" aria-label="Item lookup"><Search size={16} /></button>
-          <button onClick={refreshQoh} className={iconButton} title="Refresh stock on hand" aria-label="Refresh stock on hand"><RefreshCw size={16} /></button>
-          <button onClick={() => setShowTaxColumns(!showTaxColumns)} className={`${iconButton} ${showTaxColumns ? '' : '!text-accent'}`} title={showTaxColumns ? 'Hide tax columns' : 'Show tax columns'} aria-label="Toggle tax columns" aria-pressed={!showTaxColumns}><Settings2 size={16} /></button>
-          <button onClick={() => fileInput.current?.click()} className={`${iconButton} relative`} title="Attach supplier invoice" aria-label="Attach supplier invoice">
-            <Paperclip size={16} />
-            {attachments.length > 0 && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-accent px-1 text-[9px] font-semibold text-white">{attachments.length}</span>}
-          </button>
-          <input ref={fileInput} type="file" multiple hidden onChange={e => setAttachments([...attachments, ...Array.from(e.target.files ?? []).map(f => f.name)])} />
-          {sep}
-          {docSettings.allow_copy_from && <button onClick={() => { setCopyOpen(true); openCopyFrom(); }} className={ghostButton} title="Copy lines from a Purchase Indent"><FileInput size={14} />Copy from indent</button>}
-          <button onClick={loadReorderItems} className={ghostButton} title="Add the items that are below their reorder level">Load reorder items</button>
-          <span className="ml-auto rounded bg-yellow-200 px-2 py-0.5 text-[11px] font-semibold text-red-700">
-            {ready ? 'Press F4 to Add Single Item' : 'Enter the bill date, supplier and the PB (invoice) value to add items'}
-          </span>
-          <span className="pr-1 text-xs tabular-nums text-stone-500">{totals.items} items · {totals.qty} qty</span>
-        </div>
-        <div className="min-h-[400px] overflow-x-auto">
-          <table ref={gridRef} onMouseDown={gridDown} onDoubleClick={gridDouble} className={`${GRID_OUTLINE} w-full min-w-[1520px] text-xs`}>
-            <thead className={tableHead}>
-              <tr>
-                {gridCols.map(({ id, caption, code, width }) => <th key={id} className={cn(`${headCell} ${width}`, code && tone(code))}>{caption}</th>)}
-                <LineExtraHeads fields={added} className={headCell} />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line-soft tabular-nums">
-              {rows.map((row, i) => {
-                const pr = priced[i] ?? row;   // the row with its formula figures
-                /** Text. */
-                const text = (v, extra = '') => <td className={`px-2 py-1 text-right ${extra}`}>{isFilled(row) ? v : ''}</td>;
-                const grey = 'text-stone-600 dark:text-stone-300';
-                // One cell per column, in the order the grid shows them (gridCols).
-                const cells = {
-                  no: <td className="whitespace-nowrap py-1 pl-2 pr-2 text-stone-400"><span className="inline-flex items-center gap-1">
-                    <button tabIndex={-1} onClick={e => { e.stopPropagation(); deleteRowByUid(row.uid); }} className={`${iconButton} h-7 w-7 hover:!text-red-600`} aria-label={`Delete row ${i + 1}`} title="Delete this row"><Trash2 size={14} /></button>{i + 1}</span></td>,
-                  code: <td className="px-1 py-1"><input list="pb-codes" disabled={!gridEditable} value={row.code} onChange={e => setItem(row.uid, 'code', e.target.value)} className={cn(cell, 'font-mono', boxed)} aria-label={`Item code row ${i + 1}`} /></td>,
-                  name: <td className="px-1 py-1"><input list="pb-names" disabled={!ready} value={row.name} onChange={e => setItem(row.uid, 'name', e.target.value)} className={`${cell} font-medium text-stone-900 dark:text-stone-50`} aria-label={`Item name row ${i + 1}`} /></td>,
-                  qoh: <td className="px-2 py-1 text-right text-stone-500">{isFilled(row) ? row.qoh : ''}</td>,
-                  qty: <td className="px-1 py-1">{numberCell(row, 'qty', 'PB Qty', 'font-semibold')}</td>,
-                  rate: <td className="px-1 py-1">{numberCell(row, 'rate', 'PB Rate')}</td>,
-                  amount: text(money(amt(pr)), 'font-semibold text-stone-900 dark:text-stone-50'),
-                  cgstPct: <td className={`px-2 py-1 text-right tabular-nums ${grey}`} title="From Item Master">{isFilled(row) ? row.cgstPct : ''}</td>,
-                  cgst: text(money(cgstOf(pr)), grey),
-                  sgstPct: <td className={`px-2 py-1 text-right tabular-nums ${grey}`} title="From Item Master">{isFilled(row) ? row.sgstPct : ''}</td>,
-                  sgst: text(money(sgstOf(pr)), grey),
-                  cessPct: <td className="px-1 py-1">{numberCell(row, 'cessPct', 'CESS %')}</td>,
-                  cess: text(money(pctOf(pr, row.cessPct)), grey),
-                  compCess: <td className="px-1 py-1">{numberCell(row, 'compCess', 'Comp.Cess')}</td>,
-                  gst: text(money(cgstOf(pr) + sgstOf(pr)), grey),
-                  net: text(money(amt(pr) + cgstOf(pr) + sgstOf(pr) + pctOf(pr, row.cessPct) + row.compCess), 'font-semibold text-stone-900 dark:text-stone-50'),
-                  mrp: <td className={`py-1 pl-2 pr-4 text-right ${grey}`} title="From Item Master">{row.stock !== null ? money(STOCK_ITEMS[row.stock].rate) : ''}</td>,
-                };
-                return (
-                  <tr key={row.uid} onClick={() => setSelectedUid(row.uid)} onFocus={() => setSelectedUid(row.uid)} aria-selected={row.uid === selectedUid} className={`transition-colors ${row.uid === selectedUid ? 'bg-accent-soft' : 'hover:bg-subtle/70'}`}>
-                    {gridCols.map(({ id }) => <Fragment key={id}>{cells[id]}</Fragment>)}
-                    <LineExtraCells fields={added} line={row} row={i} worked={worked[i]} disabled={!gridEditable} onChange={(key, v) => updateRow(row.uid, { extras: { ...row.extras, [key]: v } })} />
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <datalist id="pb-codes">{sellable().map(item => <option key={item.code} value={item.code}>{item.name}</option>)}</datalist>
-          <datalist id="pb-names">{sellable().map(item => <option key={item.code} value={`${item.name} ${item.pkg}`} />)}</datalist>
-        </div>
-        <div className={`${infoBar} rounded-none border-t border-line`}>
-          <Info size={14} className="shrink-0 text-stone-400" />
-          {selectedRow && isFilled(selectedRow)
-            ? `Row ${selectedIndex + 1}: ${selectedRow.name} · stock ${selectedRow.qoh} → ${selectedRow.qoh + selectedRow.qty} after this bill`
-            : `Selected row is empty. Pick an item code or name.${attachments.length ? ` Attached: ${attachments.join(', ')}` : ''}`}
-        </div>
-      </section>
-
-      {/* Remarks + totals */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section aria-label="Remarks" className={`${panel} self-end p-4`}>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className={sectionTitle}>Notes</h2>
-            <button onClick={() => setNotesOpen(!notesOpen)} className={iconButton} aria-expanded={notesOpen} aria-label={notesOpen ? 'Collapse notes' : 'Expand notes'}>{notesOpen ? <ChevronsUp size={16} /> : <ChevronsDown size={16} />}</button>
-          </div>
-          {notesOpen && (
-            <div className="space-y-4">
-              <div>
-                <div className={labelClass}>{captionOf(live.screen, 'AMTINWRDS', 'Amount in words')}</div>
-                <p className="text-xs italic text-stone-700 dark:text-stone-300">{numberToWords(totals.net)}</p>
-              </div>
-              {!headDef('remarks').hidden && <div>
-                <label htmlFor="pb-remarks" className={cn(labelClass, headTone('remarks'))}>{headLabel('remarks')}</label>
-                <textarea id="pb-remarks" readOnly={headDef('remarks').locked} value={remarks} onChange={e => setRemarks(e.target.value)} rows={3} placeholder="Notes for this purchase bill" className={field} />
-              </div>}
-            </div>
-          )}
-          <BillExtras bill={extrasBill} screen={live.screen} idPrefix="pb" totalsInPanel />
-        </section>
-
-        <section aria-label="Totals" className={`${panel} p-4 text-xs`}>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className={sectionTitle}>Totals</h2>
-            <button onClick={() => setTotalsOpen(!totalsOpen)} className={iconButton} aria-expanded={totalsOpen} aria-label={totalsOpen ? 'Collapse totals' : 'Expand totals'}>{totalsOpen ? <ChevronsUp size={16} /> : <ChevronsDown size={16} />}</button>
-          </div>
-          {totalsOpen && (
-            <TotalsRows rows={totalRows} tcsAmt={tcsAmt} setTcsAmt={setTcsAmt} otherAmt={otherAmt} setOtherAmt={setOtherAmt} screen={live.screen} bill={extrasBill} />
-          )}
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2">
-            <span className="whitespace-nowrap text-sm font-medium text-blue-600 dark:text-blue-400">{captionOf(live.screen, 'GRNDTOT', 'Net amount')}</span>
-            <input type="text" readOnly tabIndex={-1} aria-label={captionOf(live.screen, 'GRNDTOT', 'Net amount')} value={`₹ ${money(totals.net)}`} className={`${field} w-44 py-1 text-right !text-xl font-semibold tabular-nums`} />
-          </div>
-          <p className="mt-1.5 text-[11px] text-stone-500">TCS on liquor purchases u/s 206C(1).</p>
-        </section>
-      </div>
-      </fieldset>
-
+      {pickSupplier !== null && <SupplierPicker suppliers={suppliers} seed={pickSupplier} onPick={supplierPicked} onClose={() => setPickSupplier(null)} />}
       {lineOpen && (
         <AddLineItemModal items={sellable().filter(i => i.cat !== 'Others')} minMarginPct={minMargin} onAdd={addFromLookup} onClose={() => setLineOpen(false)} />
       )}

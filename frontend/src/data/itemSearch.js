@@ -10,7 +10,7 @@ import { sellable } from './stockData';
 const MAX = 300;   // rows listed
 
 /** Search items. */
-export function searchItems(text, limit = MAX) {
+export function searchItems(text, limit = MAX, noStockToo = false) {   // noStockToo: purchases take any item
   const term = text.trim().toLowerCase();
   const words = term.split(/\s+/).filter(Boolean);
   const ranked = [];
@@ -18,7 +18,7 @@ export function searchItems(text, limit = MAX) {
     const code = item.code.toLowerCase();
     const aliases = (item.aliases ?? []).map(a => String(a).trim().toLowerCase());
     const exact = !!term && (code === term || aliases.includes(term));   // what a scanner sends: only these get past the stock filter
-    if (!(item.clQty > 0) && !exact) continue;
+    if (!noStockToo && !(item.clQty > 0) && !exact) continue;
     const name = `${item.brand} ${item.name} ${item.pkg} ${item.shortName ?? ''} ${item.hotKey ?? ''} ${(item.aliases ?? []).join(' ')}`.toLowerCase();   // the item's aliases (MstItemAlias) find it too
     const rank = !term ? 0
       : code === term || aliases.includes(term) ? 0

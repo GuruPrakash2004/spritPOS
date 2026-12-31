@@ -817,8 +817,8 @@ export default function SalesInvoice({ setup, onClose }) {
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">Sales invoice</h1>
-            <span className={badge('accent')}>{busy ? 'Saving…' : 'Draft'}</span>
+            <h1 className="screen-title text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">Sales invoice</h1>
+            {busy && <span className={badge('accent')}>Saving…</span>}
           </div>
           <p className="mt-0.5 text-xs tabular-nums text-stone-500 dark:text-stone-400">
             <span className="font-mono font-medium text-stone-800 dark:text-stone-200">{billNo}</span> · {now.toLocaleDateString('en-GB')} {now.toLocaleTimeString('en-IN')} · Counter <span className="font-mono">{counter.code}</span>

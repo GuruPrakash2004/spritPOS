@@ -22,7 +22,8 @@ export const tableHead = 'sticky top-0 z-[1] whitespace-nowrap border-b border-[
 export const tableBody = 'divide-y divide-[#EEE7DD] dark:divide-line-soft';
 export const tableRow = 'transition-colors hover:bg-[#FAF6EF] dark:hover:bg-subtle/70';
 export const pageHeader = 'flex flex-wrap items-end justify-between gap-3';
-export const pageTitle = 'text-xl font-bold tracking-tight text-[#29231F] dark:text-stone-50';
+// `screen-title`: inside the app the top bar already names the screen, so styles/base.css hides this heading from sight (not from screen readers).
+export const pageTitle = 'screen-title text-xl font-bold tracking-tight text-[#29231F] dark:text-stone-50';
 export const pageSub = 'mt-0.5 text-xs text-[#70675F] dark:text-stone-400';
 export const pageIconTile = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#64283A]/10 text-[#64283A] dark:bg-gradient-to-br dark:from-[#D4A847]/20 dark:to-[#C8952E]/10 dark:text-[#D4A847] dark:ring-1 dark:ring-[#D4A847]/20';
 export const sectionTitle = 'text-sm font-semibold text-[#29231F] dark:text-stone-50';

@@ -30,7 +30,7 @@ DOCS = {
                       "header": {}},
     "purchase_bill": {"name": "Purchase Bill",
                       "line": {"PBQTY": "qty", "PBRATE": "rate", "STKQTY": "qty", "NOOFCASES": "cases", "NOOFBOTTLES": "bottles",
-                               "CGSTPER": "item.cgst_per", "SGSTPER": "item.sgst_per"},
+                               "CGSTPER": "item.cgst_per", "SGSTPER": "item.sgst_per", "CESSPER": "cess_per", "CESSRATE": "cess_rate"},
                       "header": {"TCS": "totals.tcs", "OTHAMT": "totals.other"}},
 }
 
@@ -75,6 +75,8 @@ def line_amounts(kind: str, lines: list[dict]) -> list[dict]:
 def _source(spec: str, line: dict | None, doc: dict):
     """Source."""
     if spec.startswith("item."):
+        if spec[5:] in (line or {}):   # a % typed on the bill line wins over Item Master's
+            return line[spec[5:]]
         item = store.ITEMS.get((line or {}).get("item_code")) or {}
         return item.get(spec[5:])
     if spec.startswith("totals."):

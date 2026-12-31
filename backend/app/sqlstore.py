@@ -33,6 +33,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from . import db, gsettings, store
+from .billing import cess
 from .integrations import setup_db
 from .master_specs import SPECS as _SPECS
 
@@ -772,7 +773,7 @@ def _purchase_header_values(cur, doc: dict, user: str | None, calc: dict) -> dic
         "SUPPINVNO": doc.get("supplier_inv_no") or "", "SUPPINVDATE": doc.get("supplier_inv_date") or None,
         "SUPPINVVALUE": _num(doc.get("supplier_inv_value")), "PURCHASETYPE": doc.get("purchase_type") or "Purchase",
         "TOTAMT": _num(tot.get("basic")), "TOT": _num(tot.get("basic")), "TOTCGST": _num(tot.get("cgst")), "TOTSGST": _num(tot.get("sgst")),
-        "TCSAMT": _num(tot.get("tcs")), "TOTCESS": _num(tot.get("cess")), "OTHAMT": _num(tot.get("other")), "GRNDTOT": _num(tot.get("net")), "TOTNET": _num(tot.get("net")),
+        "TCSAMT": _num(tot.get("tcs")), **cess.header_values(doc), "OTHAMT": _num(tot.get("other")), "GRNDTOT": _num(tot.get("net")), "TOTNET": _num(tot.get("net")),
         "RMKS": doc.get("remarks") or "", "Cancelled": "N", "Authorised": "Y",
     })
 
@@ -785,8 +786,7 @@ def _write_purchase_lines(cur, doc: dict, pb_id: int, calc: dict) -> None:
             **(l.get("extras") or {}), "PBID": pb_id, "SlNo": n, "ItemSlNO": n, "ITEMID": item_id, "UOMID": uom_id, "PBQty": _num(l.get("qty")),
             "StkQty": _num(l.get("qty")), "PBRate": _num(l.get("rate")), "PBAmt": _num(l.get("amount")),
             "NOOFCASES": _num(l.get("cases")), "NOOFBOTTLES": _num(l.get("bottles")), "PBQtyInLtrs": _num(l.get("litres")),
-            "CGSTAMT": _num(l.get("cgst")), "SGSTAMT": _num(l.get("sgst")),
-            "NETAMT": round(_num(l.get("amount")) + _num(l.get("cgst")) + _num(l.get("sgst")), 2),
+            "CGSTAMT": _num(l.get("cgst")), "SGSTAMT": _num(l.get("sgst")), **cess.line_values(l),
         }))
 
 

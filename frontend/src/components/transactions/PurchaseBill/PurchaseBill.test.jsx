@@ -35,6 +35,7 @@ beforeEach(() => {
     if (url.startsWith('/api/masters/items')) return json([{ code: 'WH1', name: 'Whisky', package: '750ML', active: true, qoh: 5, purchase_rate: 80, mrp: 120, cgst_per: 9, sgst_per: 9, bottles_per_case: 12, liqtype: 'IML' },
       { code: 'GN0', name: 'Empty Gin', package: '750ML', active: true, qoh: 0, purchase_rate: 90, mrp: 140, cgst_per: 9, sgst_per: 9, bottles_per_case: 12, liqtype: 'IML' }])
     if (url.startsWith('/api/settings/values')) return json({})
+    if (url.startsWith('/api/masters/suppliers')) return json([{ code: 'KSBCL', name: 'KSBCL Depot', address: 'Bengaluru', city: 'Bengaluru', active: true }])
     return json([])
   }))
 })
@@ -107,14 +108,14 @@ describe('PurchaseBill opening-stock draft (from Update Item Stock)', () => {
     render(<PurchaseBill />)
     expect(await screen.findByText(/Opening stock from Update Item Stock: nothing is saved yet/)).toBeInTheDocument()
     expect(await screen.findByDisplayValue('26OP00001')).toBeInTheDocument()           // the OP-series number
-    expect(screen.getByPlaceholderText('Select or type supplier')).toHaveValue('KSBCL')
+    expect(screen.getByPlaceholderText('Type or search supplier...')).toHaveValue('KSBCL')
     expect(await screen.findByDisplayValue('Whisky 750ML')).toBeInTheDocument()       // the item is on the grid
     // As in the exe, the lines already on the bill can be changed before the invoice value is typed (only ADDING an item needs it)
     const qty = await screen.findByLabelText('PB Qty row 1')
     expect(qty).toBeEnabled()
     await userEvent.clear(qty)
     await userEvent.type(qty, '9')
-    expect(await screen.findByText(/1 items · 9 bottles/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Total qty:').parentElement).toHaveTextContent('Total qty: 9'))
     const saved = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'POST')
     expect(saved).toHaveLength(0)                                                      // nothing saved before the user enters the invoice value
   })
@@ -127,7 +128,8 @@ describe('PurchaseBill Add item', () => {
     render(<PurchaseBill />)
     await screen.findByRole('toolbar', { name: 'Actions' })
     await user.click(bar().getByRole('button', { name: /^New/ }))   // the screen opens in View mode; New starts a bill
-    await user.type(await screen.findByPlaceholderText('Select or type supplier'), 'KSBCL')
+    await user.click(await screen.findByRole('button', { name: 'Search suppliers' }))   // the Select Supplier window
+    await user.click(await within(await screen.findByRole('dialog', { name: 'Select Supplier' })).findByRole('cell', { name: 'KSBCL Depot' }))
     await user.type(screen.getByLabelText(/Supplier invoice no/), 'INV-1')
     await user.type(screen.getByLabelText(/Invoice value/), '1000')
     await user.click(screen.getByRole('button', { name: /^Add item/ }))
@@ -147,12 +149,12 @@ describe('PurchaseBill modes', () => {
     const user = userEvent.setup()
     render(<PurchaseBill />)
     expect(await screen.findByText(/View mode\. Press New to enter a purchase bill/)).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Select or type supplier')).toBeDisabled()           // nothing can be typed in View mode
+    expect(screen.getByPlaceholderText('Type or search supplier...')).toBeDisabled()           // nothing can be typed in View mode
     expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument()
     expect(bar().getByRole('button', { name: /^Edit/ })).toBeDisabled()                     // no saved bill is on screen yet
 
     await user.click(bar().getByRole('button', { name: /^New/ }))
-    expect(screen.getByPlaceholderText('Select or type supplier')).toBeEnabled()
+    expect(screen.getByPlaceholderText('Type or search supplier...')).toBeEnabled()
     expect(screen.getAllByRole('button', { name: /^Save/ }).length).toBeGreaterThan(0)       // Save and Cancel on the bar
     expect(bar().queryByRole('button', { name: /^New/ })).not.toBeInTheDocument()           // New, Edit, List are gone while entering
     expect(bar().queryByRole('button', { name: /^List/ })).not.toBeInTheDocument()
@@ -160,7 +162,7 @@ describe('PurchaseBill modes', () => {
     await user.click(screen.getAllByRole('button', { name: /^Cancel/ }).at(-1))
     await user.click(await screen.findByRole('button', { name: 'Confirm' }))
     expect(await screen.findByText(/View mode\. Press New/)).toBeInTheDocument()            // back in View mode
-    expect(screen.getByPlaceholderText('Select or type supplier')).toBeDisabled()
+    expect(screen.getByPlaceholderText('Type or search supplier...')).toBeDisabled()
     expect(bar().getByRole('button', { name: /^New/ })).toBeInTheDocument()
   })
 })
