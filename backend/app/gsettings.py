@@ -114,30 +114,35 @@ def _plain(kind: str, raw: str) -> str:
 
 
 def load_from_db() -> int:
-    """The shop's own Global Settings (UtlGSettings: SetName, SetValue) for the rows the web app acts on, e.g. FreezeDate (no document on or
-    before it can be saved), SPID (salesperson required) and the loyalty rules. A row the table lacks keeps the built-in default.
-    Returns how many were read."""
+    """The shop's own Global Settings (UtlGSettings), every row, listed under the desktop's groups, captions and hide flags: the ones the web
+    app acts on (FreezeDate, SPID, the loyalty rules...) and the desktop-only ones. Group names that differ only in capitals are one group,
+    as in the desktop's grid. A row the table lacks keeps the built-in default. Returns how many were read."""
     from . import db
     n = 0
     try:
-        rows = db.fetchall("SELECT SetName, SetValue FROM UtlGSettings WITH (NOLOCK)")
+        rows = db.fetchall("SELECT SetGroup, SetName, SetValue, SetCaption, Remarks, HideSetting FROM UtlGSettings WITH (NOLOCK)")
     except Exception:   # noqa: BLE001 - a database without the table
         return 0
+    groups = {g.lower(): g for g in (s[1] for s in _SEED)}
     for r in rows:
         code = (r.get("SetName") or "").strip()
         cur = store.GSETTINGS.get(code)
         if not code:
             continue
+        group = (r.get("SetGroup") or "").strip()
+        group = groups.setdefault(group.lower(), group)
+        caption = (r.get("SetCaption") or "").strip()
+        hidden = (r.get("HideSetting") or "N").strip().upper() == "Y"
         if cur is None:   # a setting only the desktop has: shown and editable like the desktop's own grid (the web app does not act on it)
             raw = (r.get("SetValue") or "").strip()
             kind = "yn" if raw.upper() in ("Y", "N") else "text"
-            store.GSETTINGS[code] = _row(code, (r.get("SetGroup") or "").strip(), (r.get("SetCaption") or code).strip(), raw, kind,
-                                         (r.get("Remarks") or "").strip(), None, "desktop")
-            store.GSETTINGS[code]["hidden"] = (r.get("HideSetting") or "N").strip().upper() == "Y"
+            store.GSETTINGS[code] = _row(code, group, caption or code, raw, kind, (r.get("Remarks") or "").strip(), None, "desktop")
+            store.GSETTINGS[code]["hidden"] = hidden
             n += 1
             continue
         if cur.get("source") == "custom":
             continue
+        cur.update(group=group or cur["group"], caption=caption or cur["caption"], hidden=hidden or code in _HIDDEN)
         try:
             cur["value"] = check_value(cur["kind"], _plain(cur["kind"], (r.get("SetValue") or "").strip()), code)
             n += 1

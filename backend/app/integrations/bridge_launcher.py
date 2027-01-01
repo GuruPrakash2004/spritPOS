@@ -232,26 +232,47 @@ _restart_lock = threading.Lock()
 _last_restart = 0.0
 
 
+def _take_over() -> bool:
+    """A bridge left running by an earlier backend run (a restart or --reload reuses it) has no process handle here, so it could never be
+    restarted and would keep running out of memory. When it is ours (no RPT_BRIDGE_KEY in .env and it accepts the key we made), stop
+    it and start one this backend supervises. False for a bridge run by hand or as a service."""
+    port = should_start()
+    if port is None or os.environ.get("RPT_BRIDGE_KEY", "").strip():
+        return False
+    if _key_accepted(f"http://127.0.0.1:{port}") is not True or not _kill_stale(port):
+        return False
+    _stop.clear()
+    threading.Thread(target=_supervise, args=(port,), name="rpt-bridge", daemon=True).start()
+    return True
+
+
 def restart(reason: str = "") -> bool:
     """Stop the bridge this backend started and wait until the supervisor has a fresh one answering (Crystal's engine can run out of its own
     memory after many reports: "Memory full. Not enough memory for operation"; a new process starts clean). Returns True when a bridge
     that accepts our key is answering again, False when the bridge is not ours to restart (started by hand, a service, or the built-in
-    service) or did not come back. Safe to call from several requests at once: a restart made in the last 15 s is reused."""
+    service) or did not come back. A bridge reused from an earlier backend run is ours too (_take_over). Safe to call from several requests at once: a restart made in the last 15 s is reused."""
     global _last_restart
     port = _port()
-    if port is None or _proc is None or _stop.is_set():
+    if port is None or _stop.is_set():
         return False
     base = f"http://127.0.0.1:{port}"
     with _restart_lock:
         if time.monotonic() - _last_restart > 15:
             logger.warning("Restarting the Crystal Reports bridge%s", f" ({reason})" if reason else "")
-            _last_restart = time.monotonic()
-            if _proc.poll() is None:
+            if _proc is None:
+                if not _take_over():
+                    logger.warning("The Crystal Reports bridge was not started by this backend: close RptBridge.exe (or restart its service)")
+                    return False
+                _last_restart = time.monotonic()
+            elif _proc.poll() is None:
+                _last_restart = time.monotonic()
                 _proc.terminate()
                 try:
                     _proc.wait(5)
                 except subprocess.TimeoutExpired:
                     _proc.kill()
+        elif _proc is None:
+            return False
         deadline = time.monotonic() + 60
         time.sleep(0.5)
         while time.monotonic() < deadline:   # the supervisor starts the next one after 3 s

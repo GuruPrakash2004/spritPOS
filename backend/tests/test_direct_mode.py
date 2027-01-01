@@ -270,3 +270,16 @@ async def test_cancelling_a_document_read_from_the_database_is_written_to_it(cli
     res = await client.post("/transactions/closing-stock/26CSE00009/cancel", json={})
     assert res.status_code == 200, res.text
     assert ("TrnHdrCSE", "Y") in seen
+
+
+def test_settings_take_the_desktops_groups_and_captions(monkeypatch):
+    """Every UtlGSettings row is listed under the desktop's group and caption; INVOICE and Invoice are one group."""
+    from app import db, gsettings, store
+    rows = [{"SetGroup": "INVOICE", "SetName": "ShowInvVal", "SetValue": "Y", "SetCaption": "ShowInvVal", "HideSetting": "N"},
+            {"SetGroup": "FreezeDate", "SetName": "FreezeDate", "SetValue": "", "SetCaption": "Freeze Date", "HideSetting": "N"}]
+    monkeypatch.setattr(db, "fetchall", lambda *a, **k: rows)
+    monkeypatch.setattr(store, "GSETTINGS", {k: dict(v) for k, v in store.GSETTINGS.items()})
+    gsettings.load_from_db()
+    assert store.GSETTINGS["ShowInvVal"]["group"] == "Invoice"
+    assert store.GSETTINGS["FreezeDate"]["group"] == "FreezeDate"
+
