@@ -49,23 +49,6 @@ async def test_login_settings_rules_apply_to_new_passwords(client, anon_client):
     assert res.status_code == 201
 
 
-async def test_expired_password_must_be_changed_first(client):
-    """Test expired password must be changed first."""
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
-    await client.put("/admin/users/RAVI", json={"user": "RAVI", "role": "Cashier", "password_reset_on": TODAY})
-    store.USERS["RAVI"]["password_set_on"] = yesterday
-    async with _app_client() as c:
-        login = await c.post("/auth/login", json={"user": "RAVI", "password": enc("ravi")})
-        assert login.json()["must_change_password"] is True
-        c.headers["Authorization"] = f"Bearer {login.json()['access_token']}"
-        res = await c.get("/masters/items")
-        assert res.status_code == 403 and "expired" in res.json()["detail"]
-        res = await c.post("/auth/change-password", json={"current_password": enc("ravi", "current"), "new_password": enc("Counter#77", "new")})
-        assert res.status_code == 200
-        c.headers["Authorization"] = f"Bearer {res.json()['access_token']}"
-        assert (await c.get("/masters/items")).status_code == 200
-
-
 async def test_field_rights_hide_and_lock_fields(client, cashier_client):
     """Test field rights hide and lock fields."""
     res = await client.put("/admin/field-rights/Cashier", json={"masters": {"items": {"mrp": "readonly", "hsn_code": "hidden"}}})
@@ -162,10 +145,11 @@ async def test_admin_password_guesses_are_locked_out(client):
     assert res.status_code == 429
 
 
-async def test_seed_users_can_expire(client):
-    """Test seed users can expire."""
+async def test_passwords_never_expire(client):
+    """Neither the expiry days nor a Password Reset date makes a user change the password."""
     await client.put("/admin/login-settings", json={"password_expiry_days": 1})
     store.USERS["GURU"]["password_set_on"] = (date.today() - timedelta(days=2)).isoformat()
+    store.USERS["GURU"]["password_reset_on"] = date.today().isoformat()
     async with _app_client() as c:
         res = await c.post("/auth/login", json={"user": "GURU", "password": enc("guru")})
-        assert res.json()["must_change_password"] is True
+        assert res.json()["must_change_password"] is False

@@ -2,7 +2,7 @@
 // generic master screen drawn from the Doc Designer's definition of MstSC (hooks/useScreenFields.js). The legacy app needs
 // a counter before any Sales Invoice, so saving a counter opens Sales Invoice setup (onSave).
 // Opened from Sales Invoice with no counter defined (startNew), it starts a new counter with System Name set to the
-// machine's name (GET /utilities/about → system_name, else ADMIN) and the prefix S1.
+// calling PC's name (GET /utilities/about → client_system_name, else the server's, else ADMIN) and the prefix S1.
 
 import { useEffect, useState } from 'react';
 import MasterCrud from './MasterCrud';
@@ -22,7 +22,7 @@ export default function SalesCounterMaster({ onSave, startNew = false }) {
   const [defaults, setDefaults] = useState(null);
   useEffect(() => {
     if (!startNew) return;
-    getAbout().then(a => a?.system_name || 'ADMIN').catch(() => 'ADMIN')
+    getAbout().then(a => a?.client_system_name || a?.system_name || 'ADMIN').catch(() => 'ADMIN')
       .then(system_name => setDefaults({ system_name, prefix: 'S1' }));
   }, [startNew]);
   if (startNew && !defaults) return null;

@@ -5,7 +5,7 @@
 // stock on the backend (store.move_stock). Held bills get their own HOLD- series.
 // Items come from the live catalogue (data/stockData.js; a line's `id` is its STOCK_ITEMS index), and
 // the bill total is rounded to the rupee exactly as the backend rounds it.
-// Global Settings used here: QTYSELINV (Y: Enter after a scan moves to Qty; N: the item is added at once)
+// A picked item: added at once when Default quantity (gear) is ticked, else the cursor goes to Qty first.
 // and InvPreview (Y: the print preview opens after every saved bill). Transaction/Print Settings for Sales Invoice
 // (lib/docSettings.js): after save none / ask "Do you want to print the invoice..?" / preview, and the default
 // print format.
@@ -14,25 +14,24 @@
 //   F2 item search · F3 quick pick · Alt+T load template · F4 customer · F6 or Alt+P next payment type · F7 hold / new · F8 held bills
 //   F9 cash tendered · F10 save & print · ⌘/Ctrl+S save only · F12 / Ctrl+F12 / Alt+F12 save and print, preview or nothing (Invoice Settings)
 //   Alt+R re-print · Alt+C cancel a saved invoice
-//   In the empty item search: ↑/↓ choose a line, + / − change its qty, Delete removes it, Enter edits its qty,
+//   In the empty item search: ↑/↓ choose a line, + / − change its qty, Delete removes it, Enter stays in the search,
 //   and "3*" sets the qty for the next item. In a line: ↑/↓ move between lines, Enter or Esc back to the search.
 //   Waiting popups: Enter saves now, Esc cancels.
 
-import { Fragment, useEffect, useMemo, useRef, useState, } from 'react';
+import { useEffect, useMemo, useRef, useState, } from 'react';
 import ColumnPicker from '../common/ColumnPicker';
 import QuickSelectionPanel from './QuickSelectionPanel';
 import CashCountDialog from './CashCountDialog';
-import { ChevronDown, ChevronUp, Columns3, Trash2, Undo2, Eraser, DoorOpen, PanelLeftOpen, PanelLeftClose, Printer, Ban, Gift, ScanLine } from 'lucide-react';
+import { ChevronDown, ChevronUp, Undo2, Printer, Gift, Ban } from 'lucide-react';
 import Kbd from '../common/Kbd';
 import { useColumnTone } from '../../hooks/useColumnTone';
 import { useGridWidths } from '../../hooks/useGridWidths';
-import { GRID_OUTLINE } from '../../hooks/useResizableTable';
 import { cn } from '../../lib/utils';
 import ItemSearchBox, { } from './ItemSearchBox';
 import ItemPickerModal from './ItemPickerModal';
 import { focusField, useShortcuts } from '../../lib/keys';
 import { useConfirm } from '../common/ConfirmDialog';
-import {  badge, field as baseField, fieldTone, ghostButton, iconButton, label as labelClass, panel, primaryButton, secondaryButton, tableHead , printButton } from '../../lib/styles';
+import {  badge, field as baseField, fieldTone, label as labelClass, panel, primaryButton, secondaryButton, printButton } from '../../lib/styles';
 import Toast from '../common/Toast';
 import { toastStore } from '../common/toastStore';
 import BillExtras from './BillExtras';
@@ -42,10 +41,15 @@ import { captionOf, captionedRows } from '../../lib/captions';
 import CustomerPicker from './CustomerPicker';
 import { useBillExtras } from './useBillExtras';
 import { GRID_COLS, GRID_DEFAULTS, GRID_KEEP } from './salesInvoiceConfig';
-import { LineExtraCells, LineExtraHeads } from './LineExtraCells';
+import SalesLineGrid from './SalesLineGrid';
+import BillGearMenu from './BillGearMenu';
+import { readDefaultQty } from '../../lib/defaultQty';
+import { readNewestFirst, writeNewestFirst } from '../../lib/lineOrder';
+import { cgstAmt, discAmt, gross, itemAmt, money, sgstAmt } from './salesLineMaths';
 import { lineBody, lineFields, lineProblem, workedLines } from '../../lib/lineExtras';
-import { deleteSalesInvoice, errorText, getCustomers, getInvoiceKeys, getNextNumber, getPartyRecords, getSalesPersons, getSettingValues, listSalesInvoices, newIdempotencyKey, saveSalesInvoice, todayIso, updateSalesInvoice, } from '../../lib/api';
-import { CancelInvoiceDialog, HeldBillsDialog, ReprintDialog } from './SalesInvoiceDialogs';
+import { canDo, deleteSalesInvoice, errorText, getCustomers, getInvoiceKeys, getNextNumber, getPartyRecords, getSalesPersons, getSettingValues, listSalesInvoices, newIdempotencyKey, saveSalesInvoice, todayIso, updateSalesInvoice, } from '../../lib/api';
+import { CancelInvoiceDialog, ReprintDialog } from './SalesInvoiceDialogs';
+import HeldBillsDialog from './HeldBillsDialog';
 import { STOCK_ITEMS, lineName, litresPerBottle, loadStockItems, stockIndex, useStockItems } from '../../data/stockData';
 import { PAYMENT_TYPES, } from '../../data/salesCounters';
 import PrintDialog from '../print/PrintDialog';
@@ -65,23 +69,6 @@ const toLine = (stock, qty, discPct = 0) => {
   return { id: stock, name: lineName(item), qoh: item.clQty, qty, rate: item.rate, discPct, cgstPct: item.cgstPct ?? 0, sgstPct: item.sgstPct ?? 0 };
 };
 
-/** Money. */
-const money = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-// A line's amount / CGST / SGST come from the designer's formulas when it has them (`fAmount`, `fCgst`, `fSgst`, set by `priced` below), else from qty × MRP and the item's GST %.
-/** Gross. */
-const gross = (l) => l.fAmount ?? l.qty * l.rate;
-/** Disc amt. */
-const discAmt = (l) => (gross(l) * l.discPct) / 100;
-// GST per line is worked out on the line's amount as the backend does (Item Master's CGST % / SGST %); the item has no Cess %
-// in Item Master, so the Cess columns of the legacy grid show 0.00.
-/** Round2. */
-const round2 = (n) => Math.round(n * 100) / 100;
-/** Cgst amt. */
-const cgstAmt = (l) => l.fCgst ?? round2(round2(gross(l)) * (l.cgstPct ?? 0) / 100);
-/** Sgst amt. */
-const sgstAmt = (l) => l.fSgst ?? round2(round2(gross(l)) * (l.sgstPct ?? 0) / 100);
-/** Item amt. */
-const itemAmt = (l) => gross(l) - discAmt(l) + cgstAmt(l) + sgstAmt(l);
 // Splits "26/c10-0001234" into "26/c10-" + 1234 so later bills keep the same prefix and zero padding.
 // Invoice Settings → Invoice Print Settings: what F12 / Ctrl+F12 / Alt+F12 do after the save. 'S' saves only (nothing is printed), 'SP' saves and prints
 // (as F10 does), 'SPP' saves and opens the preview.
@@ -94,7 +81,6 @@ const parseInvoiceNo = (invoiceNo) => {
 
 const field = baseField;
 const payRow = 'flex items-center justify-between gap-3 py-1.5';
-const cellInput = 'w-full min-w-0 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-right tabular-nums hover:border-line-strong focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20';
 
 // What a column sorts by (the line's own figure); Sl No sorts as the order the items were added.
 const SORT_VALUE = {
@@ -111,7 +97,7 @@ const NOT_ON_BILL = /amount\s*_?in\s*_?words|amtinwords|remarks?|rmks/i;
 const HEADER_TYPED = [{ key: 'customer', label: 'Customer' }, { key: 'salesperson', label: 'Sales person' }];
 
 /** Renders the sales invoice component. */
-export default function SalesInvoice({ setup, onClose }) {
+export default function SalesInvoice({ setup }) {
   const { counter } = setup;
   // The bill number preview (the backend gives the real number on save); null until it is known.
   const [numbering, setNumbering] = useState(() => (setup.invoiceNo ? parseInvoiceNo(setup.invoiceNo) : null));
@@ -148,11 +134,9 @@ export default function SalesInvoice({ setup, onClose }) {
   const [scanQty, setScanQty] = useState('1');
   const [pickerOpen, setPickerOpen] = useState(false);   // the "Please Select Item" window
   /** Pick from list. */
-  const pickFromList = (item) => {   // Ok in that window: the code goes into the Scan Barcode box and the cursor to Qty (desktop)
+  const pickFromList = (item) => {   // Ok in that window: the same as a picked suggestion
     setPickerOpen(false);
-    setBarcode(item.code);
-    setScanQty('1');
-    focusField('si-qty');
+    pickItem(item);
   };
   // The customer / sales person box can be folded away (remembered on this computer); F4 opens it again.
   const [partyOpen, setPartyOpen] = useState(() => { try { return localStorage.getItem('vlqms_si_party_open') !== '0'; } catch { return true; } });
@@ -213,6 +197,7 @@ export default function SalesInvoice({ setup, onClose }) {
   const [colPref, setColPref] = useState(readColsPref);
   const [pickCols, setPickCols] = useState(false);
   const [sort, setSort] = useState({ id: '', dir: 1 });
+  const [newestFirst, setNewestFirst] = useState(readNewestFirst);   // the gear's Descending
   const shownCols = useMemo(() => {
     if (!colPref) return cols;
     const byId = new Map(cols.map(c => [c.id, c]));
@@ -225,19 +210,6 @@ export default function SalesInvoice({ setup, onClose }) {
     setColPref(next);
     try { localStorage.setItem(COLS_PREF, JSON.stringify(next)); } catch { /* not remembered */ }
     setPickCols(false);
-  };
-  // Hold the left mouse button on the grid and drag to move it sideways (and up / down); boxes, buttons and the resize edges keep their own mouse use.
-  /** Pan grid. */
-  const panGrid = (e) => {
-    if (e.button !== 0 || e.target.closest('input, button, select, textarea, [role="separator"]')) return;
-    const box = e.currentTarget;
-    const from = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop };
-    /** Move. */
-    const move = (m) => { box.scrollLeft = from.left - (m.clientX - from.x); box.scrollTop = from.top - (m.clientY - from.y); };
-    /** Up. */
-    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
   };
   /** Sort by. */
   const sortBy = (id) => setSort(s => (s.id === id ? (s.dir === 1 ? { id, dir: -1 } : { id: '', dir: 1 }) : { id, dir: 1 }));
@@ -258,9 +230,9 @@ export default function SalesInvoice({ setup, onClose }) {
       const x = by(a.line), y = by(b.line);
       return (typeof x === 'string' ? x.localeCompare(y, undefined, { sensitivity: 'base' }) : (x ?? 0) - (y ?? 0)) * sort.dir;
     });
-    else if (sort.id === 'sl' && sort.dir === -1) list = [...list].reverse();
+    else if ((sort.id === 'sl' && sort.dir === -1) !== newestFirst) list = [...list].reverse();
     return list;
-  }, [priced, findLine, sort]);
+  }, [priced, findLine, sort, newestFirst]);
   /** Head def. */
   const headDef = (key) => {
     const f = head.find(h => h.key === key) ?? { label: key };
@@ -271,7 +243,6 @@ export default function SalesInvoice({ setup, onClose }) {
   const [gsettings, setGsettings] = useState({});
   // AllowNegative = Y (Global Settings, the desktop's setting): bills may take an item below zero stock, so the stock caps are off.
   const negativeOk = String(gsettings.AllowNegative ?? '').toUpperCase() === 'Y';
-  const qtyAfterScan = gsettings.QTYSELINV?.toUpperCase() === 'Y';
   const docSettings = useDocSettings('sales_invoice');
 
   useEffect(() => {
@@ -388,6 +359,8 @@ export default function SalesInvoice({ setup, onClose }) {
   const pickedItem = barcode.trim() ? STOCK_ITEMS.find(i => i.active && i.code.toLowerCase() === barcode.trim().toLowerCase()) : null;
   const pickedName = pickedItem ? `${pickedItem.brand} ${pickedItem.name}`.trim() : '';
 
+  const cancelBill = useRef(null);   // opens the Cancel Bill window (WithHistory)
+  const qtyTyped = useRef(false);   // the clerk typed in Qty, so it sets the quantity of a line already on the bill
   /** Scan. */
   const scan = (code) => {
     if (locked()) return;
@@ -424,8 +397,10 @@ export default function SalesInvoice({ setup, onClose }) {
     const exact = STOCK_ITEMS.findIndex(i => i.active && (i.code.toLowerCase() === term || (i.hotKey && i.hotKey.toLowerCase() === term) || (i.shortName && i.shortName.toLowerCase() === term) || (i.aliases ?? []).some(a => String(a).toLowerCase() === term)));
     const stock = exact !== -1 ? exact : STOCK_ITEMS.findIndex(i => i.active && `${i.brand} ${i.name}`.toLowerCase().includes(term));
     if (stock === -1) return setToast({ kind: 'error', text: `No item found for "${code ?? barcode}".` });
-    // A quantity typed on purpose (not the default 1) for an item already on the bill sets that line's quantity.
-    addItem(stock, qty, lines, qty !== 1 && lines.some(l => l.id === stock));
+    // A quantity typed on purpose for an item already on the bill sets that line's quantity; otherwise one more is added.
+    const typed = qtyTyped.current || qty !== 1;
+    qtyTyped.current = false;
+    addItem(stock, qty, lines, typed && lines.some(l => l.id === stock));
     setBarcode('');
     setScanQty('1');
     barcodeRef.current?.focus();
@@ -444,14 +419,18 @@ export default function SalesInvoice({ setup, onClose }) {
   }));
   };
 
-  // A picked suggestion: straight onto the bill, or first to Qty when QTYSELINV is Y.
+  // A picked item. Default quantity ticked (gear): straight onto the bill at that quantity, the cursor stays in the item box.
+  // Not ticked: on to Qty first, and Enter there adds it and comes back.
   /** Pick item. */
   const pickItem = (item) => {
-    if (qtyAfterScan) {
-      setBarcode(item.code);
-      focusField('si-qty');
-    } else {
+    if (readDefaultQty()) {
       scan(item.code);
+      focusSearch();
+    } else {
+      qtyTyped.current = false;
+      setBarcode(item.code);
+      setScanQty('1');
+      focusField('si-qty');
     }
   };
 
@@ -498,7 +477,8 @@ export default function SalesInvoice({ setup, onClose }) {
     const line = lines[at];
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
-      const next = selectedIndex === -1 ? lines.length - 1 : Math.max(0, Math.min(lines.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)));
+      const pos = displayed.findIndex(d => d.i === at) + (e.key === 'ArrowDown' ? 1 : -1);   // as the lines are shown
+      const next = selectedIndex === -1 ? lines.length - 1 : displayed[Math.max(0, Math.min(displayed.length - 1, pos))]?.i ?? at;
       setSelectedId(lines[next].id);
     } else if (e.key === '+' || e.key === '-') {
       e.preventDefault();
@@ -510,7 +490,7 @@ export default function SalesInvoice({ setup, onClose }) {
       e.preventDefault();
       void removeLine(line.id);
     } else if (e.key === 'Enter') {
-      focusLineCell(at, 'qty');
+      e.preventDefault();   // Enter with nothing typed stays in the item box
     }
   };
 
@@ -598,12 +578,6 @@ export default function SalesInvoice({ setup, onClose }) {
       setSelectedId(cur => (cur === id ? next : cur));
     }
     focusSearch();
-  };
-
-  /** Delete item. */
-  const deleteItem = () => {
-    const target = selectedId ?? lines.at(-1)?.id;
-    if (target !== undefined) void removeLine(target);
   };
 
   /** Bill body. */
@@ -780,6 +754,7 @@ export default function SalesInvoice({ setup, onClose }) {
     'Alt+P': () => nextPayment(1),   // F6 is kept by some browsers for the address bar
     F7: () => { void holdOrNew(); },
     F8: () => setDialog('held'),
+    'Alt+D': () => { if (canDo('Sales Invoice', 'delete')) cancelBill.current?.(); },
     F9: () => focusField('si-collected'),
     F10: () => { void saveBill(true); },
     F12: () => { void saveBill(KEY_MODE[invoiceKeys.f12]); },
@@ -797,8 +772,8 @@ export default function SalesInvoice({ setup, onClose }) {
   ]);
 
   return (
-    <WithHistory kind="sales_invoice" title="bills" onNew={resetBill} onEdit={doc => void loadForEdit(doc)} navigate>
-    <div className="mx-auto flex max-w-[1760px] flex-col gap-3 xl:h-[max(calc(100dvh-9.5rem),33.5rem)]">
+    <WithHistory kind="sales_invoice" title="bills" onNew={resetBill} onClear={clearItems} canClear={!!lines.length} cancelRef={cancelBill} onEdit={doc => void loadForEdit(doc)} fit>
+    <div className="mx-auto flex max-w-[1760px] flex-col gap-2 lg:h-full lg:min-h-0">
       {toast && <Toast kind={toast.kind} text={toast.text} />}
       {confirmDialog}
       {pickCols && (
@@ -820,24 +795,26 @@ export default function SalesInvoice({ setup, onClose }) {
             <h1 className="screen-title text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">Sales invoice</h1>
             {busy && <span className={badge('accent')}>Saving…</span>}
           </div>
-          <p className="mt-0.5 text-xs tabular-nums text-stone-500 dark:text-stone-400">
-            <span className="font-mono font-medium text-stone-800 dark:text-stone-200">{billNo}</span> · {now.toLocaleDateString('en-GB')} {now.toLocaleTimeString('en-IN')} · Counter <span className="font-mono">{counter.code}</span>
+          <p className="text-base font-bold tabular-nums text-stone-900 dark:text-stone-50">
+            <span className="font-mono font-bold text-stone-800 dark:text-stone-200">{editing ? editing.no : billNo}</span> · {now.toLocaleDateString('en-GB')} {now.toLocaleTimeString('en-IN')} · Counter <span className="font-mono">{counter.code}</span>
           </p>
           <p className="mt-0.5 hidden text-xs text-stone-500 lg:block dark:text-stone-400">
             Last bill {prevBill ? <><span className="font-mono text-stone-700 dark:text-stone-300">{prevBill.no}</span> · {prevBill.time} · <span className="font-medium tabular-nums text-stone-800 dark:text-stone-200">₹ {money(prevBill.amount)}</span></> : '—'}
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          <button onClick={() => setDialog('held')} className={`${secondaryButton} h-9`}><Undo2 size={14} /><span className="max-xl:sr-only">Held bills</span><Kbd combo="F8" /></button>
-          <button onClick={() => setDialog('reprint')} className={`${printButton} h-9`}><Printer size={14} /><span className="max-xl:sr-only">Re-print / Edit</span><Kbd combo="Alt+R" /></button>
-          <button onClick={() => setDialog('cancel')} className={`${ghostButton} h-9 hover:!text-red-600 dark:hover:!text-red-400`}><Ban size={14} /><span className="max-xl:sr-only">Cancel invoice</span><Kbd combo="Alt+C" /></button>
-          <button onClick={onClose} className={`${ghostButton} h-9`}><DoorOpen size={14} /><span className="max-xl:sr-only">Close</span></button>
+          {canDo('Sales Invoice', 'delete') && <button onClick={() => cancelBill.current?.()} title="Cancel a saved bill (Alt+D)" className={`${secondaryButton} !h-8 !py-0 !text-red-700 dark:!text-red-400`}><Ban size={14} />Cancel Bill</button>}
+          {/* One button: Held bills on an empty bill, Hold once items are on it */}
+          <button onClick={lines.length ? holdOrNew : () => setDialog('held')} title={lines.length ? 'Hold this bill and start a new one' : 'Held bills'} className={`${secondaryButton} !h-8 !py-0`}>
+            {lines.length ? <>Hold bill<Kbd combo="F7" /></> : <><Undo2 size={14} />Held bills<Kbd combo="F8" /></>}
+          </button>
+          <button onClick={() => setDialog('reprint')} className={`${printButton} !h-8 !py-0`}><Printer size={14} /><span className="max-xl:sr-only">Re-print / Edit</span><Kbd combo="Alt+R" /></button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-3 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_360px] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+      <div className="grid grid-cols-1 items-start gap-2 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
         {/* LEFT: scan + lines */}
-        <div className="flex min-w-0 flex-col gap-3 xl:min-h-0">
+        <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 [&_#si-barcode]:!h-8">
           {draft?.length > 0 && !lines.length && !editing && (
             <div role="status" className="flex shrink-0 flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
               <span className="flex-1">An unsaved bill with {draft.length} item{draft.length === 1 ? '' : 's'} was found on this computer.</span>
@@ -845,13 +822,7 @@ export default function SalesInvoice({ setup, onClose }) {
               <button onClick={discardDraft} className={`${secondaryButton} !px-3 !py-1 text-xs`}>Discard</button>
             </div>
           )}
-          <div className={`${panel} relative shrink-0 px-4 pb-3 pt-3`}>
-            {/* The picked item: one small line at the top right, above the buttons */}
-            {pickedItem && (
-              <p className="absolute right-4 top-2 hidden max-w-[45%] truncate text-[11px] text-stone-500 lg:block dark:text-stone-400" aria-live="polite" title={pickedName}>
-                <span className="font-semibold text-[#64283A] dark:text-[#D4A847]">{pickedName}</span>
-              </p>
-            )}
+          <div className={`${panel} relative shrink-0 px-3 py-1.5`}>
             <div className="flex flex-wrap items-end gap-2.5">
               <div className="min-w-[14rem] max-w-md flex-1">
                 <label htmlFor="si-barcode" className={labelClass}>Scan or search item <span className="font-normal text-stone-400">(F2)</span></label>
@@ -861,99 +832,33 @@ export default function SalesInvoice({ setup, onClose }) {
               </div>
               <div className="w-20 shrink-0">
                 <label htmlFor="si-qty" className={labelClass}>Qty</label>
-                <input id="si-qty" type="number" min={1} value={scanQty} onChange={e => setScanQty(e.target.value)} onFocus={e => e.target.select()} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); scan(); if (!barcode.trim()) focusSearch(); } if (e.key === 'Escape') focusSearch(); }} className={`${field} h-10 text-right text-sm tabular-nums`} />
+                <input id="si-qty" type="number" min={1} value={scanQty} onChange={e => { qtyTyped.current = true; setScanQty(e.target.value); }} onFocus={e => e.target.select()} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); scan(); if (!barcode.trim()) focusSearch(); } if (e.key === 'Escape') focusSearch(); }} className={`${field} !h-8 py-0 text-right text-sm tabular-nums`} />
               </div>
-              <button onClick={() => scan()} tabIndex={-1} className={`${primaryButton} h-10 shrink-0 px-5`}>OK</button>
-              <button onClick={toggleQuick} tabIndex={-1} aria-expanded={quickOpen} aria-controls="si-quick" className={`${secondaryButton} h-10 text-xs ${quickOpen ? '!border-accent !bg-accent-soft !text-accent-ink' : ''}`}>
-                {quickOpen ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}Quick pick<Kbd combo="F3" />
-              </button>
-              <button onClick={toggleTemplate} tabIndex={-1} aria-expanded={tplOpen} className={`${secondaryButton} h-10 text-xs ${tplOpen ? '!border-accent !bg-accent-soft !text-accent-ink' : ''}`}>
-                Template<Kbd combo="Alt+T" />
-              </button>
-              <button onClick={() => setPickCols(true)} tabIndex={-1} className={`${ghostButton} h-10`} title="Choose and order the grid's columns"><Columns3 size={14} />Columns</button>
+              <button onClick={() => scan()} tabIndex={-1} className={`${primaryButton} !h-8 shrink-0 !py-0 px-5`}>OK</button>
+              {/* The item the scan box holds, beside OK; the gear stays at the far right */}
+              <p className="flex h-8 min-w-0 flex-1 items-center text-base font-bold text-[#64283A] dark:text-[#D4A847]" aria-live="polite" title={pickedName}><span className="truncate">{pickedName}</span></p>
+              <BillGearMenu quickOpen={quickOpen} tplOpen={tplOpen} onQuick={toggleQuick} onTemplate={toggleTemplate} onColumns={() => setPickCols(true)} newestFirst={newestFirst} onOrder={on => { writeNewestFirst(on); setNewestFirst(on); setSort({ id: '', dir: 1 }); }} />
             </div>
             {pickerOpen && <ItemPickerModal onPick={pickFromList} onClose={() => { setPickerOpen(false); focusSearch(); }} />}
           </div>
 
-          <div className={`grid grid-cols-1 gap-3 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)] ${quickOpen || tplOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)]' : ''}`}>
+          <div className={`grid grid-cols-1 gap-2 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] ${quickOpen || tplOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)]' : ''}`}>
             {tplOpen && <QuickSelectionPanel kind="template" onAdd={stock => addItem(stock, 1)} onAddAll={stocks => stocks.reduce((cur, stock) => addItem(stock, 1, cur), lines)} onClose={() => { setTplOpen(false); focusSearch(); }} />}
             {quickOpen && <QuickSelectionPanel onAdd={stock => addItem(stock, 1)} onClose={() => { setQuickOpen(false); focusSearch(); }} />}
 
-            <div className={`${panel} flex min-h-[22rem] flex-col overflow-hidden xl:h-full xl:min-h-[22rem]`}>
-              <div className="flex min-h-0 flex-1 cursor-grab flex-col overflow-auto active:cursor-grabbing" onMouseDown={panGrid}>
-                <table className={`${GRID_OUTLINE} table-fixed text-left text-xs`} style={{ width: shownCols.reduce((n, { id }) => n + widths[id], added.length * 110), minWidth: '100%' }}>
-                  <thead className={tableHead}>
-                    <tr>
-                      {shownCols.map(({ id, caption, code }) => (
-                        <th key={id} style={{ width: widths[id] }} aria-sort={sort.id === id ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
-                          className={cn('relative overflow-hidden whitespace-nowrap px-3 py-2.5', !['sl', 'item'].includes(id) && 'text-right', code && tone(code))}>
-                          <button type="button" tabIndex={-1} onClick={() => sortBy(id)} title={`Sort by ${caption}`} className="inline-flex items-center gap-1 font-[inherit] hover:underline">
-                            {caption}
-                            {sort.id === id && (sort.dir === 1 ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />)}
-                          </button>
-                          <span role="separator" aria-orientation="vertical" aria-label={`Resize ${caption}`} title="Drag to resize · double-click to reset all"
-                            onMouseDown={startResize(id)} onTouchStart={startResize(id)} onDoubleClick={resetWidths}
-                            className="absolute inset-y-0 right-0 w-1.5 cursor-col-resize hover:bg-accent/40" />
-                        </th>
-                      ))}
-                      <LineExtraHeads fields={added} width={110} className="px-3 py-2.5" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line-soft tabular-nums">
-                    {displayed.map(({ line, i }) => {
-                      const low = line.qty >= line.qoh;
-                      /** Num. */
-                      const num = (v, cls) => <td className={`px-3 py-2 text-right ${cls}`}>{money(v)}</td>;
-                      // One cell per column, in the order the grid shows them (cols).
-                      const cell = {
-                        sl: <td className="whitespace-nowrap px-2 py-1 text-stone-400"><span className="inline-flex items-center gap-1"><button tabIndex={-1} onClick={e => { e.stopPropagation(); void removeLine(line.id); }} className={`${iconButton} h-7 w-7 hover:!text-red-600`} aria-label={`Remove ${line.name}`}><Trash2 size={14} /></button>{i + 1}</span></td>,
-                        item: <td className="truncate px-3 py-2 font-medium text-stone-900 dark:text-stone-50" title={line.name}>{line.name}</td>,
-                        qoh: <td className={`px-3 py-2 text-right ${low ? 'text-amber-700 dark:text-amber-400' : 'text-stone-500'}`}>{line.qoh}</td>,
-                        qty: <td className="px-3 py-1.5 text-right"><input type="number" min={1} max={line.qoh} value={line.qty || ''} data-si-row={i} data-si-col="qty" onFocus={e => { e.target.select(); setSelectedId(line.id); }} onKeyDown={cellKeys(i, 'qty')} onChange={e => updateLine(line.id, { qty: Number(e.target.value) })} onBlur={() => line.qty || updateLine(line.id, { qty: 1 })} className={`${cellInput} font-semibold`} aria-label={`Qty for ${line.name}`} /></td>,
-                        rate: <td className="px-3 py-1.5 text-right"><input type="number" min={0} step="0.01" value={line.rate || ''} readOnly={colOf('rate')?.locked} data-si-row={i} data-si-col="rate" onFocus={e => { e.target.select(); setSelectedId(line.id); }} onKeyDown={cellKeys(i, 'rate')} onChange={e => updateLine(line.id, { rate: Number(e.target.value) })} className={`${cellInput} w-20`} aria-label={`${colOf('rate')?.caption ?? 'MRP'} for ${line.name}`} /></td>,
-                        discPct: <td className="px-3 py-1.5 text-right"><input type="number" min={0} max={100} value={line.discPct || ''} placeholder="0" readOnly={colOf('discPct')?.locked} data-si-row={i} data-si-col="disc" onFocus={e => { e.target.select(); setSelectedId(line.id); }} onKeyDown={cellKeys(i, 'disc')} onChange={e => updateLine(line.id, { discPct: Number(e.target.value) })} className={cellInput} aria-label={`Discount % for ${line.name}`} /></td>,
-                        disc: num(discAmt(line), 'text-stone-500'),
-                        amount: num(gross(line), 'text-stone-700 dark:text-stone-200'),
-                        total: num(gross(line) - discAmt(line), 'font-semibold text-stone-900 dark:text-stone-50'),
-                        cgstPct: num(line.cgstPct ?? 0, 'text-stone-500'),
-                        cgst: num(cgstAmt(line), 'text-stone-500'),
-                        sgstPct: num(line.sgstPct ?? 0, 'text-stone-500'),
-                        sgst: num(sgstAmt(line), 'text-stone-500'),
-                        cessPct: num(0, 'text-stone-400'),
-                        cess: num(0, 'text-stone-400'),
-                        compCess: num(0, 'text-stone-400'),
-                        itemAmt: num(itemAmt(line), 'font-semibold text-stone-900 dark:text-stone-50'),
-                      };
-                      return (
-                        <tr key={line.id} onClick={e => { setSelectedId(line.id); if (!e.target.closest('input,button,select')) focusSearch(); }} aria-selected={selectedId === line.id} className={`cursor-pointer transition-colors ${selectedId === line.id ? 'bg-accent-soft' : 'hover:bg-subtle/70'}`}>
-                          {shownCols.map(({ id }) => <Fragment key={id}>{cell[id]}</Fragment>)}
-                          <LineExtraCells fields={added} line={line} row={i} worked={worked[i]} onChange={(key, v) => setLines(cur => cur.map(x => (x.id === line.id ? { ...x, extras: { ...x.extras, [key]: v } } : x)))} />
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                {lines.length === 0 && (
-                  <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
-                    <ScanLine size={28} className="mx-auto mb-2 text-stone-300 dark:text-stone-600" />
-                    <p className="text-sm font-medium text-stone-700 dark:text-stone-200">No items on this bill</p>
-                    <p className="mt-0.5 text-xs text-stone-500">Scan a barcode or type an item name and press Enter. Quick pick: F3.</p>
-                  </div>
-                )}
-              </div>
+            <div className={`${panel} flex min-h-[22rem] flex-col overflow-hidden lg:h-full lg:min-h-0`}>
+              <SalesLineGrid cols={shownCols} widths={widths} startResize={startResize} resetWidths={resetWidths} sort={sort} onSort={sortBy} tone={tone}
+                added={added} worked={worked} rows={displayed} empty={!lines.length} selectedId={selectedId} onSelect={setSelectedId} colOf={colOf}
+                onRemove={id => void removeLine(id)} onUpdate={updateLine} cellKeys={cellKeys} focusSearch={focusSearch}
+                onExtra={(id, key, v) => setLines(cur => cur.map(x => (x.id === id ? { ...x, extras: { ...x.extras, [key]: v } } : x)))} />
 
               {/* Line summary + line actions */}
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line bg-subtle/60 px-4 py-2 text-xs text-stone-600 dark:text-stone-300">
-                <span className="flex items-baseline gap-1.5"># Items<span className="text-sm font-semibold tabular-nums text-stone-900 dark:text-stone-50">{lines.length}</span></span>
-                <span className="flex items-baseline gap-1.5">Total Qty<span className="text-sm font-semibold tabular-nums text-stone-900 dark:text-stone-50">{totals.qty}</span></span>
-                <span className="flex items-baseline gap-1.5">Invoice Value<span className="text-sm font-semibold tabular-nums text-stone-900 dark:text-stone-50">₹ {money(totals.invoice)}</span></span>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line bg-subtle/60 px-4 py-1 text-xs text-stone-600 dark:text-stone-300">
                 <span className="flex items-baseline gap-1.5">Litres<span className="text-sm font-semibold tabular-nums text-stone-900 dark:text-stone-50">{totals.litres.toFixed(3)}</span></span>
                 {liqLimits.map(x => <span key={x.label} className={x.over ? 'font-semibold text-red-600' : ''} title={x.limit === null ? undefined : `Limit ${x.limit} Ltr per bill`}>{x.label} : {x.litres} Ltr</span>)}
                 <div className="ml-auto flex flex-wrap items-center gap-1">
-                  <input value={findLine} onChange={e => setFindLine(e.target.value)} placeholder="Find in bill…" aria-label="Find in bill" tabIndex={-1} className={`${field} h-8 !w-40 py-1 text-xs`} />
+                  <input value={findLine} onChange={e => setFindLine(e.target.value)} placeholder="Find in bill…" aria-label="Find in bill" tabIndex={-1} className={`${field} !h-7 !w-40 !py-0 text-xs`} />
                   <span className="hidden text-[11px] text-stone-400 min-[1900px]:inline">↑↓ line · + − qty · Del remove · F9 cash · F10 save</span>
-                  <button onClick={deleteItem} disabled={!lines.length} tabIndex={-1} className={ghostButton}><Trash2 size={14} />Delete item</button>
-                  <button onClick={clearItems} disabled={!lines.length} tabIndex={-1} className={ghostButton}><Eraser size={14} />Clear</button>
                 </div>
               </div>
             </div>
@@ -961,9 +866,19 @@ export default function SalesInvoice({ setup, onClose }) {
         </div>
 
         {/* RIGHT: customer, totals, payment, actions */}
-        <aside aria-label="Bill summary" className="flex flex-col gap-2.5 xl:sticky xl:top-0 xl:h-full xl:max-h-[calc(100dvh-9rem)] xl:min-h-0">
+        <aside aria-label="Bill summary" className="flex flex-col gap-2.5 lg:sticky lg:top-0 lg:h-full lg:max-h-[calc(100dvh-9rem)] lg:min-h-0">
+          {/* The invoice value stays on top: only what is below it scrolls */}
+          <div className={`${panel} shrink-0 p-2`}>
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-subtle px-3 py-2">
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-stone-500 dark:text-stone-400">Invoice value</div>
+                <div className="text-[11px] tabular-nums text-stone-500 dark:text-stone-400">{lines.length} items · {totals.qty} qty</div>
+              </div>
+              <div className="text-3xl font-semibold tracking-tight tabular-nums text-stone-900 dark:text-stone-50">₹ {money(totals.invoice)}</div>
+            </div>
+          </div>
           {/* The customer, totals and payment scroll if the window is short; the save buttons below never do */}
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5 xl:overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5 lg:overflow-y-auto">
           <div className={`${panel} p-2`}>
             <button type="button" onClick={togglePartyBox} aria-expanded={partyOpen} aria-controls="si-party-box" tabIndex={-1}
               className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left text-[11px] font-semibold uppercase tracking-wide text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100">
@@ -994,13 +909,6 @@ export default function SalesInvoice({ setup, onClose }) {
           </div>
 
           <div className={`${panel} space-y-2.5 p-3 text-xs`}>
-            <div className="flex items-center justify-between gap-3 rounded-lg bg-subtle px-3 py-2.5">
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-stone-500 dark:text-stone-400">Invoice value</div>
-                <div className="text-[11px] tabular-nums text-stone-500 dark:text-stone-400">{lines.length} items · {totals.qty} qty</div>
-              </div>
-              <div className="text-3xl font-semibold tracking-tight tabular-nums text-stone-900 dark:text-stone-50">₹ {money(totals.invoice)}</div>
-            </div>
             <div role="radiogroup" aria-label="Payment type (F6 or Alt+P)" onKeyDown={e => {
               if (lines.length && ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) {
                 e.preventDefault();
@@ -1066,17 +974,9 @@ export default function SalesInvoice({ setup, onClose }) {
           </div>
           </div>
           <div className={`${panel} shrink-0 space-y-2 p-3`}>
-            <div className="space-y-2">
-              <button
-                onClick={() => saveBill(true)}
-                className={`${printButton} h-10 w-full text-sm font-bold shadow-md hover:shadow-lg`}
-              >
-                <Printer size={16} />Save & Print · ₹ {money(totals.invoice)}<Kbd combo="F10" />
-              </button>
-            </div>
             <div className="grid grid-cols-2 gap-1.5">
               <button onClick={() => saveBill(false)} title="Save without printing" className={`${secondaryButton} h-9 !px-2 text-xs font-semibold`}>Save only<Kbd combo="Mod+S" /></button>
-              <button onClick={holdOrNew} title="Hold this bill and start a new one" className={`${secondaryButton} h-9 !px-2 text-xs`}>Hold<Kbd combo="F7" /></button>
+              <button onClick={() => saveBill(true)} className={`${printButton} h-9 !px-2 text-xs font-bold`}><Printer size={14} className="shrink-0 max-xl:hidden" />Save & Print<Kbd combo="F10" /></button>
             </div>
           </div>
         </aside>

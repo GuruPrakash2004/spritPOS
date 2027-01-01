@@ -88,7 +88,7 @@ function describe(doc) {
  *  `navigate` adds the First / Previous / Search / Next / Last record buttons to the bar and the viewer: they walk through the saved documents (oldest
  *  first) and show each read-only: in a dialog, or on the screen itself when `onView(doc)` is given (Purchase Bill: View mode; `focusDoc` is then the
  *  number of the bill the screen shows, so the bar's Edit / Cancel Bill act on it). `mode` other than 'View' (a bill being entered or changed) turns the bar into Save and Cancel (`onSave`, `onCancel`). */
-export default function WithHistory({ kind, title, children, onNew, options = [], fetchDoc, onEdit, navigate = false, mode = 'View', onSave, onSavePrint, onCancel, saving = false, onView, focusDoc, onImport, importLabel, canImport, fit = false }) {
+export default function WithHistory({ kind, title, children, onNew, options = [], fetchDoc, onEdit, navigate = false, mode = 'View', onSave, onSavePrint, onCancel, saving = false, onView, focusDoc, onImport, importLabel, canImport, fit = false, onClear, canClear, cancelRef }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [docs, setDocs] = useState(null);
   const [error, setError] = useState('');
@@ -190,18 +190,20 @@ export default function WithHistory({ kind, title, children, onNew, options = []
     if (!(await toastStore.defer('delete', `${title ?? 'Document'} ${no} will be cancelled when this closes.`, 'Not cancelled. Nothing was changed.'))) return;
     cancelSavedDocument(kind, no).then(() => toast.ok(`Cancelled ${title ?? 'document'} ${no} Successfully!`)).catch(e => toast.error(errorText(e)));
   };
+  // Sales Invoice has Cancel Bill at the top of the screen, not on the bar: the screen opens the window through `cancelRef`.
+  useEffect(() => { if (cancelRef) cancelRef.current = () => setCancelNo(viewNo || ''); });
   const bar = (
     <ActionBar
       mode={mode} onSave={onSave} onSavePrint={onSavePrint} onCancel={onCancel} saving={saving} nav={nav}
-      onImport={onImport} importLabel={importLabel} canImport={canImport}
-      onNew={onNew} canNew={canDo(moduleName, 'add')}
+      onImport={onImport} importLabel={importLabel} canImport={canImport} onClear={onClear} canClear={canClear}
+      onNew={kind === 'sales_invoice' ? undefined : onNew} canNew={canDo(moduleName, 'add')}
       listLabel="List"
-      onEdit={onEdit && canDo(moduleName, 'edit') ? () => viewDoc && onEdit(viewDoc) : undefined} canEdit={!!viewDoc && !['CANCELLED', 'DELETED', 'HOLD'].includes(viewDoc.status)}
+      onEdit={kind !== 'sales_invoice' && onEdit && canDo(moduleName, 'edit') ? () => viewDoc && onEdit(viewDoc) : undefined} canEdit={!!viewDoc && !['CANCELLED', 'DELETED', 'HOLD'].includes(viewDoc.status)}
       noEditReason="Open a saved one from the List first (a cancelled one can't be edited)"
-      onDelete={kind === 'sales_invoice' ? () => setCancelNo(viewNo || '') : cancelable ? () => void cancelDocument(viewNo) : undefined} deleteLabel={printShown ? 'Delete' : CANCEL_LABELS[kind] ?? 'Cancel Bill'} onPrint={printShown} canDelete={canDo(moduleName, 'delete') && !(cancelable && viewDoc && ['CANCELLED', 'DELETED'].includes(viewDoc.status))}
+      onDelete={kind === 'sales_invoice' ? undefined : cancelable ? () => void cancelDocument(viewNo) : undefined} deleteLabel={printShown ? 'Delete' : CANCEL_LABELS[kind] ?? 'Cancel Bill'} onPrint={printShown} canDelete={canDo(moduleName, 'delete') && !(cancelable && viewDoc && ['CANCELLED', 'DELETED'].includes(viewDoc.status))}
       noDeleteReason={viewDoc && ['CANCELLED', 'DELETED'].includes(viewDoc.status) ? 'This one is already cancelled' : undefined}
-      onList={() => setListOpen(true)} onAttach={attachOn ? () => setAttachOpen(true) : undefined} canAttach={!!viewNo} onClose={goHome}
-      options={[...(kind === 'purchase_bill' ? [{ label: 'PB Print', onClick: printShown }] : []), ...options, { label: open ? 'Hide history' : 'Show history', onClick: toggle }]}
+      onList={kind === 'sales_invoice' ? undefined : () => setListOpen(true)} onAttach={attachOn ? () => setAttachOpen(true) : undefined} canAttach={!!viewNo} onClose={goHome}
+      options={kind === 'sales_invoice' ? [] : [...(kind === 'purchase_bill' ? [{ label: 'PB Print', onClick: printShown }] : []), ...options, { label: open ? 'Hide history' : 'Show history', onClick: toggle }]}
     />
   );
 

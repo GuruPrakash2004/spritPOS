@@ -175,3 +175,98 @@ async def test_held_bills_are_kept_in_a_file_and_come_back(client, monkeypatch, 
     assert store._seq["hold"].value == 8   # numbering goes on after the highest held bill
     del store.DOCS["sales_invoice"]["HOLD-0007"]   # released: the file follows
     assert held_bills.dump_if_changed() is True and "HOLD-0007" not in files[0].read_text()
+
+
+async def test_login_settings_are_kept_in_a_file_made_when_missing(client, sql, monkeypatch, tmp_path):
+    """Direct mode: Admin Master -> Login Settings has no desktop table, so it is saved to a file beside the backend and restored."""
+    from app import security_file
+    log, _ = sql
+    monkeypatch.setenv("SECURITY_DIR", str(tmp_path))
+    security_file.restore()   # a new install: the file is made
+    files = list(tmp_path.glob("security_*.json"))
+    assert len(files) == 1
+    res = await client.put("/admin/login-settings", json={"min_length": 10})
+    assert res.status_code == 200, res.text
+    assert '"min_length": 10' in files[0].read_text()
+    store.SECURITY.clear()
+    security_file.restore()
+    assert store.SECURITY["login"]["min_length"] == 10
+    _no_web_table(log)
+
+
+async def test_roles_and_field_rights_are_kept_in_a_file_and_come_back(client, sql, tmp_path):
+    """Direct mode: a role, its rights and its field rights are saved beside the backend and restored after a restart."""
+    from app import roles_file
+    log, _ = sql
+    res = await client.put("/admin/roles/Biller", json={"name": "Biller", "modules": ["Sales Invoice"], "rights": {"Sales Invoice": {"delete": False}}})
+    assert res.status_code == 200, res.text
+    res = await client.put("/admin/field-rights/Biller", json={"masters": {"items": {"mrp": "readonly"}}})
+    assert res.status_code == 200, res.text
+    assert len(list(tmp_path.glob("roles_*.json"))) == 1
+    store.ROLES.pop("Biller")
+    store.ROLE_RIGHTS.pop("Biller")
+    store.FIELD_RIGHTS.clear()
+    roles_file.restore()
+    assert store.ROLES["Biller"] == ["Sales Invoice"]
+    assert store.ROLE_RIGHTS["Biller"]["Sales Invoice"]["delete"] is False
+    assert store.FIELD_RIGHTS["Biller"]["items"]["mrp"] == "readonly"
+    assert (await client.delete("/admin/roles/Biller")).status_code == 204
+    store.ROLES["Biller"] = ["Sales Invoice"]
+    roles_file.restore()
+    assert "Biller" not in store.ROLES
+    _no_web_table(log)
+
+
+def test_settings_go_into_a_table_made_when_missing(monkeypatch, tmp_path):
+    """The one table direct mode makes: created if absent, an earlier file is copied in once, later reads ask nothing."""
+    from contextlib import contextmanager
+
+    from app import kept
+    rows, log = {}, []
+
+    class Cur:
+        """Stands in for the table."""
+
+        def execute_raw(self, sql):
+            """Remember the DDL."""
+            log.append(sql)
+
+        def execute(self, sql, params=()):
+            """Update or insert one row."""
+            if sql.startswith("UPDATE"):
+                text, name = params
+                if name not in rows:
+                    return 0
+            else:
+                name, text = params
+            rows[name] = text
+            return 1
+
+    @contextmanager
+    def tx():
+        """One transaction."""
+        yield Cur()
+
+    monkeypatch.setattr(db, "transaction", tx)
+    monkeypatch.setattr(db, "fetchone", lambda sql, params=(): {"Value": rows[params[0]]} if params[0] in rows else None)
+    old = tmp_path / "roles.json"
+    old.write_text('{"a": 1}', encoding="utf-8")
+    kept.prepare()
+    assert "IF OBJECT_ID('dbo.Web_AppSetting', 'U') IS NULL" in log[0]
+    assert kept.read("roles", old) == '{"a": 1}' and rows["roles"] == '{"a": 1}'
+    kept.write("roles", old, '{"a": 2}')
+    assert rows["roles"] == '{"a": 2}' and kept.read("roles", old) == '{"a": 2}'
+
+
+async def test_cancelling_a_document_read_from_the_database_is_written_to_it(client, sql, monkeypatch):
+    """A document loaded from the desktop's tables is marked Cancelled there, not only in memory."""
+    log, _ = sql
+    monkeypatch.setattr(sqlstore, "_one", lambda cur, q, p=(): 1)
+    monkeypatch.setattr(sqlstore, "_need_closing_tables", lambda: None)
+    seen = []
+    monkeypatch.setattr(sqlstore, "_update", lambda cur, table, values, where, params=(): seen.append((table, values.get("Cancelled"))) or 1)
+    store.DOCS["closing_stock"]["26CSE00009"] = {"doc_no": "26CSE00009", "date": "2026-10-31", "lines": [], "invoice_no": None,
+                                                 "total_amount": 0.0, "status": "SAVED", "origin": "db"}
+    res = await client.post("/transactions/closing-stock/26CSE00009/cancel", json={})
+    assert res.status_code == 200, res.text
+    assert ("TrnHdrCSE", "Y") in seen

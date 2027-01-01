@@ -78,6 +78,10 @@ def keep_env_file_safe(tmp_path, monkeypatch):
     throw-away file instead, and the process environment is put back afterwards."""
     from app import envfile
     monkeypatch.setattr(envfile, "PATH", tmp_path / ".env")
+    monkeypatch.setenv("SECURITY_DIR", str(tmp_path))   # nor the roles / login settings files in backend/data
+    from app import kept
+    monkeypatch.setattr(kept, "_in_db", False)
+    kept._cache.clear()
     before = dict(os.environ)
     yield
     os.environ.clear()

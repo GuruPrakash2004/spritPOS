@@ -1,6 +1,5 @@
 // Login settings tab of Admin Master (Security) (legacy frmUtlLoginSettings and "Change Adnl. ADMIN Password"):
 // - password rules (minimum length, mix, capital / small letter, number, symbol) for every new password;
-// - password expiry (never, or every N days: the user must change it at sign-in);
 // - the additional ADMIN password asked before destructive utilities (Merge Items, Remove Duplicate Invoice…).
 // Passwords typed here leave the browser only encrypted (lib/secureField.js).
 
@@ -37,7 +36,6 @@ export default function LoginSettingsTab({ currentUser }) {
     if (!s) return;
     const errs = {};
     if (!Number.isInteger(s.min_length) || s.min_length < 8 || s.min_length > 64) errs.min_length = 'Between 8 and 64';
-    if (!Number.isInteger(s.password_expiry_days) || s.password_expiry_days < 0 || s.password_expiry_days > 3650) errs.password_expiry_days = '0 (never) to 3650 days';
     setErrors(errs);
     if (Object.keys(errs).length) { document.getElementById(`ls-${Object.keys(errs)[0]}`)?.focus(); return; }
     const body = { ...s };
@@ -106,7 +104,6 @@ export default function LoginSettingsTab({ currentUser }) {
             <label key={k} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!s[k]} onChange={e => setS({ ...s, [k]: e.target.checked })} />{caption}</label>
           ))}
         </div>
-        {num('password_expiry_days', 'Password expires every (days)', '0 = never expires. When it expires the user must change it at sign-in.')}
         <div className="flex justify-end"><button className={primaryButton} onClick={save}><Save size={14} />Save login settings</button></div>
       </section>
       <section className={`${panel} space-y-4 p-5`}>

@@ -1,8 +1,8 @@
 // Sales Invoice step 1: choose the counter (Sales Counter Master), payment type and customer (Customer Master).
 // The invoice number shown is the backend's preview for that counter (GET /transactions/next-number); the real
 // number is given when the bill is saved. App.jsx keeps the result as `invoiceDraft` and then opens SalesInvoice.
-// The System Name is this PC's Windows name (fetched, not typed) and its counter is chosen; a PC with no counter is asked
-// to create one. Fast from the keyboard: the customer starts as the
+// The System Name is this PC's Windows name (fetched, not typed). The counter set up for that name is chosen, with the sales
+// person last used on this PC. The counter is fixed (not chosen or edited here); a PC with none is asked to add one. Fast from the keyboard: the customer starts as the
 // walk-in CASH customer, and Enter in any field opens the bill.
 
 import { useEffect, useMemo, useState } from 'react';
@@ -23,6 +23,10 @@ const LAST_COUNTER_KEY = 'vlqms_last_counter';   // this computer's till, a per-
 /** Read last counter. */
 const readLastCounter = () => { try { return localStorage.getItem(LAST_COUNTER_KEY) || ''; } catch { return ''; } };
 const WALK_IN = 'CASH';
+/** Where this PC's last sales person is remembered: by System Name, so a renamed PC starts afresh. */
+const personKey = (name) => `vlqms_setup_person_${name}`;
+/** The remembered sales person, or ''. */
+const readPerson = (name) => { try { return localStorage.getItem(personKey(name)) || ''; } catch { return ''; } };
 
 const errorBorder = '!border-red-500 !ring-2 !ring-red-500/20 animate-shake';
 
@@ -37,7 +41,7 @@ const FIELD_IDS = { counter: 'setup-counter', customer: 'setup-customer' };
 export default function SalesInvoiceSetup({ initial, onSubmit, onCreateCounter }) {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [counters, setCounters] = useState(null);
-  const [counterCode, setCounterCode] = useState(initial.counter.code || readLastCounter());
+  const [counterCode, setCounterCode] = useState(initial.counter.code || '');
   const [invoiceNo, setInvoiceNo] = useState('');
   const [salesPersons, setSalesPersons] = useState([]);
   const [salesPerson, setSalesPerson] = useState(initial.salesPerson || '');
@@ -55,14 +59,14 @@ export default function SalesInvoiceSetup({ initial, onSubmit, onCreateCounter }
         const forThisPc = active.filter(c => name && c.systemName && c.systemName.toUpperCase() === name);
         setSysName(name);
         setCounters(active);
-        // The counter last used on this PC (remembered by the browser) counts as this PC's, so a counter with no System Name doesn't ask every time.
-        const usedHere = active.some(c => c.code === readLastCounter());
-        if (onCreateCounter && !forThisPc.length && !usedHere) confirm('Sales Counter Not Defined..., Do you want to create new?').then(yes => { if (yes) onCreateCounter(); });
+        const person = initial.salesPerson || readPerson(name);
+        if (person) setSalesPerson(person);
+        if (onCreateCounter && !forThisPc.length) confirm('Sales Counter Not Defined..., Do you want to create new?').then(yes => { if (yes) onCreateCounter(); });
         setCounterCode(code => {
           const last = readLastCounter();
           if (forThisPc.some(c => c.code === code)) return code;
           if (forThisPc.some(c => c.code === last)) return last;
-          return forThisPc[0]?.code ?? (active.some(c => c.code === code) ? code : active[0]?.code ?? '');
+          return forThisPc[0]?.code ?? '';   // another or renamed PC: nothing is loaded
         });
         setTimeout(() => document.getElementById('setup-counter')?.focus(), 0);   // enabled now: Enter opens the bill
       })
@@ -90,7 +94,7 @@ export default function SalesInvoiceSetup({ initial, onSubmit, onCreateCounter }
     setErrors(found);
     const first = (Object.keys(FIELD_IDS) ).find(k => found[k]);
     if (first) return document.getElementById(FIELD_IDS[first])?.focus();
-    try { localStorage.setItem(LAST_COUNTER_KEY, counter.code); } catch { /* storage blocked */ }
+    try { localStorage.setItem(LAST_COUNTER_KEY, counter.code); localStorage.setItem(personKey(sysName), salesPerson); } catch { /* storage blocked */ }
     // Payment mode and customer are chosen on the bill itself (the desktop's setup asks only for the sales person).
     onSubmit({ counter: counter, invoiceNo, paymentType: 'CASH', customer: WALK_IN, salesPerson });
   };
@@ -120,13 +124,13 @@ export default function SalesInvoiceSetup({ initial, onSubmit, onCreateCounter }
             <div className="sm:col-span-2">
               <label htmlFor="setup-counter" className={labelBase}>{caption.counter}</label>
               {/* The till is fixed: it is this PC's counter and is not chosen here */}
-              <input id="setup-counter" readOnly aria-readonly="true" value={counters === null ? 'Loading counters…' : counter ? `${counter.name}${counter.name !== counter.code ? ` (${counter.code})` : ''}` : (counters.length ? 'No counter set for this PC' : 'No active counters')}
+              <input id="setup-counter" readOnly aria-readonly="true" value={counters === null ? 'Loading counters…' : counter ? `${counter.name}${counter.name !== counter.code ? ` (${counter.code})` : ''}` : 'No counter set for this PC'}
                 className={`${field} cursor-not-allowed bg-subtle ${errors.counter ? errorBorder : ''}`} />
               <InlineError message={errors.counter} />
             </div>
             <div>
               <label htmlFor="setup-sys" className={labelBase}>System name</label>
-              <input id="setup-sys" value={sysName || counter?.systemName || ''} readOnly disabled className={`${field} font-mono`} />
+              <input id="setup-sys" value={sysName} readOnly disabled className={`${field} font-mono`} />
             </div>
             <div>
               <label htmlFor="setup-prefix" className={labelBase}>Bill prefix</label>

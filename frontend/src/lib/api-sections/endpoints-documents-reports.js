@@ -135,6 +135,9 @@ export const updateAdminUser = (user, body) => request(`/admin/users/${encodeURI
 /** Delete admin user. */
 export const deleteAdminUser = (user) => request(`/admin/users/${encodeURIComponent(user)}`, { method: 'DELETE' });
 
+/** A user's current password, for an Administrator; admin_password is encrypted for "admin". -> { user, password } */
+export const revealUserPassword = (user, admin_password) => request('/admin/reveal-password', { method: 'POST', body: { user, admin_password } });
+
 /** Get roles. */
 export const getRoles = () => request('/admin/roles');
 /** Save admin role. */

@@ -100,13 +100,12 @@ describe('WithHistory bar', () => {
 })
 
 describe('Sales Invoice', () => {
-  it('has the same action bar as Purchase Bill: New, Edit, Cancel Bill, List and the record buttons', () => {
+  it('has no New, Edit, Cancel Bill, List, Options or record buttons on its bar', () => {
     api.setAuthRights(['*'])
     vi.spyOn(api, 'listDocuments').mockResolvedValue([])
-    render(<WithHistory kind="sales_invoice" onNew={() => undefined} onEdit={() => undefined} navigate><p>x</p></WithHistory>)
-    expect(screen.getByRole('button', { name: /new/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /cancel bill/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^list$/i })).toBeInTheDocument()
+    render(<WithHistory kind="sales_invoice" onNew={() => undefined} onEdit={() => undefined}><p>x</p></WithHistory>)
+    expect(screen.queryByRole('button', { name: /^(new|edit)$/i })).not.toBeInTheDocument()
+    for (const name of [/cancel bill/i, /options/i, /^list$/i, 'First record', 'Search', 'Last record']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
   })
 })
 

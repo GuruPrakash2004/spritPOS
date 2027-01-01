@@ -32,7 +32,7 @@ import time
 from datetime import date, datetime
 from decimal import Decimal
 
-from . import db, gsettings, store
+from . import db, gsettings, kept, roles_file, security_file, store
 from .billing import cess
 from .integrations import setup_db
 from .master_specs import SPECS as _SPECS
@@ -1278,7 +1278,7 @@ def save(user: str | None = None) -> None:
             rows = [(t, k, v) for t, k, v in rows if _saved.get(("row", t, k)) != (_hash(v) if v is not None else None)]
             direct = not db.use_web_tables()
             if direct:   # only the desktop's own tables exist: say so for anything that has none, and the request is undone
-                nowhere = sorted({t for t, _, _ in rows if t not in LEGACY_MASTERS})
+                nowhere = sorted({t for t, _, _ in rows if t not in LEGACY_MASTERS and t not in roles_file.TABLES})
                 if nowhere:
                     raise _NoDesktopTable(f"Changes to {', '.join(nowhere).lower().replace('_', ' ')} can't be saved: the desktop database has no table for them")
                 if _rewrite_moves:
@@ -1288,6 +1288,8 @@ def save(user: str | None = None) -> None:
                 unsaved = sorted({k[0] for k in docs if k[0] not in MIRRORED_DOCS and _saved.get(("doc", *k)) is None})
                 if unsaved:
                     raise _NoDesktopTable(f"{', '.join(unsaved).replace('_', ' ')} can't be saved yet: the desktop database has no table for it")
+            if direct:
+                rows = [r for r in rows if r[0] not in roles_file.TABLES]
             doc_json = {key: _json(d) for key, d in docs.items()}
             new_docs = {key: v for key, v in doc_json.items() if _saved.get(("doc", *key)) != _hash(v)}
             # Documents that left the app (Remove Duplicate Invoice with KeepDelData = N). A number still in memory
@@ -1298,12 +1300,16 @@ def save(user: str | None = None) -> None:
                 for n in ("seq", "company", "gsettings"):   # counters are re-read from the tables; the company row is written to MstComp; Global Settings are written to UtlGSettings by their own endpoint
                     sections.pop(n, None)
             new_sections = {n: v for n, v in sections.items() if (_before_sections.get(n) if direct else _saved.get(("state", n))) != _hash(v)}
+            security_changed = direct and new_sections.pop("security", None) is not None   # kept in a file beside the backend
+            if direct:
+                new_sections.pop("field_rights", None)
+            kept_roles = roles_file.pending() if direct else None
             if direct and new_sections:
                 raise _NoDesktopTable(f"{', '.join(sorted(new_sections)).replace('_', ' ')} can't be saved: these settings have no desktop table")
             app_moves = store.MOVEMENTS[store.APP_MOVEMENTS_FROM:]
             rewrite = _rewrite_moves
             new_moves = app_moves if rewrite else app_moves[_moves_saved:]
-            if not (rows or new_docs or gone_docs or flagged or new_sections or new_moves or merges or audit or rewrite):
+            if not (rows or new_docs or gone_docs or flagged or new_sections or new_moves or merges or audit or rewrite or security_changed or kept_roles):
                 return
             for attempt in (1, 2):
                 try:
@@ -1356,6 +1362,10 @@ def save(user: str | None = None) -> None:
                         continue
                     logger.error("Failed SQL: %s", db.last_sql())
                     raise
+            if security_changed:
+                security_file.write()
+            if kept_roles:
+                roles_file.write(kept_roles)
         except _NoDesktopTable as exc:
             raise SaveFailed(str(exc)) from exc
         except Exception as exc:
@@ -1409,7 +1419,10 @@ def load() -> bool:
             store.mark_app_start()
             _seed_numbers()
             from .billing import held_bills
-            held_bills.restore()   # held bills come back from their file (the desktop keeps them in a file too)
+            kept.prepare()   # the table for what the desktop has none for
+            held_bills.restore()   # held bills come back (the desktop keeps them outside its tables too)
+            security_file.restore()
+            roles_file.restore()
             _active = True
             logger.info("Direct mode: no web tables; settings, document numbers and stock come from the desktop's own tables")
             return False

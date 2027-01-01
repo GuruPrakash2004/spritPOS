@@ -57,12 +57,3 @@ def test_policy_off_clears_everything_as_the_exe_does():
     """Test policy off clears everything as the exe does."""
     out = security.desktop_login_check({"policy": False, "rules": True, "never_expires": True, "expiry_days": 9, "min_length": 8})
     assert out["policy"] is False and out["rules"] is False and out["expiry_days"] == 0 and out["min_length"] == 0
-
-
-def test_expiry_counts_from_the_last_change_and_exempts_admin(policy):
-    """Test expiry counts from the last change and exempts admin."""
-    user = {"user": "RAVI", "password_reset_on": "2026-01-01"}
-    assert security.desktop_expired(user, date(2026, 2, 5)) is True       # 30 days passed
-    assert security.desktop_expired(user, date(2026, 1, 20)) is False
-    assert security.desktop_days_left(user, date(2026, 1, 20)) == 11
-    assert security.desktop_expired({**user, "user": "ADMIN"}, date(2026, 6, 1)) is False

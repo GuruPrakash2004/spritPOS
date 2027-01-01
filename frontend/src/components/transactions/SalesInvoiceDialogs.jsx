@@ -2,18 +2,18 @@
 // - ReprintDialog (Re-Print Bill): the bills of the chosen dates, to re-print in a chosen format or edit.
 // - CancelInvoiceDialog: cancel with a mandatory remark (stock and points go back); lists the last 30 days' saved bills
 //   to pick from and the cancelled bills with their reasons.
-// - HeldBillsDialog: list held bills and recall one into the invoice (onRecall).
+// (Held bills have their own window, HeldBillsDialog.jsx.)
 // Keyboard: Re-Print — type the number, Enter finds it, Enter again prints; Cancel — Enter moves to the reason,
-// Enter there cancels the bill; Held bills — ↑/↓ choose, Enter recalls. Esc closes each.
+// Enter there cancels the bill. Esc closes each.
 
 import { useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Undo2, XCircle } from 'lucide-react';
+import { RefreshCw, XCircle } from 'lucide-react';
 import Modal from '../common/Modal';
 import { fetchPrintOptions, savedFormat } from '../../lib/printing';
 import { useConfirm } from '../common/ConfirmDialog';
 import { toastStore } from '../common/toastStore';
 import { cancelSalesInvoice, deleteSavedSalesInvoice, errorText, listSalesInvoices, todayIso } from '../../lib/api';
-import { dangerButton, field, iconButton, label, money, primaryButton, secondaryButton, tableBody, tableHead } from '../../lib/styles';
+import { dangerButton, field, iconButton, label, money, secondaryButton } from '../../lib/styles';
 import { SkeletonTableRows } from '../common/Skeleton';
 import DateInput from '../common/DateInput';
 
@@ -77,11 +77,11 @@ export function ReprintDialog({ onClose, onEdit, onPrint }) {
   const print = () => { if (current) { onPrint?.(current.r.no, format); onClose(); } };
   /** Edit. */
   const edit = () => { if (isLive(current)) { onEdit?.(current.b); onClose(); } };
-  const dateBox = 'rounded-md border border-[#DCD1C5] bg-white px-2 py-1 text-xs';
-  const th = 'sticky top-0 border border-[#D4C8BA] bg-[#F3EEE6] px-2 py-1 text-left text-xs font-normal text-[#64283A] dark:bg-[#1A1A1A] dark:text-[#D4A847]';
+  const dateBox = 'rounded-md border border-[#DCD1C5] bg-white px-2 py-1 text-xs !w-32';
+  const th = 'sticky top-0 border border-[#D4C8BA] bg-[#F3EEE6] px-2 py-0.5 text-left text-xs font-normal text-[#64283A] dark:bg-[#1A1A1A] dark:text-[#D4A847]';
 
   return (
-    <Modal title="Re-Print Bill" onClose={onClose} wide footer={
+    <Modal title="Re-Print Bill" onClose={onClose} wide dense footer={
       <div className="flex w-full flex-wrap items-center gap-3">
         <label htmlFor="rp-format" className="text-sm">Print Format</label>
         <select id="rp-format" value={format} onChange={e => setFormat(e.target.value)} className={`${field} !w-48`}>
@@ -95,13 +95,13 @@ export function ReprintDialog({ onClose, onEdit, onPrint }) {
         </div>
       </div>
     }>
-      <div className="space-y-3" onKeyDown={e => {
+      <div className="space-y-2" onKeyDown={e => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (e.target.tagName !== 'SELECT' && e.target.type !== 'date') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); } }
         else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SELECT') { e.preventDefault(); print(); }
       }}>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
           <label htmlFor="rp-search" className="text-sm">Search</label>
-          <input id="rp-search" data-autofocus autoFocus value={search} onChange={e => { setSearch(e.target.value); setPicked(''); }} autoComplete="off" className={`${field} !w-72`} />
+          <input id="rp-search" data-autofocus autoFocus value={search} onChange={e => { setSearch(e.target.value); setPicked(''); }} autoComplete="off" className={`${field} !w-48 min-w-0`} />
           <div className="ml-auto flex items-center gap-2 text-xs">
             <label htmlFor="rp-from" className="font-semibold">From</label>
             <DateInput id="rp-from" value={from} max={to} onChange={e => { if (e.target.value) { setFrom(e.target.value); setPicked(''); } }} className={dateBox} />
@@ -111,8 +111,8 @@ export function ReprintDialog({ onClose, onEdit, onPrint }) {
           </div>
         </div>
         {loaded.error && <p className="text-red-600 dark:text-red-400">{loaded.error}</p>}
-        <div className="h-[22rem] overflow-auto border border-[#7A7A7A] bg-[#ABABAB]">
-          <table className="w-full border-collapse bg-white text-sm" aria-label="Bills">
+        <div className="h-[min(26rem,calc(96vh-11rem))] overflow-auto border border-[#7A7A7A] bg-[#ABABAB]">
+          <table className="w-full border-collapse bg-white text-xs leading-[18px]" aria-label="Bills">
             <thead>
               <tr><th className={th}>Bill No</th><th className={th}>Bill Date</th><th className={`${th} text-right`}>Bill Amt</th><th className={th}>Sales Person</th><th className={th}>Counter</th><th className={th}>Cancelled</th><th className={th}>Delete</th><th className={th}>Party</th></tr>
             </thead>
@@ -122,14 +122,14 @@ export function ReprintDialog({ onClose, onEdit, onPrint }) {
                 return (
                   <tr key={x.r.no} aria-selected={on} onClick={() => setPicked(x.r.no)} onDoubleClick={() => { setPicked(x.r.no); onPrint?.(x.r.no, format); onClose(); }}
                     className={`cursor-pointer ${on ? 'bg-[#FF8000] text-white' : 'text-stone-900 hover:bg-[#FFE9D0]'}`}>
-                    <td className="border border-[#D4C8BA] px-2 py-0.5 font-mono">{x.r.no}</td>
-                    <td className="border border-[#D4C8BA] px-2 py-0.5 tabular-nums">{x.r.date}</td>
-                    <td className="border border-[#D4C8BA] px-2 py-0.5 text-right tabular-nums">{x.r.amount.toFixed(2)}</td>
-                    <td className="border border-[#D4C8BA] px-2 py-0.5">{x.r.person}</td>
-                    <td className="border border-[#D4C8BA] px-2 py-0.5">{x.r.counter}</td>
-                    <td className="border border-[#D4C8BA] px-2 py-0.5">{x.r.cancelled}</td>
-                    <td className="border border-[#D4C8BA] px-2 py-0.5">{x.r.deleted}</td>
-                    <td className="border border-[#D4C8BA] px-2 py-0.5">{x.r.party}</td>
+                    <td className="border border-[#D4C8BA] px-2 py-0 font-mono">{x.r.no}</td>
+                    <td className="border border-[#D4C8BA] px-2 py-0 tabular-nums">{x.r.date}</td>
+                    <td className="border border-[#D4C8BA] px-2 py-0 text-right tabular-nums">{x.r.amount.toFixed(2)}</td>
+                    <td className="border border-[#D4C8BA] px-2 py-0">{x.r.person}</td>
+                    <td className="border border-[#D4C8BA] px-2 py-0">{x.r.counter}</td>
+                    <td className="border border-[#D4C8BA] px-2 py-0">{x.r.cancelled}</td>
+                    <td className="border border-[#D4C8BA] px-2 py-0">{x.r.deleted}</td>
+                    <td className="border border-[#D4C8BA] px-2 py-0">{x.r.party}</td>
                   </tr>
                 );
               })}
@@ -265,54 +265,5 @@ export function CancelInvoiceDialog({ initialNo, onClose, onDone, onEdit }) {
       )}
     </Modal>
     </>
-  );
-}
-
-// Held bills saved on the backend (legacy frmUtlHoldBill), recallable from any session.
-/** Renders the held bills dialog component. */
-export function HeldBillsDialog({ onClose, onRecall }) {
-  const [bills, setBills] = useState(null);
-  const [error, setError] = useState('');
-  const [at, setAt] = useState(0);
-
-  /** Load. */
-  const load = () => listSalesInvoices('HOLD').then(list => { setBills(list); setAt(0); }).catch(e => setError(errorText(e)));
-  useEffect(() => { void load(); }, []);
-
-  /** Recall. */
-  const recall = async (inv) => {
-    if (!(await toastStore.defer('ok', `Held bill ${inv.doc_no} will be recalled when this closes.`, 'Recall cancelled. The bill is still held.'))) return;
-    // Held bills never moved stock. The screen holds the bill being made (if any), removes this parked copy and loads its lines.
-    try { await onRecall(inv); } catch (e) { setError(errorText(e)); void load(); }
-  };
-
-  return (
-    <Modal title="Held Bills" onClose={onClose} wide footer={<button onClick={onClose} className={secondaryButton}>Close</button>}>
-      {error && <p className="mb-2 text-red-600 dark:text-red-400">{error}</p>}
-      {!!bills?.length && <p className="mb-2 text-[11px] text-stone-500">↑↓ choose a bill · Enter recalls it · Esc closes</p>}
-      <table className="w-full outline-none" tabIndex={0} data-autofocus aria-label="Held bills" onKeyDown={e => {
-        if (!bills?.length) return;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(a => Math.max(0, Math.min(bills.length - 1, a + (e.key === 'ArrowDown' ? 1 : -1)))); }
-        if (e.key === 'Enter') { e.preventDefault(); void recall(bills[Math.min(at, bills.length - 1)]); }
-      }}>
-        <thead className={tableHead}>
-          <tr><th className="px-3 py-2">Held No</th><th className="hidden px-3 py-2 sm:table-cell">Time</th><th className="px-3 py-2">Customer</th><th className="px-3 py-2 text-right">Items</th><th className="px-3 py-2 text-right">Value</th><th className="px-3 py-2" /></tr>
-        </thead>
-        <tbody className={tableBody}>
-          {bills?.map((b, i) => (
-            <tr key={b.doc_no} aria-selected={i === at} onClick={() => setAt(i)} className={i === at ? 'bg-accent-soft' : ''}>
-              <td className="px-3 py-2 font-mono">{b.doc_no}</td>
-              <td className="hidden px-3 py-2 font-mono sm:table-cell">{b.time ?? ''}</td>
-              <td className="px-3 py-2">{b.customer}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{b.lines.length}</td>
-              <td className="px-3 py-2 text-right tabular-nums">₹ {money(b.totals.net)}</td>
-              <td className="px-3 py-2 text-right"><button onClick={() => recall(b)} tabIndex={-1} className={`${primaryButton} ml-auto py-1`}><Undo2 size={12} />Recall</button></td>
-            </tr>
-          ))}
-          {bills && !bills.length && <tr><td colSpan={6} className="px-3 py-8 text-center text-stone-400">No held bills.</td></tr>}
-          {!bills && !error && <SkeletonTableRows rows={4} cols={6} />}
-        </tbody>
-      </table>
-    </Modal>
   );
 }

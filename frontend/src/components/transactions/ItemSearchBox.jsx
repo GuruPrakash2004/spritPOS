@@ -21,17 +21,20 @@ const ItemSearchBox = forwardRef(function ItemSearchBox(
   { id, value, onChange, onPick, onEnterNoMatch, onKeyDown, placeholder, listOnArrow = false, onBrowse }, ref,
 ) {
   const listId = useId();
-  const [highlight, setHighlight] = useState(0);
+  const [highlight, setHighlight] = useState(null);   // null: not moved with ↑/↓ yet
   const [closed, setClosed] = useState(false);
   const [sort, setSort] = useState({ key: '', dir: 1 });   // the heading the list is sorted by (typing starts again from the best match first)
   const [browse, setBrowse] = useState(false);   // the empty box's list was asked for
   useStockItems();   // re-render (and search again) when the catalogue loads or stock changes
   const version = stockVersion();
   const matches = useMemo(() => searchItems(value), [value, version]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useMemo(() => sortItems(matches, sort), [matches, sort]);
+  // The list never shows an item with no stock. One typed or scanned by its exact code still answers Enter with "Only 0 in stock": nothing
+  // is highlighted then, so that Enter can't add a different item in its place.
+  const shown = useMemo(() => sortItems(matches.filter(i => i.clQty > 0), sort), [matches, sort]);
+  const noStock = matches.length > 0 && !(matches[0].clQty > 0);
   const typed = value.trim() !== '';
-  const open = !closed && matches.length > 0 && (typed || browse);
-  const at = Math.min(highlight, shown.length - 1);
+  const open = !closed && shown.length > 0 && (typed || browse);
+  const at = Math.min(highlight ?? (noStock && typed ? -1 : 0), shown.length - 1);
 
   /** Close. */
   const close = () => { setClosed(true); setBrowse(false); };
@@ -40,7 +43,7 @@ const ItemSearchBox = forwardRef(function ItemSearchBox(
   /** Show. */
   const show = () => {
     if (onBrowse) { onBrowse(); return; }   // the Sales Invoice opens the desktop's "Please Select Item" window instead of a dropdown
-    setClosed(false); setBrowse(true); setHighlight(0);
+    setClosed(false); setBrowse(true); setHighlight(null);
   };
 
   /** Key down. */
@@ -57,8 +60,8 @@ const ItemSearchBox = forwardRef(function ItemSearchBox(
     }
     if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
-      if (open) pick(shown[at]);
-      else if (typed && matches.length) pick(matches[0]);
+      if (open && at >= 0) pick(shown[at]);
+      else if (typed && matches.length && !noStock) pick(matches[0]);
       else if (typed) onEnterNoMatch();
       else onKeyDown?.(e);
       return;
@@ -80,7 +83,7 @@ const ItemSearchBox = forwardRef(function ItemSearchBox(
         id={id} ref={ref} autoFocus value={value} autoComplete="off" spellCheck={false}
         role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
         aria-activedescendant={open ? `${listId}-${at}` : undefined}
-        onChange={e => { onChange(e.target.value); setHighlight(0); setClosed(false); setSort({ key: '', dir: 1 }); }}
+        onChange={e => { onChange(e.target.value); setHighlight(null); setClosed(false); setSort({ key: '', dir: 1 }); }}
         onBlur={close}
         onFocus={() => setClosed(false)}
         onClick={() => { if (!typed && !open && !onBrowse) show(); }}   /* with the picker window, only ↓ opens it (the desktop's "Press Down Arrow for list") */
@@ -90,7 +93,7 @@ const ItemSearchBox = forwardRef(function ItemSearchBox(
       />
       {open && (
         <div className="absolute left-0 top-full z-40 mt-1 w-[min(760px,calc(100vw-4rem))] shadow-2xl">
-          <ItemPickGrid id={listId} items={shown} at={at} onPick={pick} showStock showRate windowsOrder sort={sort} onSort={k => { setSort(s => nextSort(s, k)); setHighlight(0); }} className="max-h-80" />
+          <ItemPickGrid id={listId} items={shown} at={at} onPick={pick} showStock showRate windowsOrder sort={sort} onSort={k => { setSort(s => nextSort(s, k)); setHighlight(null); }} className="max-h-80" />
           <p aria-hidden="true" className="border border-t-0 border-line bg-surface px-2.5 py-1 text-[10px] text-stone-400">↑↓ choose · Enter add · Esc close · click a heading to sort · items with no stock are not listed</p>
         </div>
       )}

@@ -14,7 +14,7 @@
 // Put the bar last inside <ScreenFrame> so it sticks flush to the bottom of the screen, edge to edge.
 
 import { useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FilePlus, ListTree, Paperclip, Pencil, Printer, Save, Search, Trash2, Upload, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FilePlus, ListTree, Paperclip, Pencil, Printer, Save, Search, Trash2, Upload, X, Eraser } from 'lucide-react';
 import DropdownMenu, { menuItem } from './DropdownMenu';
 import Kbd from './Kbd';
 import { useShortcuts } from '../../lib/keys';
@@ -44,7 +44,7 @@ export function ScreenFrame({ children, bar, fit = false }) {
 export default function ActionBar({
   mode = 'View', onNew, onEdit, onDelete, onPrint, onList, onAttach, onImport, importLabel = 'Advance AI PDF Loader', canImport = true, onClose, onSave, onSavePrint, onCancel, canAttach = true, attachLabel = 'File Attachment',
   canNew = true, canEdit = true, canDelete = true, deleteLabel = 'Delete', newLabel = 'New', saveLabel = 'Save', listLabel = 'List',
-  noEditReason, noDeleteReason, noNewReason, saving = false, options = [], nav,
+  onClear, canClear = true, noEditReason, noDeleteReason, noNewReason, saving = false, options = [], nav,
 }) {
   const [menu, setMenu] = useState(false);
   const optionsRef = useRef(null);
@@ -67,12 +67,13 @@ export default function ActionBar({
 
   return (
     <div role="toolbar" aria-label="Actions" className="sticky bottom-0 z-20 -mx-4 sm:-mx-6">
-      <div className="flex flex-wrap items-center gap-2 border-t border-[#E3D9CD] bg-white px-4 py-3 dark:border-[#2A2A2A] dark:bg-[#141414]">
+      <div className={`flex flex-wrap items-center gap-2 border-t border-[#E3D9CD] bg-white px-4 py-1 dark:border-[#2A2A2A] dark:bg-[#141414] [&_button]:!py-1 [&_button]:!px-3.5 [&_button]:text-xs [&_[role=group]_button]:!h-7 [&_[role=group]_button]:!w-7 [&_[role=group]_button]:!p-0`}>
         {editing ? (
           <>
             <button type="button" onClick={onSave} disabled={saving} className={filled} title="Save (Alt+S)"><Save size={16} />{saving ? 'Saving…' : saveLabel}<Kbd combo="Alt+S" /></button>
             {onSavePrint && <button type="button" onClick={onSavePrint} disabled={saving} className={outline} title="Save and print (F10)"><Printer size={16} />Save &amp; print<Kbd combo="F10" /></button>}
             {onImport && <button type="button" onClick={onImport} disabled={!canImport} className={outline} title="Read a supplier's bill PDF with AI and fill this bill"><Upload size={16} />{importLabel}</button>}
+            {onClear && <button type="button" onClick={onClear} disabled={!canClear} className={sky} title="Remove all items from this bill"><Eraser size={16} />Clear</button>}
             <button type="button" onClick={onCancel} className={outline} title="Cancel (Alt+C)"><X size={16} />Cancel<Kbd combo="Alt+C" /></button>
           </>
         ) : (
@@ -83,6 +84,7 @@ export default function ActionBar({
             {onPrint && <button type="button" onClick={onPrint} className={outline} title="Print (Alt+P)"><Printer size={15} />Print</button>}
             {onList && <button type="button" onClick={onList} className={outline} title={`${listLabel} (Alt+L)`}><ListTree size={15} />{listLabel}</button>}
             {onAttach && <button type="button" onClick={onAttach} disabled={!canAttach} className={outline} title={canAttach ? `${attachLabel} (Ctrl+A)` : 'Select a record first'}><Paperclip size={15} />{attachLabel}</button>}
+            {onClear && <button type="button" onClick={onClear} disabled={!canClear} className={sky} title="Remove all items from this bill"><Eraser size={15} />Clear</button>}
             {onClose && <button type="button" onClick={onClose} className={outline} title="Close (Alt+O)"><X size={15} />Close</button>}
             {menuItems.length > 0 && (
               <>

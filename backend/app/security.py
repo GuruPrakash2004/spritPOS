@@ -7,7 +7,7 @@ ADMIN Password). Everything is enforced on the server; the screens only show it.
 
 - modules_for(user) / rights_for_user(user): the user's role's screens and Add/Edit/Delete rights (role based
   allocation only; a user who needs different rights gets a role of their own).
-- store.SECURITY["login"]: password rules (password_problem), expiry (password_expired) and show_remember_me.
+- store.SECURITY["login"]: password rules (password_problem), and show_remember_me. Passwords don't expire.
 - store.FIELD_RIGHTS[role][master path][field] = "hidden" | "readonly": hidden fields are left out of that
   role's master replies and kept as they are on save; changing a read-only field is refused.
 - store.MASTER_APPROVAL["masters"]: masters whose new or changed rows wait for an Administrator's approval
@@ -17,7 +17,7 @@ ADMIN Password). Everything is enforced on the server; the screens only show it.
 - store.SECURITY["adnl_admin_hash"]: the additional ADMIN password asked before destructive utilities
   (check_admin_password); until it is set, the caller's own password is asked instead.
 """
-from datetime import date, timedelta
+from datetime import date
 
 from fastapi import HTTPException
 
@@ -161,16 +161,9 @@ def password_problem(password: str, user: str) -> str | None:
 
 
 def password_expired(user: dict, today: date | None = None) -> bool:
-    """True when the user must change their password before doing anything else: the Admin Master "Password
-    Reset" date has come and the password is older than it, or it is older than the expiry days."""
-    today = today or date.today()
-    set_on = user.get("password_set_on")
-    set_day = date.fromisoformat(set_on[:10]) if set_on else None
-    reset = user.get("password_reset_on")
-    if reset and date.fromisoformat(reset) <= today and (set_day is None or set_day < date.fromisoformat(reset)):
-        return True
-    days = int(login_settings()["password_expiry_days"] or 0)
-    return bool(days and set_day and set_day + timedelta(days=days) <= today) or desktop_expired(user, today)
+    """Passwords never expire (the owner's choice): nobody is made to change one, whatever the expiry days, the
+    "Password Reset" date or the desktop's policy say."""
+    return False
 
 
 def adnl_admin_set() -> bool:
@@ -342,23 +335,3 @@ def desktop_login_check(body: dict) -> dict:
     if not rules:
         values.update(min_special=0, min_numeric=0, min_alpha=0, min_length=0, min_lower=0, min_upper=0)
     return {"policy": True, "rules": rules, "never_expires": never, **values}
-
-
-def desktop_expired(user: dict, today: date | None = None) -> bool:
-    """The exe's expiry: with the policy on and the password not set to never expire, PwdResetDt + PwdExpiryDays has passed. ADMIN is exempt."""
-    d = desktop_login()
-    if not d or not d["policy"] or d["never_expires"] or d["expiry_days"] <= 0 or str(user.get("user", "")).upper() == "ADMIN":
-        return False
-    since = user.get("password_set_on") or user.get("password_reset_on")
-    if not since:
-        return False
-    return date.fromisoformat(str(since)[:10]) + timedelta(days=d["expiry_days"]) <= (today or date.today())
-
-
-def desktop_days_left(user: dict, today: date | None = None) -> int | None:
-    """"Your Password Expires In N days" (the exe's sign-in notice), or None when nothing expires."""
-    d = desktop_login()
-    since = user.get("password_set_on") or user.get("password_reset_on")
-    if not d or not d["policy"] or d["never_expires"] or d["expiry_days"] <= 0 or not since or str(user.get("user", "")).upper() == "ADMIN":
-        return None
-    return (date.fromisoformat(str(since)[:10]) + timedelta(days=d["expiry_days"]) - (today or date.today())).days

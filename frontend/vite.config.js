@@ -43,8 +43,8 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        '/analytics': { target: backend },
-        '/api': { target: mode === 'central' ? central : backend, rewrite: path => path.replace(/^\/api/, '') },
+        '/analytics': { target: backend, xfwd: true },
+        '/api': { target: mode === 'central' ? central : backend, rewrite: path => path.replace(/^\/api/, ''), xfwd: true },   // xfwd: the backend names the calling PC from its address
       },
     },
   }

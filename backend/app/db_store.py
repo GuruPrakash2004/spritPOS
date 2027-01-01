@@ -900,7 +900,7 @@ def load_desktop_documents(limit: int = 5000) -> None:
             FROM R h JOIN TrnDtlCSE d WITH (NOLOCK) ON d.CSEID = h.CSEID ORDER BY h.CSEID DESC, d.SlNo""")
         docs: dict = {}
         for r in rows:
-            no = _s(r.get("PrintCSENO")) or _s(r.get("CSENO"))
+            no = _doc_key(_s(r.get("PrintCSENO")), _s(r.get("CSENO")))
             d = docs.setdefault(no, {"doc_no": no, "date": str(r.get("ASONDT") or r.get("CSEDate") or "")[:10], "lines": [],
                                      "invoice_no": _s(r.get("INVNO")) or None, "total_amount": 0.0})
             code = store.merged_code(store.MERGED_ITEM_IDS.get(str(r.get("ITEMID"))) or item_by_id.get(str(r.get("ITEMID")), str(r.get("ITEMID"))))

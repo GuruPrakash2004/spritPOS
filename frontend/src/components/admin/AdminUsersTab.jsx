@@ -4,6 +4,7 @@
 import { FilePlus, Pencil, Save, Trash2, X } from 'lucide-react';
 import { cleanInput } from '../../lib/validation';
 import { FormErrorSummary, InlineError } from '../common/FormErrorSummary';
+import PasswordReveal from './PasswordReveal';
 
 import { badge, field, iconButton, label, panel, primaryButton, secondaryButton, sectionTitle, tableBody, tableHead, tableRow } from '../../lib/styles';
 
@@ -60,7 +61,6 @@ export default function AdminUsersTab({ users, roles, currentUser, userForm, err
                   </td>
                   <td className="px-4 py-2.5">
                     <span className={badge(user.active ? 'success' : 'neutral')}>{user.active ? 'Active' : 'Inactive'}</span>
-                    {user.password_expired && <span className={`${badge('warning')} ml-1`}>Password expired</span>}
                     {user.full_name && <div className="mt-0.5 text-[11px] text-stone-500">{user.full_name}</div>}
                   </td>
                   <td className="px-4 py-2">
@@ -88,6 +88,7 @@ export default function AdminUsersTab({ users, roles, currentUser, userForm, err
               className={`${field} font-mono uppercase ${errors.user ? '!border-red-500 !ring-2 !ring-red-500/20 dark:!border-red-400 dark:!ring-red-400/20 animate-shake' : ''}`} />
             <InlineError message={errors.user} />
           </div>
+          {!userForm.isNew && <PasswordReveal key={userForm.user} user={userForm.user} />}
           <div>
             <label htmlFor="am-pwd" className={label}>{userForm.isNew ? <>Password{required}</> : 'New password'}</label>
             <input id="am-pwd" type="password" value={userForm.password} onChange={event => onChange('password', event.target.value)}
@@ -112,13 +113,12 @@ export default function AdminUsersTab({ users, roles, currentUser, userForm, err
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {([['full_name', 'Full name', 'text'], ['email', 'Email ID', 'email'], ['mobile', 'Mobile No', 'tel'], ['department', 'Department', 'text'],
-              ['dob', 'DOB', 'date'], ['password_reset_on', 'Password reset on', 'date']] ).map(([k, caption, type]) => (
+              ['dob', 'DOB', 'date']] ).map(([k, caption, type]) => (
               <div key={k}>
                 <label htmlFor={`am-${k}`} className={label}>{caption}</label>
                 <input id={`am-${k}`} type={type} value={userForm[k]} onChange={event => onChange(k, k === 'mobile' ? cleanInput('mobile', event.target.value) : event.target.value)} inputMode={k === 'mobile' ? 'numeric' : undefined} maxLength={k === 'mobile' ? 10 : undefined}
                   className={`${field} ${errors[k] ? bad : ''}`} aria-invalid={!!errors[k]} />
                 <InlineError message={errors[k]} />
-                {k === 'password_reset_on' && <p className="mt-1 text-[11px] text-stone-500">From this date the user must change their password at sign-in.</p>}
               </div>
             ))}
           </div>

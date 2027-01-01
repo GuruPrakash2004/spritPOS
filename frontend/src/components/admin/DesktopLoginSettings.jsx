@@ -1,5 +1,5 @@
 // Admin Master → Login Settings, the desktop's own settings (frmUtlLoginSettings, saved in UtlMisc so the desktop app follows them too):
-// login required, rights by user or by role, and the password policy: never expires / expires after N days, and the rules (minimum special
+// login required, rights by user or by role, and the password rules (minimum special
 // characters, numbers, letters, length, lower and upper case). The desktop's checks and messages are kept. Active Directory sign-in is not offered.
 
 import { useEffect, useState } from 'react';
@@ -26,18 +26,15 @@ export default function DesktopLoginSettings() {
 
   /** Save. */
   const save = async () => {
-    // The desktop's checks, in its order (the server repeats them).
+    // The desktop's checks, in its order (the server repeats them). Expiry is not set here: a policy with no days never expires.
     if (s.policy && s.rules) {
-      if (!s.never_expires && s.expiry_days <= 0) return setProblem('Please enter the Password Expiry Days!!');
       if (s.min_special + s.min_numeric + s.min_alpha > s.min_length) return setProblem('Min. no of Special Character + Alphabets + Numeric should not be less than the Password length!!');
       if (s.min_alpha !== s.min_lower + s.min_upper) return setProblem('Mni. No of LowerCase + UpperCase should be equal to Alphabets Length!!');
-    } else if (s.policy && !s.never_expires && s.expiry_days <= 0) {
-      return setProblem('Please enter the Password Expiry Days!!');
     }
     if (!(await toastStore.defer('ok', 'Login settings will be saved when this closes.', 'Save cancelled. Nothing was changed.'))) return;
     setBusy(true);
     try {
-      setS(await saveDesktopLoginSettings({ ...s }));
+      setS(await saveDesktopLoginSettings({ ...s, never_expires: s.never_expires || s.expiry_days <= 0 }));
       toastStore.add('ok', 'Login settings saved for the desktop app too.');
     } catch (e) {
       setProblem(errorText(e));
@@ -65,11 +62,7 @@ export default function DesktopLoginSettings() {
       </div>
       <fieldset disabled={!s.policy} className="space-y-3 disabled:opacity-50">
         <div className="flex flex-wrap items-center gap-4 text-xs">
-          <label className="flex items-center gap-2"><input type="radio" name="dl-exp" checked={s.never_expires} onChange={() => set({ never_expires: true, expiry_days: 0 })} />Never expires</label>
-          <label className="flex items-center gap-2"><input type="radio" name="dl-exp" checked={!s.never_expires} onChange={() => set({ never_expires: false })} />Expires after</label>
-          <input aria-label="Expiry days" type="number" min={0} max={3650} value={s.expiry_days} disabled={s.never_expires} onChange={e => set({ expiry_days: Math.trunc(Number(e.target.value)) })} className={`${field} w-24`} />
-          <span className="text-xs">days</span>
-          <label className="ml-4 flex items-center gap-2"><input type="checkbox" checked={s.rules} onChange={e => set({ rules: e.target.checked })} />Password rules</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={s.rules} onChange={e => set({ rules: e.target.checked })} />Password rules</label>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">{NUMS.map(([k, c]) => num(k, c))}</div>
       </fieldset>

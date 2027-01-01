@@ -378,7 +378,7 @@ def cancel_purchase_bill(doc_no: str):
     for l in doc["lines"]:   # the bill's stock effect is taken back (its rows in the stock list go, as in the desktop's cancel)
         store.move_stock(l["item_code"], -sign * l["qty"], "purchase", doc_no, date.fromisoformat(doc["date"]), l["rate"])
         store.MOVEMENTS[-1]["reverses"] = True
-    doc["status"] = "CANCELLED"
+    doc.pop("origin", None); doc["status"] = "CANCELLED"   # no longer just "loaded": the save must write it
     admin_audit.record("Purchase Bill", "Cancelled", doc_no, "status: SAVED", "status: CANCELLED", admin_audit.doc_items(doc, "Removed"))
     return doc
 
@@ -651,7 +651,7 @@ def cancel_invoice(doc_no: str, body: CancelIn):
     if cust:
         cust["points"] = round(cust["points"] + doc["totals"]["points_redeemed"] - doc["totals"]["points_earned"], 2)
         store.touch("CUSTOMERS", cust["code"])
-    doc["status"] = "CANCELLED"
+    doc.pop("origin", None); doc["status"] = "CANCELLED"   # no longer just "loaded": the save must write it
     doc["cancel_remarks"] = body.remarks
     admin_audit.record("Sales Invoice", "Cancelled", doc_no, "status: SAVED", f"status: CANCELLED; reason: {body.remarks}",
                        admin_audit.doc_items(doc, "Removed"))
@@ -869,7 +869,7 @@ def _cancel_stock_doc(kind: str, doc_no: str, label: str, move_kind: str | None,
         for l in doc["lines"]:   # the document's stock effect is taken back (its rows in the stock list go)
             store.move_stock(l["item_code"], -sign * l["qty"], move_kind, doc_no, date.fromisoformat(doc["date"]), l["rate"])
             store.MOVEMENTS[-1]["reverses"] = True
-    doc["status"] = "CANCELLED"
+    doc.pop("origin", None); doc["status"] = "CANCELLED"   # no longer just "loaded": the save must write it
     admin_audit.record(label, "Cancelled", doc_no, "status: SAVED", "status: CANCELLED", admin_audit.doc_items(doc, "Removed"))
     return doc
 
@@ -971,7 +971,7 @@ def generate_invoice_from_cse(doc_no: str, body: GenerateInvoiceIn, current_user
         raise HTTPException(422, "No sales quantity to invoice")
     inv = create_sales_invoice(SalesInvoiceIn(date=date.fromisoformat(cse["date"]), counter=body.counter,
                                               salesperson=body.salesperson, lines=lines), current_user)
-    cse["invoice_no"] = inv["doc_no"]
+    cse.pop("origin", None); cse["invoice_no"] = inv["doc_no"]
     cse["revision"] = int(cse.get("revision", 0)) + 1   # the database's INVNO is updated through the entry's rewrite
     admin_audit.record("Closing Stock Entry", "Invoice generated", doc_no, "", f"invoice {inv['doc_no']}")
     return inv

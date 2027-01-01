@@ -37,6 +37,7 @@ beforeEach(() => {
     return json([])
   })
   vi.stubGlobal('fetch', fetchMock)
+  localStorage.setItem('vlqms_si_default_qty', '{"on":true}')   // picked items go straight onto the bill
 })
 
 afterEach(() => vi.unstubAllGlobals())
@@ -117,6 +118,24 @@ describe('SalesInvoice', () => {
     expect(screen.getByText('No items on this bill')).toBeInTheDocument()
   })
 
+  it('with Default quantity unticked goes to Qty, adds on Enter and returns to the item box', async () => {
+    localStorage.removeItem('vlqms_si_default_qty')
+    const user = userEvent.setup()
+    render(<SalesInvoice setup={setup} onClose={() => {}} />)
+    await waitFor(() => expect(STOCK_ITEMS).toHaveLength(1))
+
+    const box = screen.getByLabelText(/scan or search item/i)
+    await user.type(box, 'blenders')
+    await user.keyboard('{ArrowDown}{Enter}')
+    await waitFor(() => expect(screen.getByLabelText('Qty')).toHaveFocus())
+    expect(screen.getByText('No items on this bill')).toBeInTheDocument()
+
+    await user.keyboard('2{Enter}')
+    expect(screen.queryByText('No items on this bill')).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/^Qty for BLENDERS/)).toHaveValue(2)
+    expect(box).toHaveFocus()
+  })
+
   it('adds an item by name from the suggestions with ↓ and Enter', async () => {
     const user = userEvent.setup()
     render(<SalesInvoice setup={setup} onClose={() => {}} />)
@@ -131,6 +150,7 @@ describe('SalesInvoice', () => {
   })
 
   it('opens the Please Select Item window with ↓, picks with Ok, shows the item beside Qty and clears it after Enter', async () => {
+    localStorage.removeItem('vlqms_si_default_qty')   // unticked: the cursor goes to Qty first
     const user = userEvent.setup()
     render(<SalesInvoice setup={setup} onClose={() => {}} />)
     await waitFor(() => expect(STOCK_ITEMS).toHaveLength(1))
